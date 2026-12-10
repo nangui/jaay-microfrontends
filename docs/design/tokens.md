@@ -1,4 +1,4 @@
-# Design tokens — direction « Registre »
+# Design tokens : direction « Registre »
 
 Tokens partagés par le web (Nuxt) et les trois apps mobiles (React Native, Flutter, KMP + Compose). Source : `maquettes.css` (variables CSS). Chaque techno les reprend à l'identique ; une valeur ponctuelle hors de cette liste est un défaut.
 

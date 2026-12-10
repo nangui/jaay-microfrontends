@@ -1,4 +1,4 @@
-/* Design tokens, direction « Registre » — documented in tokens.md */
+/* Design tokens, direction « Registre » : documented in tokens.md */
 :root {
   --paper: #f7f3ea; --card: #fffdf8; --ink: #1d1b16; --muted: #625c50; --rule: #e3dccd;
   --accent: #1f6b4f; --accent-soft: #dcebe3; --danger: #a8432a; --danger-soft: #f6e2db; --on-accent: #ffffff;

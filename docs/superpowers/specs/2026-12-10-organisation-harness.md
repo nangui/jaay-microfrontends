@@ -1,6 +1,6 @@
 # Organisation du harness multi-agents (Claude Code + Codex, ouvert aux autres)
 
-*Note de conception — 10 décembre 2026 — statut : validée par Adonaï le 10 décembre 2026*
+*Note de conception · 10 décembre 2026 · statut : validée par Adonaï le 10 décembre 2026*
 
 ## Pourquoi
 

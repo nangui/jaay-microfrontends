@@ -1,6 +1,6 @@
-# Labo : micro-frontends mobiles et web — un SaaS, trois technos mobiles, 21 jours (phase 1)
+# Labo : micro-frontends mobiles et web : un SaaS, trois technos mobiles, 21 jours (phase 1)
 
-*Document de conception — 10 décembre 2026 — statut : validé par Adonaï le 10 décembre 2026*
+*Document de conception · 10 décembre 2026 · statut : validé par Adonaï le 10 décembre 2026*
 
 ## 1. Intention et pourquoi
 
@@ -12,7 +12,7 @@ Ce projet est une **expérience technique publique** qui sert trois buts :
    - un projet personnel **en ligne, utilisable par n'importe qui, idéalement un SaaS avec paiements qui fonctionnent** ;
    - une expérience **des « harnesses » d'agents IA** (instructions de projet, outils et MCP, skills, hooks, sous-agents, evals), **montrable** ;
    - l'usage quotidien d'agents de code (Claude Code…), avec plusieurs tâches en parallèle et une relecture attentive ;
-   - Python et TypeScript, LLM (outils, orchestration, sorties structurées, RAG, evals) — couverts surtout en phase 2.
+   - Python et TypeScript, LLM (outils, orchestration, sorties structurées, RAG, evals), couverts surtout en phase 2.
 3. **Répondre par la preuve aux questions d'entretien frontend courantes**, en React **et** en Vue/Nuxt (voir § 8).
 
 Publication : une **série d'articles** dans la section « Le labo » du blog du portfolio, relayée par des posts LinkedIn courts renvoyant vers les articles. Public : **technique mais tous profils** (ingénieurs, CTO, recruteurs, fondateurs).
@@ -54,7 +54,7 @@ Modules (micro-frontends) :
 | Connexion | ✅ | socle |
 | Catalogue & stock | ✅ | produits, quantités |
 | Caisse simplifiée | ✅ | panier, vente, total du jour |
-| **Crédit client (« carnet »)** | ✅ | **module payant, activable à distance — démo phare** |
+| **Crédit client (« carnet »)** | ✅ | **module payant, activable à distance, démo phare** |
 | Alertes de réapprovisionnement, rapports de ventes, scan code-barres | ❌ React Native seulement, s'il reste du temps | modules secondaires |
 
 Web (Nuxt) :
@@ -76,8 +76,8 @@ Nom du produit : **Jaay** (« vendre » en wolof), choisi par Adonaï le 10/12. 
 | Contrat | **OpenAPI écrit en premier**, consommé par le web et les 3 apps | |
 | Base de données | **Neon** (offre gratuite), PostgreSQL | Multi-commerces par `tenant_id` + **Row Level Security** ; branches Neon par environnement |
 | Paiement | **Polar, bac à sable** (`sandbox.polar.sh`) | Achat du module → webhook → activation. Stripe exclu : pas ouvert aux entreprises basées au Sénégal |
-| Hébergement | **Vercel Hobby** (sans carte bancaire, Nest sans configuration, WebSockets, démarrage rapide) — Render acceptable mais mise en veille 30–50 s | Nuxt, API Nest et bundles statiques des modules RN |
-| Temps réel | WebSocket (gateway Nest) ; **repli : Server-Sent Events** si les WebSockets Nest ne tiennent pas sur Vercel (mini-test J5) — *décision de Claude* | Pousse l'activation d'un module vers les apps |
+| Hébergement | **Vercel Hobby** (sans carte bancaire, Nest sans configuration, WebSockets, démarrage rapide), Render acceptable mais mise en veille 30–50 s | Nuxt, API Nest et bundles statiques des modules RN |
+| Temps réel | WebSocket (gateway Nest) ; **repli : Server-Sent Events** si les WebSockets Nest ne tiennent pas sur Vercel (mini-test J5), *décision de Claude* | Pousse l'activation d'un module vers les apps |
 | Distribution | iOS : **TestFlight** (compte Apple Developer existant) ; Android : APK / release GitHub | |
 | Observabilité | Sentry + OpenTelemetry | Monitoring et logs web et mobile |
 | Conteneurs | Docker pour le développement local et l'API | |
@@ -85,7 +85,7 @@ Nom du produit : **Jaay** (« vendre » en wolof), choisi par Adonaï le 10/12. 
 
 Contraintes connues à respecter :
 - **Apple (règles 2.5.2 / 4.7)** : activer un module déjà présent ne pose pas de problème ; télécharger du nouveau code interprété (RN) est toléré tant que la fonction principale ne change pas et qu'il n'y a pas d'interface type « boutique d'apps ». Les modules restent du « commerce ». **Attention** : vendre un module numérique dans une app iOS relève des achats intégrés d'Apple ; l'achat se fait donc **sur le web**, l'app ne fait qu'afficher les modules activés.
-- **`platform-node`** : routage sensible à la casse ; certaines bibliothèques Nest supposent Express — vérifier chaque dépendance.
+- **`platform-node`** : routage sensible à la casse ; certaines bibliothèques Nest supposent Express, vérifier chaque dépendance.
 - **Neon + hébergeur** : régions proches. **Démarrages à froid** : réveil avant chaque démo enregistrée.
 - Pas de carte bancaire requise sur la pile choisie (Vercel Hobby, Neon, Sentry, Polar bac à sable, FCM).
 
@@ -101,17 +101,17 @@ Contraintes connues à respecter :
 
 ## 6. Calendrier (cadre de l'offre)
 
-- **J1–J7 — Cadrage** : périmètre, maquettes et design system (J3–J4), choix techniques confirmés par des **mini-tests jetables** à J5 (Native Federation sur Nuxt, `platform-node` + WebSocket sur Vercel, Re.Pack 5, `bundletool --local-testing`), comptes à créer à J6 (Vercel, Neon, Polar bac à sable, Sentry, Firebase/FCM), mise en place du harness d'agents, validation à J7. Aucun code produit avant J7.
-- **J8–J11 — Socle** : contrat OpenAPI, Nest + Neon + RLS, auth, registre des modules + temps réel, webhooks Polar, web Nuxt (espace public + back-office), déploiement automatique, design system partagé, instrumentation des mesures.
-- **J12–J20 — Mobile en parallèle** : modules du périmètre commun dans les trois technos ; démo n° 1 à J14 ; J18 tests, J19 mesures, J20 corrections (rien de nouveau n'entre).
-- **J21 — Démo n° 2 et mise en ligne**, enregistrement de la vidéo de la démo phare.
+- **J1–J7, Cadrage** : périmètre, maquettes et design system (J3–J4), choix techniques confirmés par des **mini-tests jetables** à J5 (Native Federation sur Nuxt, `platform-node` + WebSocket sur Vercel, Re.Pack 5, `bundletool --local-testing`), comptes à créer à J6 (Vercel, Neon, Polar bac à sable, Sentry, Firebase/FCM), mise en place du harness d'agents, validation à J7. Aucun code produit avant J7.
+- **J8–J11, Socle** : contrat OpenAPI, Nest + Neon + RLS, auth, registre des modules + temps réel, webhooks Polar, web Nuxt (espace public + back-office), déploiement automatique, design system partagé, instrumentation des mesures.
+- **J12–J20, Mobile en parallèle** : modules du périmètre commun dans les trois technos ; démo n° 1 à J14 ; J18 tests, J19 mesures, J20 corrections (rien de nouveau n'entre).
+- **J21 : Démo n° 2 et mise en ligne**, enregistrement de la vidéo de la démo phare.
 
 Date de départ : **J1 = 10 décembre 2026** (décision d'Adonaï). En jours calendaires, J7 tombe le 16 décembre, J14 le 23 décembre et J21 le 30 décembre 2026.
 
 ## 7. Contenu éditorial
 
 Série principale dans « Le labo » du portfolio, chaque article avec démo concrète :
-1. Le cadrage (produit, pile, pourquoi) — à J7
+1. Le cadrage (produit, pile, pourquoi), à J7
 2. Le socle : Nest `platform-node`, Neon + RLS, contrat OpenAPI
 3. Le web : Nuxt + Native Federation ; paiement par module avec Polar
 4. React Native : Re.Pack + Module Federation 2
@@ -172,7 +172,7 @@ Orchestrateur (planifie, délègue)
 - **Profondeur Flutter et KMP** : on construit rfw et Play Feature Delivery (en test local) ; les composants différés de Flutter et Zipline/Redwood sont expliqués dans les articles, pas construits.
 - **Achat sur le web uniquement** (règles d'Apple sur les achats intégrés) ; les apps affichent les modules activés.
 - **Crédit client** : module autonome (carnet des dettes et remboursements par client) **qui, une fois actif, ajoute « Mettre sur le carnet » au paiement de la caisse** : un point d'extension où un module ajoute un élément dans un autre. *(Revu par Adonaï le 10/12 après la revue du designer ; s'applique aux trois technos.)*
-- **Web Nuxt** : modules distants par domaine — espace public et achat, commerces et utilisateurs, registre des modules, statistiques.
+- **Web Nuxt** : modules distants par domaine, espace public et achat, commerces et utilisateurs, registre des modules, statistiques.
 - **Mesures (J19)** : taille des apps et des bundles, temps de démarrage, délai activation → affichage, temps de build, volume de configuration propre au micro-frontend. Instrumentées dès le socle.
 - **Code** : dépôt public, licence MIT, tous les comptes au nom d'Adonaï.
 
