@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2026-12-10T19:26:56.291Z",
+        "reason": "user confirmed: Adonaï picked direction A 'Registre' (Fraunces + IBM Plex) on 2026-12-10"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/design/maquettes.html"
+        ],
+        "createdAt": "2026-12-10T19:26:56.315Z",
+        "reason": "user confirmed: Adonaï picked direction A 'Registre' (warm paper = notebook metaphor of the credit module) on 2026-12-10"
+      }
+    ]
+  }
+}

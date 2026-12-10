@@ -62,7 +62,7 @@ Web (Nuxt) :
 - **Espace commerce (gérant)**, une fois connecté : ses modules (activer, acheter), son équipe et sa facturation. Catalogue, caisse et crédit restent sur mobile. *(Décision d'Adonaï, 10/12, après revue du designer.)*
 - **Back-office super-admin** : commerces, **activation/désactivation des modules par commerce**, utilisateurs et rôles, statistiques simples, historique des ventes (liste volumineuse virtualisée). Un **compte démo en lecture seule** pour les visiteurs.
 
-Nom du produit : à définir au cadrage.
+Nom du produit : **Jaay** (« vendre » en wolof), choisi par Adonaï le 10/12. Le produit ne vise pas que le Sénégal.
 
 ## 4. Pile technique (décidée)
 
