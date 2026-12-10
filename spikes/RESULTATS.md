@@ -6,13 +6,13 @@ Code jetable : il sert à valider une techno avant de s'en servir dans le produi
 
 **Critère.** L'hôte Nuxt (`ssr: false`) charge à l'exécution un composant Vue exposé par un remote servi depuis une autre origine, et Vue n'est chargé qu'une fois.
 
-**Résultat en local : réussi**, sans repli vers `@module-federation/vite`.
+**Résultat : réussi, en local et sur Vercel**, sans repli vers `@module-federation/vite`.
 
 - L'hôte (`localhost:4200`) charge le composant `CreditTile` du remote (`localhost:4201`). Le composant s'affiche et réagit aux clics.
 - Vue n'est téléchargé qu'une fois, depuis l'hôte (`/federation/vue.<hash>.js`). Le remote réutilise la copie de l'hôte.
 - Vérifié avec Playwright, en mode visible, dans Chromium, Firefox et WebKit : `node spikes/nuxt-native-federation/check.mjs`, une fois les deux serveurs lancés.
 
-**Reste à faire :** la même vérification sur deux déploiements Vercel de prévisualisation, après accord d'Adonaï.
+**Sur Vercel (10/12)** : même résultat dans les trois navigateurs avec deux déploiements de prévisualisation statiques, sur deux projets différents (`jaay-nf-spike-host` et `jaay-nf-spike-remote`, donc deux origines). Le remote sert ses fichiers avec `Access-Control-Allow-Origin` via `vercel.json`.
 
 ### Versions
 
@@ -35,4 +35,5 @@ Nuxt 4.7.1, Vue 3.5.47, `@softarc/native-federation` 4.12.0, `@softarc/native-fe
 - **Deux import maps dans la page** : Nuxt 4 ajoute déjà la sienne (`#entry`). Il faut donc des navigateurs qui acceptent plusieurs import maps. Ça fonctionne dans les trois moteurs de Playwright 1.65. Pour les navigateurs plus anciens, la doc propose `es-module-shims`.
 - **La version de Vue doit être identique** dans l'hôte et les remotes (`strictVersion`). Les remotes doivent suivre les mises à jour de Vue de l'hôte.
 - **Non testé** : `nuxt dev` (seul `nuxt generate` l'a été) et le rechargement à chaud du remote.
-- **Une erreur 404** est apparue une fois dans Chromium, sans doute `favicon.ico`. Elle ne s'est pas reproduite.
+- **Protection des prévisualisations Vercel** : par défaut, les URL de prévisualisation demandent une connexion Vercel (redirection 302). Le remote devient alors inaccessible pour l'hôte. Pour le spike, Adonaï a désactivé « Vercel Authentication » sur les deux projets. Il faudra choisir une règle pour le produit (tâche 11).
+- **Une erreur 404** apparaît parfois dans Chromium, local comme sur Vercel, sans doute `favicon.ico`. Elle ne se reproduit pas quand on journalise les réponses de la page.
