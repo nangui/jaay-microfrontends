@@ -23,3 +23,7 @@ evals/harness/runs/
 # Playwright outputs
 test-results/
 playwright-report/
+spikes/**/dist/
+spikes/**/node_modules/
+spikes/**/public/federation/
+spikes/**/host/dist
