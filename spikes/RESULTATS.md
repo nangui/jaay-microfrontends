@@ -98,3 +98,34 @@ React Native 0.88.2, React 19.3.0, Re.Pack 5.5.0 (Rspack 1.7), `@module-federati
 - **JDK** : la compilation Android utilise le JDK 17. Le Java par défaut de la machine (25) n'est pas celui recommandé par React Native.
 - **Durées** : première compilation iOS environ 10 min, Android environ 11 min.
 - `repack-init` a choisi pnpm (détecté dans le dépôt) ; `node-linker=hoisted` dans `.npmrc` évite les soucis de liens symboliques avec React Native.
+
+## Spike 4 : KMP, Compose et Play Feature Delivery en local
+
+**Critère.** Une app Android installe à la demande un module de fonctionnalité (écran Compose qui utilise du code Kotlin Multiplatform), sans passer par le Play Store, avec `bundletool --local-testing`.
+
+**Résultat : réussi sur l'émulateur Android** (`Medium_Phone`, Android 17).
+
+- `app/` : module de base. Il demande le module `credit` avec `SplitInstallManager`, suit l'état, puis ouvre l'écran du module par son nom de classe.
+- `credit/` : module de fonctionnalité livré à la demande (`dist:on-demand`). Son écran Compose affiche un texte venu de `shared/`.
+- `shared/` : bibliothèque Kotlin Multiplatform (code dans `commonMain`, cible Android seule pour ce spike).
+- Vérifié sur une installation neuve : au départ, « Modules installés : [] » et le paquet ne contient pas `credit`. Après l'appui, le journal montre « Split 'credit' installation emulated » et l'écran du module s'ouvre. Après un redémarrage de l'app, « Modules installés : [credit] ».
+- Lancer (JDK 17) : `./gradlew :app:bundleDebug`, puis `bundletool build-apks --local-testing --bundle app/build/outputs/bundle/debug/app-debug.aab --output app.apks` et `bundletool install-apks --apks app.apks`.
+
+### Versions
+
+Gradle 9.6.0, Android Gradle Plugin 9.5.3, Kotlin 2.5.0, Compose BOM 2026.12.00, `com.google.android.play:feature-delivery-ktx` 2.1.0, bundletool 1.18.3, compileSdk 37.1.
+
+### Comment ça marche
+
+1. `bundletool build-apks --local-testing` ajoute au manifeste une métadonnée. La bibliothèque Play Feature Delivery la lit et remplace le vrai gestionnaire par un faux, qui installe les modules depuis `/sdcard/Android/data/<app>/files/local_testing`. Le code de l'app ne change pas.
+2. `install-apks` installe la base et pousse les modules dans ce dossier. Le module n'est pas installé tant que l'app ne le demande pas.
+3. `SplitCompatApplication` dans la base et `SplitCompat.installActivity` dans l'activité du module donnent accès au code et aux ressources du module juste après l'installation.
+
+### Pièges
+
+- **AGP 9.5.3 exige Gradle 9.6.0** au minimum.
+- **Compose BOM 2026.12.00** demande de compiler contre Android 37.1 : `compileSdk = 37` plus `compileSdkMinor = 1`, et la plateforme `android-37.1` installée.
+- **Bord à bord** : avec targetSdk 35 et plus, Android dessine sous les barres système. Le thème par défaut cachait le titre sous la barre d'action. Corrigé avec un thème sans barre d'action et `safeDrawingPadding()`.
+- **Le titre du module** (`dist:title`) doit être une ressource texte du module de base.
+- Le test local n'émule ni la désinstallation de module ni l'installation différée (documentation Android).
+- Ce spike ne couvre que la livraison des modules sur Android. Le volet iOS de la pile KMP n'est pas testé ici.

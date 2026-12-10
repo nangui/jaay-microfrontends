@@ -31,3 +31,6 @@ spikes/**/ios/Pods/
 spikes/**/.gradle/
 spikes/**/android/.kotlin/
 spikes/**/ios/build/
+spikes/**/build/
+spikes/**/local.properties
+spikes/**/.kotlin/
