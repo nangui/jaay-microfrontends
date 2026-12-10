@@ -3,122 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jaay : maquettes (direction Registre)</title>
+<title>Jaay : maquettes (direction Registre 2027)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="maquettes.css">
 </head>
 <body>
+<!-- Icon set: simple 24px strokes in the Lucide style, drawn for these mockups. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-till" viewBox="0 0 24 24"><path d="M5 3h14v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.7M16.8 11.4A10 10 0 0 1 19 12.9M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+</svg>
 <main class="page">
 
   <header class="intro">
     <div>
       <h1>Jaay</h1>
-      <p class="sub">Maquettes du labo micro-frontends, direction « Registre ».</p>
+      <p class="eyebrow">Maquettes du labo micro-frontends, direction « Registre 2027 ».</p>
     </div>
     <p>La gestion du petit commerce : caisse, catalogue et stock, et le carnet de crédit des clients. Chaque module s'active par commerce, en direct.</p>
   </header>
 
   <section aria-labelledby="mobile">
     <h2 id="mobile">Application mobile</h2>
-    <p class="sub">Modules : Caisse, Catalogue &amp; stock, Crédit client. Mêmes noms partout.</p>
+    <p class="eyebrow">Modules : Caisse, Catalogue &amp; stock, Crédit client. Mêmes noms partout.</p>
 
     <h3>Parcours de la démo phare</h3>
     <div class="phones">
       <figure data-screen="mobile-login"><div class="phone"><div class="screen">
-        <p class="shop">Bonjour</p>
-        <p class="sub">Connectez-vous à votre commerce.</p>
-        <div class="stack">
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content">
+          <div class="hero"><p class="label">Bienvenue sur</p><p class="title">Jaay</p><p class="label">La caisse et le carnet de votre boutique.</p></div>
           <label>Téléphone ou e-mail<span class="field">77 123 45 67</span></label>
           <label>Mot de passe<span class="field">••••••••</span></label>
           <button class="btn primary">Se connecter</button>
+          <p class="eyebrow">Pas encore de commerce ? Créez-le sur le web.</p>
         </div>
-        <p class="sub push">Pas encore de commerce ? Créez-le sur le web.</p>
       </div></div><figcaption>Connexion. Le commerce se crée sur le web.</figcaption></figure>
 
       <figure data-screen="mobile-home-before"><div class="phone"><div class="screen">
-        <div><p class="shop">Boutique Ndiaye</p><p class="sub">Mercredi 16 déc. · Khady, caissière</p></div>
-        <div><p class="kicker">Ventes du jour</p><p class="total num">184 500<span class="unit">FCFA</span></p></div>
-        <div class="mods"><button class="mod">Caisse</button><button class="mod">Catalogue &amp; stock</button></div>
-        <div class="card stack"><p class="kicker">Alertes stock</p>
-          <div class="line"><span>Sucre 1 kg</span><span class="num debt">3 restants</span></div></div>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content">
+          <div><p class="eyebrow">Mercredi 16 déc. · Khady, caissière</p><p class="title">Boutique Ndiaye</p></div>
+          <div class="hero"><p class="label">Ventes du jour</p><p class="total num">184 500<small>FCFA</small></p><span class="chip">▲ 12 % vs hier</span>
+            <svg class="spark" width="110" height="44" viewBox="0 0 110 44" aria-hidden="true"><path d="M2 38 20 30l16 3 16-13 16 4 16-12 24-6" fill="none" stroke="#bfe3d0" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+          <div class="tiles">
+            <button class="tile"><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><span>Caisse<small>32 ventes</small></span></button>
+            <button class="tile"><span class="ico"><svg class="i"><use href="#i-box"/></svg></span><span>Catalogue &amp; stock<small>1 alerte</small></span></button>
+          </div>
+        </div>
+        <nav class="tabbar glass" aria-label="Navigation"><span class="tab on"><svg class="i"><use href="#i-home"/></svg>Accueil</span><span class="tab"><svg class="i"><use href="#i-till"/></svg>Caisse</span><span class="tab"><svg class="i"><use href="#i-box"/></svg>Stock</span><span class="tab"><svg class="i"><use href="#i-more"/></svg>Plus</span></nav>
       </div></div><figcaption>Commerce A, avant : pas de Crédit client.</figcaption></figure>
 
       <figure data-screen="mobile-home-after"><div class="phone"><div class="screen">
-        <div><p class="shop">Boutique Ndiaye</p><p class="sub">Mercredi 16 déc. · Khady, caissière</p></div>
-        <div><p class="kicker">Ventes du jour</p><p class="total num">184 500<span class="unit">FCFA</span></p></div>
-        <div class="mods"><button class="mod">Caisse</button><button class="mod">Catalogue &amp; stock</button>
-          <button class="mod new">Crédit client<span class="badge">nouveau</span></button></div>
-        <div class="toast" role="status">Nouveau module : Crédit client est disponible.</div>
-      </div></div><figcaption>Commerce A, après : la tuile s'insère en direct, surlignée 2 s, sans redémarrer.</figcaption></figure>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content">
+          <div><p class="eyebrow">Mercredi 16 déc. · Khady, caissière</p><p class="title">Boutique Ndiaye</p></div>
+          <div class="hero"><p class="label">Ventes du jour</p><p class="total num">184 500<small>FCFA</small></p><span class="chip">▲ 12 % vs hier</span>
+            <svg class="spark" width="110" height="44" viewBox="0 0 110 44" aria-hidden="true"><path d="M2 38 20 30l16 3 16-13 16 4 16-12 24-6" fill="none" stroke="#bfe3d0" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+          <div class="tiles">
+            <button class="tile"><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><span>Caisse<small>32 ventes</small></span></button>
+            <button class="tile"><span class="ico"><svg class="i"><use href="#i-box"/></svg></span><span>Catalogue &amp; stock<small>1 alerte</small></span></button>
+            <button class="tile new"><span class="badge">nouveau</span><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client<small>à l'instant</small></span></button>
+          </div>
+        </div>
+        <div class="toast" role="status"><svg class="i"><use href="#i-book"/></svg>Crédit client est disponible.</div>
+        <nav class="tabbar glass" aria-label="Navigation"><span class="tab on"><svg class="i"><use href="#i-home"/></svg>Accueil</span><span class="tab"><svg class="i"><use href="#i-till"/></svg>Caisse</span><span class="tab"><svg class="i"><use href="#i-book"/></svg>Crédit</span><span class="tab"><svg class="i"><use href="#i-more"/></svg>Plus</span></nav>
+      </div></div><figcaption>Commerce A, après : la tuile arrive en direct, avec halo vert, et l'onglet Crédit s'ajoute.</figcaption></figure>
 
       <figure data-screen="mobile-home-shop-b"><div class="phone"><div class="screen">
-        <div><p class="shop">Épicerie Sarr</p><p class="sub">Mercredi 16 déc. · Moussa, gérant</p></div>
-        <div><p class="kicker">Ventes du jour</p><p class="total num">96 250<span class="unit">FCFA</span></p></div>
-        <div class="mods"><button class="mod">Caisse</button><button class="mod">Catalogue &amp; stock</button></div>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content">
+          <div><p class="eyebrow">Mercredi 16 déc. · Moussa, gérant</p><p class="title">Épicerie Sarr</p></div>
+          <div class="hero"><p class="label">Ventes du jour</p><p class="total num">96 250<small>FCFA</small></p><span class="chip">▲ 4 % vs hier</span></div>
+          <div class="tiles">
+            <button class="tile"><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><span>Caisse<small>18 ventes</small></span></button>
+            <button class="tile"><span class="ico"><svg class="i"><use href="#i-box"/></svg></span><span>Catalogue &amp; stock<small>À jour</small></span></button>
+          </div>
+        </div>
+        <nav class="tabbar glass" aria-label="Navigation"><span class="tab on"><svg class="i"><use href="#i-home"/></svg>Accueil</span><span class="tab"><svg class="i"><use href="#i-till"/></svg>Caisse</span><span class="tab"><svg class="i"><use href="#i-box"/></svg>Stock</span><span class="tab"><svg class="i"><use href="#i-more"/></svg>Plus</span></nav>
       </div></div><figcaption>Commerce B : rien ne change. C'est la preuve de l'isolation.</figcaption></figure>
 
       <figure data-screen="mobile-till"><div class="phone"><div class="screen">
-        <p class="shop">Caisse</p>
-        <div class="card">
-          <div class="line"><span>Riz parfumé 5 kg</span><span class="num">4 500</span></div>
-          <div class="line"><span>Huile 1 L × 2</span><span class="num">3 000</span></div>
-          <div class="line"><span>Savon × 3</span><span class="num">1 050</span></div>
-          <div class="line"><strong>Total</strong><strong class="num">8 550 FCFA</strong></div>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content">
+          <p class="title">Caisse</p>
+          <div class="item"><span class="thumb"><svg class="i"><use href="#i-box"/></svg></span><span><b>Riz parfumé 5 kg</b><small class="num">4 500</small></span><span class="qty"><button aria-label="Retirer">−</button>1<button aria-label="Ajouter">+</button></span></div>
+          <div class="item"><span class="thumb"><svg class="i"><use href="#i-box"/></svg></span><span><b>Huile 1 L</b><small class="num">1 500</small></span><span class="qty"><button aria-label="Retirer">−</button>2<button aria-label="Ajouter">+</button></span></div>
+          <div class="item"><span class="thumb"><svg class="i"><use href="#i-box"/></svg></span><span><b>Savon</b><small class="num">350</small></span><span class="qty"><button aria-label="Retirer">−</button>3<button aria-label="Ajouter">+</button></span></div>
         </div>
-        <div class="stack push"><button class="btn primary">Encaisser</button><button class="btn credit">Mettre sur le carnet</button></div>
-      </div></div><figcaption>Caisse : Crédit client ajoute « Mettre sur le carnet ». C'est le plan à filmer.</figcaption></figure>
+        <div class="dock glass">
+          <div class="sum"><span>Total · 6 articles</span><strong class="num">8 550</strong></div>
+          <button class="btn primary">Encaisser</button>
+          <button class="btn credit arrive"><svg class="i"><use href="#i-book"/></svg>Mettre sur le carnet</button>
+        </div>
+      </div></div><figcaption>Caisse : le module Crédit client ajoute « Mettre sur le carnet ». C'est le plan à filmer.</figcaption></figure>
 
       <figure data-screen="mobile-pick-customer"><div class="phone"><div class="screen">
-        <p class="shop">Caisse</p>
-        <div class="card"><div class="line"><strong>Total</strong><strong class="num">8 550 FCFA</strong></div></div>
-        <div class="sheet" role="dialog" aria-label="Choisir le client">
-          <p class="shop">Choisir le client</p>
-          <label>Rechercher<span class="field">Moussa</span></label>
-          <button class="btn ghost">Moussa Sarr · doit <span class="num">5 000</span></button>
-          <button class="btn ghost">+ Nouveau client</button>
-          <button class="btn credit">Mettre <span class="num">8 550</span> sur le carnet</button>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content"><p class="title">Caisse</p><div class="item"><span class="thumb"></span><span><b>6 articles</b><small class="num">8 550 FCFA</small></span></div></div>
+        <div class="scrim"></div>
+        <div class="sheet glass" role="dialog" aria-label="Choisir le client">
+          <p class="title">Choisir le client</p>
+          <label>Rechercher<span class="field"><svg class="i"><use href="#i-search"/></svg>Moussa</span></label>
+          <button class="btn ghost"><span>Moussa Sarr</span><span class="num debt">doit 5 000</span></button>
+          <button class="btn ghost"><span>Nouveau client</span><svg class="i"><use href="#i-plus"/></svg></button>
+          <button class="btn credit"><svg class="i"><use href="#i-book"/></svg>Mettre <span class="num">8 550</span> sur le carnet</button>
         </div>
       </div></div><figcaption>Choix du client, puis confirmation « Ajouté au carnet de Moussa Sarr ».</figcaption></figure>
 
       <figure data-screen="mobile-credit"><div class="phone"><div class="screen">
-        <div><p class="shop">Crédit client</p><p class="sub">2 clients · <span class="num">25 050</span> FCFA dus</p></div>
-        <div class="card">
-          <div class="line"><span>Fatou Diop</span><span class="num debt">12 500</span></div>
-          <div class="line"><span>Moussa Sarr</span><span class="num debt">13 550</span></div>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content">
+          <div><p class="eyebrow">2 clients</p><p class="title">Crédit client</p></div>
+          <div class="hero"><p class="label">Total dû</p><p class="total num">25 050<small>FCFA</small></p></div>
+          <div class="card ruled">
+            <div class="line"><span>Fatou Diop</span><span class="num debt">12 500</span></div>
+            <div class="line"><span>Moussa Sarr</span><span class="num debt">13 550</span></div>
+          </div>
+          <div class="card ruled"><p class="eyebrow">Moussa Sarr</p>
+            <div class="line"><span>16/12 · achat</span><span class="num debt">+8 550</span></div>
+            <div class="line"><span>10/12 · remboursement</span><span class="num">−5 000</span></div></div>
         </div>
-        <div class="card stack"><p class="kicker">Moussa Sarr</p>
-          <div class="line"><span>16/12 · achat</span><span class="num debt">+8 550</span></div>
-          <div class="line"><span>10/12 · remboursement</span><span class="num">−5 000</span></div></div>
-        <button class="btn ghost push">Enregistrer un remboursement</button>
-      </div></div><figcaption>Crédit client : qui doit combien, et l'historique par client.</figcaption></figure>
+        <nav class="tabbar glass" aria-label="Navigation"><span class="tab"><svg class="i"><use href="#i-home"/></svg>Accueil</span><span class="tab"><svg class="i"><use href="#i-till"/></svg>Caisse</span><span class="tab on"><svg class="i"><use href="#i-book"/></svg>Crédit</span><span class="tab"><svg class="i"><use href="#i-more"/></svg>Plus</span></nav>
+      </div></div><figcaption>Crédit client : les lignes de cahier sont la signature du module.</figcaption></figure>
     </div>
 
     <h3>États</h3>
     <div class="phones">
       <figure data-screen="mobile-credit-empty"><div class="phone"><div class="screen">
-        <p class="shop">Crédit client</p>
-        <div class="empty"><strong>Aucun client au carnet</strong>Mettez une vente sur le carnet depuis la Caisse.</div>
-        <button class="btn primary push">Aller à la Caisse</button>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content"><p class="title">Crédit client</p>
+          <div class="empty"><span class="ico on"><svg class="i"><use href="#i-book"/></svg></span><strong>Aucun client au carnet</strong>Mettez une vente sur le carnet depuis la Caisse.</div>
+          <button class="btn primary">Aller à la Caisse</button></div>
       </div></div><figcaption>Juste après l'activation : carnet vide.</figcaption></figure>
 
       <figure data-screen="mobile-module-loading"><div class="phone"><div class="screen">
-        <p class="shop">Crédit client</p>
-        <div class="skeleton"></div><div class="skeleton tall"></div><div class="skeleton"></div>
-        <p class="sub">Chargement du module…</p>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content"><p class="title">Crédit client</p><div class="skeleton hero-s"></div><div class="skeleton tall"></div><div class="skeleton"></div><p class="eyebrow">Chargement du module…</p></div>
       </div></div><figcaption>Chargement d'un module distant (premier affichage).</figcaption></figure>
 
       <figure data-screen="mobile-module-removed"><div class="phone"><div class="screen">
-        <p class="shop">Crédit client</p>
-        <div class="empty"><strong>Ce module n'est plus actif</strong>Il a été désactivé pour votre commerce. Vos données sont conservées.</div>
-        <button class="btn primary push">Retour à l'accueil</button>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content"><p class="title">Crédit client</p>
+          <div class="empty"><span class="ico"><svg class="i"><use href="#i-lock"/></svg></span><strong>Ce module n'est plus actif</strong>Il a été désactivé pour votre commerce. Vos données sont conservées.</div>
+          <button class="btn primary">Retour à l'accueil</button></div>
       </div></div><figcaption>Module retiré en direct pendant qu'il était ouvert.</figcaption></figure>
 
       <figure data-screen="mobile-till-error"><div class="phone"><div class="screen">
-        <p class="shop">Caisse</p>
-        <div class="card"><div class="line"><strong>Total</strong><strong class="num">8 550 FCFA</strong></div></div>
-        <div class="toast error" role="alert">Vente non enregistrée : pas de connexion. Le panier est gardé.</div>
-        <button class="btn primary push">Réessayer</button>
+        <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="content"><p class="title">Caisse</p><div class="item"><span class="thumb"></span><span><b>6 articles</b><small class="num">8 550 FCFA</small></span></div></div>
+        <div class="toast error" role="alert"><svg class="i"><use href="#i-offline"/></svg>Vente non enregistrée : pas de connexion. Le panier est gardé.</div>
+        <div class="dock glass"><div class="sum"><span>Total · 6 articles</span><strong class="num">8 550</strong></div><button class="btn primary">Réessayer</button></div>
       </div></div><figcaption>Erreur réseau à l'encaissement (pas de mode hors ligne).</figcaption></figure>
     </div>
   </section>
@@ -128,68 +174,72 @@
 
     <h3>Page publique</h3>
     <div class="browser" data-screen="web-public">
-      <div class="chrome"><span class="display">Jaay</span><nav><span>Modules</span><span>Tarifs</span><span>Se connecter</span></nav></div>
-      <div class="wbody">
-        <div class="hero">
+      <div class="topbar glass"><span class="display">Jaay</span><nav><span>Modules</span><span>Tarifs</span><span>Se connecter</span></nav></div>
+      <div class="public">
+        <div class="hero-web">
           <div>
             <h3>La caisse et le carnet de votre boutique, sur votre téléphone.</h3>
             <p>Créez votre commerce en deux minutes. Ajoutez les modules dont vous avez besoin, quand vous en avez besoin.</p>
             <button class="btn primary inline">Créer mon commerce</button>
           </div>
-          <div class="card stack">
+          <div class="card glass" style="display:grid;gap:var(--s3)">
             <label>Nom du commerce<span class="field">Boutique Ndiaye</span></label>
             <label>Téléphone ou e-mail<span class="field">77 123 45 67</span></label>
             <label>Mot de passe<span class="field">••••••••</span></label>
           </div>
         </div>
         <div class="catalog">
-          <div class="card plan"><h4>Caisse</h4><p>Ventes, panier, total du jour.</p><p class="price num">Inclus</p></div>
-          <div class="card plan"><h4>Catalogue &amp; stock</h4><p>Produits, quantités, alertes.</p><p class="price num">Inclus</p></div>
-          <div class="card plan featured"><h4>Crédit client</h4><p>Le carnet des dettes, relié à la caisse.</p><p class="price num">5 000 FCFA / mois</p></div>
+          <div class="card plan"><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><h4>Caisse</h4><p>Ventes, panier, total du jour.</p><p class="price num">Inclus</p></div>
+          <div class="card plan"><span class="ico"><svg class="i"><use href="#i-box"/></svg></span><h4>Catalogue &amp; stock</h4><p>Produits, quantités, alertes.</p><p class="price num">Inclus</p></div>
+          <div class="card plan featured"><span class="ico on"><svg class="i"><use href="#i-book"/></svg></span><h4>Crédit client</h4><p>Le carnet des dettes, relié à la caisse.</p><p class="price num">5 000 FCFA / mois</p></div>
         </div>
       </div>
     </div>
 
     <h3>Espace commerce (gérante) : achat de Crédit client, en trois temps</h3>
-    <div class="browser" data-screen="web-shop">
-      <div class="chrome"><span class="display">Boutique Ndiaye</span><nav><span>Awa Ndiaye · gérante</span></nav></div>
-      <div class="split">
-        <nav class="side" aria-label="Espace commerce"><span class="on">Modules</span><span>Équipe</span><span>Facturation</span></nav>
-        <div class="wbody">
-          <div class="tr"><div>Caisse<em>Inclus</em></div><span class="state">Actif</span></div>
-          <div class="tr"><div>Catalogue &amp; stock<em>Inclus</em></div><span class="state">Actif</span></div>
-          <div class="tr"><div>Crédit client<em>1 · pas encore acheté · 5 000 FCFA / mois</em></div><button class="btn primary inline">Acheter</button></div>
-          <div class="tr"><div>Crédit client<em>2 · retour de Polar (bac à sable)</em></div><span class="state">Paiement reçu, activation…</span></div>
-          <div class="tr"><div>Crédit client<em>3 · acheté le 16/12</em></div>
-            <button class="switch" role="switch" aria-checked="true" aria-label="Crédit client"><span class="sw on"></span></button></div>
-          <p class="live" role="status">● Crédit client activé : visible sur les 2 téléphones de la boutique en <span class="num">0,8 s</span>.</p>
-          <p class="note">Paiement refusé : la ligne revient à l'état 1 avec « Paiement non abouti, rien n'a été débité ».</p>
-        </div>
+    <div class="browser" data-screen="web-shop"><div class="app">
+      <nav class="sidebar glass" aria-label="Espace commerce"><p class="brand">Jaay</p>
+        <span class="nav on"><svg class="i"><use href="#i-box"/></svg>Modules</span><span class="nav"><svg class="i"><use href="#i-users"/></svg>Équipe</span><span class="nav"><svg class="i"><use href="#i-card"/></svg>Facturation</span></nav>
+      <div class="main">
+        <div><p class="eyebrow">Boutique Ndiaye · Awa Ndiaye, gérante</p><p class="title">Modules</p></div>
+        <div class="kpis"><div class="card kpi"><small>Ventes 7 j</small><div class="num">1 204 000</div></div><div class="card kpi"><small>Téléphones connectés</small><div class="num">2</div></div><div class="card kpi"><small>Modules actifs</small><div class="num">3</div></div></div>
+        <div class="card modcard"><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><span>Caisse<small>Inclus</small></span><span class="state"><svg class="i"><use href="#i-check"/></svg>Actif</span></div>
+        <div class="card modcard"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client<small>1 · pas encore acheté · 5 000 FCFA / mois</small></span><button class="btn primary inline">Acheter</button></div>
+        <div class="card modcard"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client<small>2 · retour de Polar (bac à sable)</small></span><span class="state"><span class="dot"></span>Paiement reçu, activation…</span></div>
+        <div class="card modcard live"><span class="ico on"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client<small>3 · acheté le 16/12</small></span>
+          <button class="switch" role="switch" aria-checked="true" aria-label="Crédit client"><span class="sw on"></span></button></div>
+        <p class="live-status" role="status"><span class="dot"></span>Visible sur les 2 téléphones de la boutique en <span class="num">0,8 s</span></p>
+        <p class="note">Paiement refusé : la ligne revient à l'état 1 avec « Paiement non abouti, rien n'a été débité ».</p>
       </div>
-    </div>
+    </div></div>
 
     <h3>Back-office (super-admin)</h3>
     <div class="browser" data-screen="web-admin">
-      <div class="chrome"><span class="display">Jaay · administration</span><nav><span>Commerces</span><span>Ventes</span><span>Statistiques</span></nav></div>
-      <p class="banner" role="status">Compte démo : lecture seule. Les interrupteurs sont désactivés.</p>
-      <div class="wbody admin">
-        <table>
-          <thead><tr><th>Commerce</th><th>Gérant</th><th>Modules</th><th>Ventes 7 j</th></tr></thead>
-          <tbody>
-            <tr class="selected"><td>Boutique Ndiaye</td><td>Awa Ndiaye</td><td><span class="pill">Caisse</span><span class="pill">Catalogue</span><span class="pill">Crédit</span></td><td class="num">1 204 000</td></tr>
-            <tr><td>Épicerie Sarr</td><td>Moussa Sarr</td><td><span class="pill">Caisse</span><span class="pill">Catalogue</span><span class="pill off">Crédit</span></td><td class="num">846 500</td></tr>
-            <tr><td>Pharmacie du Marché</td><td>Dr Ba</td><td><span class="pill">Caisse</span><span class="pill">Catalogue</span><span class="pill off">Crédit</span></td><td class="num">2 310 750</td></tr>
-          </tbody>
-        </table>
-        <div class="card">
-          <h4>Boutique Ndiaye · modules</h4>
-          <div class="tr"><div>Caisse</div><button class="switch" role="switch" aria-checked="true" aria-label="Caisse" disabled><span class="sw on"></span></button></div>
-          <div class="tr"><div>Catalogue &amp; stock</div><button class="switch" role="switch" aria-checked="true" aria-label="Catalogue et stock" disabled><span class="sw on"></span></button></div>
-          <div class="tr"><div>Crédit client</div><button class="switch" role="switch" aria-checked="true" aria-label="Crédit client" disabled><span class="sw on"></span></button></div>
-          <p class="note">Un clic sur une ligne ouvre ce panneau. Désactiver un module sert aussi d'interrupteur d'arrêt en cas d'incident.</p>
+      <p class="banner" role="status"><svg class="i"><use href="#i-lock"/></svg>Compte démo : lecture seule. Les interrupteurs sont désactivés.</p>
+      <div class="app">
+        <nav class="sidebar glass" aria-label="Administration"><p class="brand">Jaay</p>
+          <span class="nav on"><svg class="i"><use href="#i-home"/></svg>Commerces</span><span class="nav"><svg class="i"><use href="#i-till"/></svg>Ventes</span><span class="nav"><svg class="i"><use href="#i-users"/></svg>Utilisateurs</span></nav>
+        <div class="main">
+          <p class="title">Commerces</p>
+          <div class="admin">
+            <div class="card"><table>
+              <thead><tr><th>Commerce</th><th>Modules</th><th>Ventes 7 j</th></tr></thead>
+              <tbody>
+                <tr class="selected"><td>Boutique Ndiaye</td><td><span class="pill">Caisse</span><span class="pill">Catalogue</span><span class="pill">Crédit</span></td><td class="num">1 204 000</td></tr>
+                <tr><td>Épicerie Sarr</td><td><span class="pill">Caisse</span><span class="pill">Catalogue</span><span class="pill off">Crédit</span></td><td class="num">846 500</td></tr>
+                <tr><td>Pharmacie du Marché</td><td><span class="pill">Caisse</span><span class="pill">Catalogue</span><span class="pill off">Crédit</span></td><td class="num">2 310 750</td></tr>
+              </tbody>
+            </table></div>
+            <div class="card"><h4>Boutique Ndiaye</h4>
+              <div class="modcard"><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><span>Caisse</span><button class="switch" role="switch" aria-checked="true" aria-label="Caisse" disabled><span class="sw on"></span></button></div>
+              <div class="modcard"><span class="ico"><svg class="i"><use href="#i-box"/></svg></span><span>Catalogue &amp; stock</span><button class="switch" role="switch" aria-checked="true" aria-label="Catalogue et stock" disabled><span class="sw on"></span></button></div>
+              <div class="modcard"><span class="ico on"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client</span><button class="switch" role="switch" aria-checked="true" aria-label="Crédit client" disabled><span class="sw on"></span></button></div>
+              <p class="note">Désactiver un module sert aussi d'interrupteur d'arrêt en cas d'incident.</p>
+            </div>
+          </div>
+          <p class="note">Historique des ventes : <span class="num">120 000</span> lignes, liste virtualisée.</p>
         </div>
       </div>
-      <p class="note wbody">Historique des ventes : <span class="num">120 000</span> lignes, liste virtualisée.</p>
     </div>
   </section>
 
@@ -198,7 +248,7 @@
     <div class="steps">
       <div class="step"><p>Écran partagé : à gauche l'espace web de la Boutique Ndiaye ; à droite le téléphone A, ouvert sur la Caisse avec un panier, et le téléphone B (Épicerie Sarr).</p></div>
       <div class="step"><p>La gérante achète Crédit client (Polar, bac à sable) : « Acheter », puis « Paiement reçu, activation… », puis l'interrupteur passe au vert.</p></div>
-      <div class="step"><p>Sur le téléphone A, « Mettre sur le carnet » apparaît sous « Encaisser ». Sur l'accueil, la tuile Crédit client s'insère, surlignée.</p></div>
+      <div class="step"><p>Sur le téléphone A, « Mettre sur le carnet » arrive sous « Encaisser ». Sur l'accueil, la tuile Crédit client arrive avec son halo.</p></div>
       <div class="step"><p>Le téléphone B ne change pas. Le délai mesuré s'affiche côté web.</p></div>
     </div>
   </section>

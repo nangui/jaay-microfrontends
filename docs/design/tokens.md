@@ -1,29 +1,43 @@
-# Design tokens : direction « Registre »
+# Design tokens : direction « Registre 2027 »
 
 Tokens partagés par le web (Nuxt) et les trois apps mobiles (React Native, Flutter, KMP + Compose). Source : `maquettes.css` (variables CSS). Chaque techno les reprend à l'identique ; une valeur ponctuelle hors de cette liste est un défaut.
 
 ## Idée
 
-Le carnet du commerçant, mis au propre : papier chaud, encre, un seul vert « carnet ». Les montants s'écrivent en chasse fixe, comme dans un registre. Fond ligné (lignes de cahier) sur mobile uniquement.
+Le carnet du commerçant, mis au propre, dans une app de 2027 : papier chaud, encre, un seul vert « carnet », avec de la profondeur. Les montants s'écrivent en chasse fixe, comme dans un registre. Barres en verre dépoli, cartes en relief, total du jour en carte héros. Les lignes de cahier sont réservées au module Crédit client : c'est sa signature.
 
 ## Couleurs
 
 | Token | Valeur | Usage |
 |---|---|---|
-| `paper` | `#f7f3ea` | fond des écrans |
-| `card` | `#fffdf8` | cartes, champs, navigateur |
+| `paper` | `#f5f1e8` | fond des écrans |
+| `card` | `#fffdf8` | cartes, champs |
+| `chip` | `#f1ece2` | fond des icônes et des boutons de quantité |
 | `ink` | `#1d1b16` | texte principal, bouton principal |
 | `muted` | `#625c50` | texte secondaire, libellés |
-| `rule` | `#e3dccd` | bordures, séparateurs, lignes de cahier |
+| `rule` | `#e6dfd0` | séparateurs, lignes de cahier |
 | `accent` | `#1f6b4f` | vert « carnet » : crédit client, activation, succès |
-| `accent-soft` | `#dcebe3` | fond des éléments liés au crédit |
-| `danger` | `#a8432a` | sommes dues, alertes de stock |
-| `danger-soft` | `#f6e2db` | fond d'alerte, bandeau « lecture seule » |
+| `accent-2` | `#2f8f69` | point « en direct » (jamais derrière du texte) |
+| `accent-deep` | `#173f31` | bas des dégradés verts (carte héros, bouton carnet) |
+| `accent-soft` / `accent-wash` | `#dcebe3` / `#e9f2ec` | fonds liés au crédit, lueur du fond |
+| `warm-wash` | `#f3e9dc` | lueur chaude du fond |
+| `danger` / `danger-soft` | `#a8432a` / `#f6e2db` | sommes dues, erreurs ; bandeau « lecture seule » |
 | `on-accent` | `#ffffff` | texte sur `accent` ou `danger` |
 
-Présentation des maquettes uniquement (pas dans les apps) : `canvas` `#ebe6db` (fond de page), `frame` `#2a2722` (contour du téléphone).
+Présentation des maquettes uniquement : `canvas` `#e8e3d8`, `frame-a` / `frame-b` (dégradé du contour du téléphone).
 
-Un seul accent. Le vert est réservé à ce que le module Crédit client apporte et aux activations : c'est le fil visuel de la démo phare.
+Un seul accent. Le vert est réservé à ce que le module Crédit client apporte et aux activations : c'est le fil visuel de la démo phare. Le texte posé sur du vert utilise un fond `accent` ou `accent-deep`, jamais `accent-2`.
+
+## Profondeur et matières
+
+| Token | Usage |
+|---|---|
+| `shadow-1` | cartes, tuiles, champs au repos |
+| `shadow-2` | éléments flottants : barres, feuilles, carte héros |
+| `shadow-glow` | halo vert : uniquement ce qui vient d'être activé |
+| `glass` + `blur` (22 px, saturation 1,6) | barre d'onglets, barre de paiement, feuilles, barre latérale web |
+
+Sur mobile, chaque techno utilise son équivalent natif du verre dépoli (matériau iOS, flou Compose, `BackdropFilter` Flutter).
 
 ## Typographie
 
@@ -33,24 +47,39 @@ Un seul accent. Le vert est réservé à ce que le module Crédit client apporte
 | `font-body` | IBM Plex Sans 400/500/600 | texte, boutons, champs |
 | `font-num` | IBM Plex Mono 500 (chiffres tabulaires) | tous les montants et quantités |
 
-Échelle de tailles : `t-xs` 12, `t-sm` 13, `t-md` 14, `t-lg` 18, `t-xl` 22, `t-2xl` 30, `t-3xl` 44, `t-display` 56 px. Aucun texte sous 12 px ; ce qui doit se voir en vidéo (toasts, statut d'activation) en 14 px au moins.
+Échelle de tailles : `t-xs` 12, `t-sm` 13, `t-md` 14, `t-lg` 18, `t-xl` 24, `t-2xl` 30, `t-3xl` 44, `t-display` 56 px. Seuls les libellés d'onglets descendent à 11 px ; ce qui doit se voir en vidéo (toasts, statut d'activation) est en 14 px au moins.
 
-Montants : séparateur de milliers par espace insécable, devise `FCFA` en petit et en `muted`.
+Montants : séparateur de milliers par espace insécable, devise `FCFA` en petit.
+
+## Icônes
+
+Traits de 24 px, épaisseur 1,8, bouts arrondis, dans le style Lucide. Une icône par module : reçu (Caisse), boîte (Catalogue & stock), carnet (Crédit client).
 
 ## Espacements et rayons
 
 | Token | Valeur |
 |---|---|
 | `s1`…`s7` | 4, 8, 12, 16, 24, 32, 48 px |
-| `r-sm` / `r-md` / `r-lg` / `r-pill` | 8 / 12 / 20 / 999 px |
-| `r-screen` / `r-frame` | 24 / 34 px (présentation des maquettes) |
+| `r-sm` / `r-md` / `r-lg` / `r-pill` | 12 / 18 / 26 / 999 px |
+| `r-screen` / `r-frame` | 39 / 48 px (présentation des maquettes) |
 | `target` | 44 px (cible tactile minimale) |
 | `ruled` | 28 px (pas des lignes de cahier) |
+
+## Mouvement
+
+| Animation | Où | Réglage |
+|---|---|---|
+| `pop` | arrivée de la tuile et du bouton « Mettre sur le carnet » | 0,9 s, ressort `ease-pop` |
+| `slide` | toasts | 0,6 s |
+| `pulse` | point « en direct » | 3 battements puis arrêt |
+| `shimmer` | squelettes de chargement | en boucle tant que ça charge |
+
+Toutes les animations s'arrêtent si le téléphone demande de réduire les animations.
 
 ## Règles
 
 - Cibles tactiles d'au moins 44 × 44 pt, y compris autour des interrupteurs.
 - Tuiles et actions sont de vrais boutons ; chaque champ a un libellé visible.
 - Mêmes noms de modules partout : Caisse, Catalogue & stock, Crédit client.
-- Contraste du texte d'au moins 4,5:1 sur `paper` et `card`.
-- Le badge « nouveau » et le bouton « Mettre sur le carnet » utilisent `accent` : ce sont les deux signes visibles de l'activation en direct.
+- Contraste du texte d'au moins 4,5:1, y compris sur les dégradés verts et le verre.
+- Le halo vert et l'animation `pop` ne servent qu'aux signes visibles de l'activation en direct : la tuile Crédit client, le bouton « Mettre sur le carnet » et la ligne du module côté web.
