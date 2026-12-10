@@ -19,3 +19,7 @@ spikes/**/.output/
 
 # Harness eval run results
 evals/harness/runs/
+
+# Playwright outputs
+test-results/
+playwright-report/

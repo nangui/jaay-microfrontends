@@ -1,0 +1,13 @@
+{
+  "name": "jaay-lab",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.30.0",
+  "scripts": {
+    "test:guards": "node --test 'tools/guards/*.test.mjs' 'evals/harness/*.test.mjs'",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
