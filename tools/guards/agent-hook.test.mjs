@@ -54,3 +54,9 @@ test('script exits 0 on clean input and 2 on unreadable input', () => {
   const bad = spawnSync('node', [script], { input: 'not json', encoding: 'utf8' });
   assert.equal(bad.status, 2);
 });
+
+test('agent hook blocks an oversized git commit before it runs', () => {
+  const r = decide({ tool_name: 'Bash', tool_input: { command: 'git commit -m x' } }, { stagedLines: 450 });
+  assert.equal(r.block, true);
+  assert.match(r.reason, /450/);
+});

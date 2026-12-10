@@ -3,8 +3,10 @@
 // Exit 2 with the reason on stderr blocks the tool call (both agents).
 // Fast feedback only: real enforcement is the git hooks and CI.
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { findSecret, isSecretFile, addedLinesFromPatch } from './secrets.mjs';
+import { decideCommit, isCommitCommand, countChangedLines, loadGeneratedGlobs } from './diff-size.mjs';
 
 const FILE_TOOLS = new Set(['Write', 'Edit', 'NotebookEdit']);
 const PATH_KEYS = new Set(['file_path', 'notebook_path']);
@@ -18,8 +20,8 @@ function secretReason(where, name) {
     'If this is a fake value for a test, add "guard:allow-secret" on the same line.';
 }
 
-/** Decide whether a tool call must be blocked. Pure: no I/O. */
-export function decide(input) {
+/** Decide whether a tool call must be blocked. Pure: no I/O. `ctx.stagedLines` comes from git. */
+export function decide(input, ctx = {}) {
   const tool = input?.tool_name;
   const args = input?.tool_input ?? {};
 
@@ -36,7 +38,8 @@ export function decide(input) {
 
   if (tool === 'Bash') {
     const name = findSecret(asText(args.command));
-    return name ? block(secretReason('the shell command', name)) : pass;
+    if (name) return block(secretReason('the shell command', name));
+    return ctx.stagedLines === undefined ? pass : decideCommit(asText(args.command), ctx.stagedLines);
   }
 
   if (tool === 'apply_patch') {
@@ -53,6 +56,19 @@ export function decide(input) {
   return pass;
 }
 
+/** Staged line count, only for `git commit` commands; undefined when unknown. */
+function commitContext(input) {
+  const command = asText(input?.tool_input?.command);
+  if (input?.tool_name !== 'Bash' || !isCommitCommand(command)) return {};
+  try {
+    const numstat = execFileSync('git', ['diff', '--cached', '--numstat', '--no-renames'], { cwd: input.cwd, encoding: 'utf8' });
+    const globs = loadGeneratedGlobs(fileURLToPath(new URL('./generated-paths.txt', import.meta.url)));
+    return { stagedLines: countChangedLines(numstat, globs) };
+  } catch {
+    return {}; // git unavailable here: the commit-msg hook still enforces the limit
+  }
+}
+
 function main() {
   let input;
   try {
@@ -61,7 +77,7 @@ function main() {
     process.stderr.write('Blocked: the guard hook could not read its JSON input.\n');
     process.exit(2);
   }
-  const result = decide(input);
+  const result = decide(input, commitContext(input));
   if (result.block) {
     process.stderr.write(result.reason + '\n');
     process.exit(2);

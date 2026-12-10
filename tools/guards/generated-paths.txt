@@ -1,0 +1,9 @@
+# Paths excluded from the commit size limit: lockfiles and generated code.
+**/pnpm-lock.yaml
+**/package-lock.json
+**/yarn.lock
+**/*.lock
+**/Podfile.lock
+**/generated/**
+**/*.g.dart
+**/*.freezed.dart
