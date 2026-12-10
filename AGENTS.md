@@ -14,7 +14,7 @@ Framing phase (days 1–7). No product code yet: only the harness, evals and thr
 
 ## Commands (available from plan tasks 3–4)
 
-- Run guard tests: `node --test tools/guards/`
+- Run guard tests: `node --test 'tools/guards/*.test.mjs'`
 - Install git hooks once per clone: `node tools/guards/install.mjs`
 
 ## Absolute rules

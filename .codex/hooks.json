@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(apply_patch|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/tools/guards/agent-hook.mjs\"",
+            "statusMessage": "Checking for secrets"
+          }
+        ]
+      }
+    ]
+  }
+}
