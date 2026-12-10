@@ -59,6 +59,7 @@ Modules (micro-frontends) :
 
 Web (Nuxt) :
 - **Espace public** : inscription, création du commerce, catalogue des modules, **achat d'un module via Polar** (bac à sable).
+- **Espace commerce (gérant)**, une fois connecté : ses modules (activer, acheter), son équipe et sa facturation. Catalogue, caisse et crédit restent sur mobile. *(Décision d'Adonaï, 10/12, après revue du designer.)*
 - **Back-office super-admin** : commerces, **activation/désactivation des modules par commerce**, utilisateurs et rôles, statistiques simples, historique des ventes (liste volumineuse virtualisée). Un **compte démo en lecture seule** pour les visiteurs.
 
 Nom du produit : à définir au cadrage.
@@ -170,7 +171,7 @@ Orchestrateur (planifie, délègue)
 - **Ordre de coupe si le temps manque** : React Native est la techno de référence ; priorité ensuite à Flutter, puis KMP. On coupe d'abord les modules secondaires, puis KMP sur iOS.
 - **Profondeur Flutter et KMP** : on construit rfw et Play Feature Delivery (en test local) ; les composants différés de Flutter et Zipline/Redwood sont expliqués dans les articles, pas construits.
 - **Achat sur le web uniquement** (règles d'Apple sur les achats intégrés) ; les apps affichent les modules activés.
-- **Crédit client** : module autonome (carnet des dettes et remboursements par client), sans dépendance à la caisse.
+- **Crédit client** : module autonome (carnet des dettes et remboursements par client) **qui, une fois actif, ajoute « Mettre sur le carnet » au paiement de la caisse** : un point d'extension où un module ajoute un élément dans un autre. *(Revu par Adonaï le 10/12 après la revue du designer ; s'applique aux trois technos.)*
 - **Web Nuxt** : modules distants par domaine — espace public et achat, commerces et utilisateurs, registre des modules, statistiques.
 - **Mesures (J19)** : taille des apps et des bundles, temps de démarrage, délai activation → affichage, temps de build, volume de configuration propre au micro-frontend. Instrumentées dès le socle.
 - **Code** : dépôt public, licence MIT, tous les comptes au nom d'Adonaï.
