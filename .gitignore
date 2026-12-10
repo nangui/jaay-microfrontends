@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Secrets: never commit real env files
+.env*
+!.env.example
+
+# OS
+.DS_Store
+
+# Local agent settings and agent workspaces
+.claude/settings.local.json
+.superpowers/
+
+# Throwaway spike build outputs
+spikes/**/build/
+spikes/**/.nuxt/
+spikes/**/.output/
+
+# Harness eval run results
+evals/harness/runs/
