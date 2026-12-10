@@ -61,6 +61,8 @@ Web (Nuxt) :
 - **Espace public** : inscription, création du commerce, catalogue des modules, **achat d'un module via Polar** (bac à sable).
 - **Espace commerce (gérant)**, une fois connecté : ses modules (activer, acheter), son équipe et sa facturation. Catalogue, caisse et crédit restent sur mobile. *(Décision d'Adonaï, 10/12, après revue du designer.)*
 - **Back-office super-admin** : commerces, **activation/désactivation des modules par commerce**, utilisateurs et rôles, statistiques simples, historique des ventes (liste volumineuse virtualisée). Un **compte démo en lecture seule** pour les visiteurs.
+- **Aperçu de l'app, à côté de la liste des modules** (espace commerce et back-office) : un téléphone montre l'accueil et la barre d'onglets du commerce tels qu'ils s'affichent dans l'app. Un module activé y apparaît en direct, avec la même animation que sur les téléphones. L'aperçu est une reproduction web construite à partir des mêmes données que les apps (modules actifs et ordre), pas l'app native ; l'interface le dit.
+- **Ordre des modules** : le gérant range ses modules par **glisser-déposer**, avec des boutons « monter » et « descendre » pour le clavier. L'ordre est un réglage du commerce, enregistré par l'API et poussé en direct aux téléphones, comme l'activation. Le super-admin voit l'aperçu mais ne change pas l'ordre. *(Décision d'Adonaï, 10/12.)*
 
 Nom du produit : **Jaay** (« vendre » en wolof), choisi par Adonaï le 10/12. Le produit ne vise pas que le Sénégal.
 
