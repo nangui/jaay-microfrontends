@@ -79,7 +79,7 @@ Nom du produit : **Jaay** (« vendre » en wolof), choisi par Adonaï le 10/12. 
 | Base de données | **Neon** (offre gratuite), PostgreSQL | Multi-commerces par `tenant_id` + **Row Level Security** ; branches Neon par environnement |
 | Paiement | **Polar, bac à sable** (`sandbox.polar.sh`) | Achat du module → webhook → activation. Stripe exclu : pas ouvert aux entreprises basées au Sénégal |
 | Hébergement | **Vercel Hobby** (sans carte bancaire, Nest sans configuration, WebSockets, démarrage rapide), Render acceptable mais mise en veille 30–50 s | Nuxt, API Nest et bundles statiques des modules RN |
-| Temps réel | WebSocket (gateway Nest) ; **repli : Server-Sent Events** si les WebSockets Nest ne tiennent pas sur Vercel (mini-test J5), *décision de Claude* | Pousse l'activation d'un module vers les apps |
+| Temps réel | WebSocket via `ws` branché sur le serveur HTTP de Nest (les gateways Nest ne reçoivent pas les connexions sur Vercel, spike du 10/12) ; relais commun aux instances à choisir dans le plan des fondations ; **repli : Server-Sent Events** | Pousse l'activation d'un module vers les apps |
 | Distribution | iOS : **TestFlight** (compte Apple Developer existant) ; Android : APK / release GitHub | |
 | Observabilité | Sentry + OpenTelemetry | Monitoring et logs web et mobile |
 | Conteneurs | Docker pour le développement local et l'API | |
