@@ -1,0 +1,23 @@
+{
+  "name": "credit-remote",
+  "private": true,
+  "scripts": {
+    "start": "react-native start --port 9001"
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/runtime": "^7.25.0",
+    "@callstack/repack": "^5.5.0",
+    "@module-federation/enhanced": "2.9.7",
+    "@react-native-community/cli": "21.1.2",
+    "@react-native/babel-preset": "0.88.2",
+    "@react-native/community-cli-plugin": "0.88.2",
+    "@react-native/js-polyfills": "0.88.2",
+    "@rspack/core": "^1.7.12",
+    "@swc/helpers": "^0.5.23"
+  }
+}

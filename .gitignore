@@ -27,3 +27,7 @@ spikes/**/dist/
 spikes/**/node_modules/
 spikes/**/public/federation/
 spikes/**/host/dist
+spikes/**/ios/Pods/
+spikes/**/.gradle/
+spikes/**/android/.kotlin/
+spikes/**/ios/build/

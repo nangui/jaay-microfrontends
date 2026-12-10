@@ -67,3 +67,34 @@ Nest 12.6.3 (`@nestjs/core`, `@nestjs/common`, `@nestjs/platform-node`), `ws` 8.
 - **Durée** : une connexion WebSocket ou SSE se ferme à la durée maximale d'une fonction, 300 s sur Hobby. Les apps doivent se reconnecter (la doc Vercel donne un exemple).
 - **Bibliothèques Nest qui supposent Express ou Fastify** : le module de test crée une app Express si on ne lui passe pas `new NodeAdapter()` ; le pilote GraphQL `@nestjs/mercurius` exige Fastify ; les contraintes de routes (`@RouteConstraints`) aussi. La doc Nest ne donne pas de liste complète.
 - **Déploiement** : avec `"framework": null`, Vercel exige un dossier de sortie statique non vide (`vercel.json` en crée un). Le CLI a eu plusieurs erreurs réseau (« fetch failed ») ; il suffisait de relancer.
+
+## Spike 3 : Re.Pack 5 et Module Federation 2
+
+**Critère.** Une app hôte React Native charge un écran exposé par un remote servi en HTTP, sur le simulateur iOS et sur l'émulateur Android.
+
+**Résultat : réussi sur les deux plateformes**, avec React Native 0.88.2 (pas 0.89).
+
+- L'hôte (`host/`, serveur de dev sur le port 8081) affiche l'écran `CreditScreen` du remote (`remote/`, port 9001, JavaScript seul, sans code natif). Le remote compile sa version iOS ou Android à la demande et publie `/<plateforme>/mf-manifest.json`.
+- iOS : simulateur iPhone 16 Pro (Xcode 26.6). Android : émulateur `Medium_Phone` (Android 17). Sur Android, le bouton du remote réagit aux appuis (compteur vérifié avec `uiautomator`).
+- Lancer : `pnpm install --ignore-workspace` dans `host/` et `remote/` ; `npx react-native start --port 9001` dans `remote/` ; `npx react-native start` dans `host/` ; puis `pod install` et `npx react-native run-ios`, ou `npx react-native run-android` (JDK 17). Sur Android, `adb reverse tcp:9001 tcp:9001` pour le port du remote.
+
+### Versions
+
+React Native 0.88.2, React 19.3.0, Re.Pack 5.5.0 (Rspack 1.7), `@module-federation/enhanced` 2.9.7, `@react-native-community/cli` 21.1.2.
+
+### Comment ça marche
+
+1. L'hôte et le remote utilisent `Repack.plugins.ModuleFederationPluginV2`. Le remote expose `./CreditScreen` ; l'hôte le déclare avec `credit@http://localhost:9001/<plateforme>/mf-manifest.json`.
+2. `react` et `react-native` sont partagés en singleton, chargés d'avance (`eager`) dans l'hôte, avec la version exacte de l'hôte.
+3. L'hôte charge l'écran avec `React.lazy(() => import('credit/CreditScreen'))`, dans un `Suspense` et une limite d'erreur (le remote peut être injoignable).
+
+### Pièges
+
+- **Re.Pack 5.5.0 ne compile pas sur iOS avec React Native 0.89** : son code natif (`ScriptManager.mm`) utilise `RCTBridge.jsCallInvoker`, absent en 0.89 avec la nouvelle architecture. Le spike est passé en 0.88.2, la version utilisée par l'exemple officiel de Callstack (super-app-showcase, 0.88.1). À surveiller avant de choisir la version du produit.
+- **React Native 0.87 et plus** : Re.Pack exige `@react-native/js-polyfills` (ou `@react-native/metro-config`) dans chaque projet, à la version de React Native. Le remote l'ajoute.
+- **Synchronisation des types de Module Federation** : en dev, elle ouvre un WebSocket avant que React Native soit prêt (« undefined cannot be used as a constructor »). Désactivée avec `dts: false` dans l'hôte et le remote.
+- **SDK Android 37** : React Native 0.88 compile avec `compileSdkVersion = 37` et build-tools 37.0.0. Gradle n'a pas réussi à les télécharger seul. Il a fallu des `cmdline-tools` récents et `-Djava.net.preferIPv4Stack=true` pour `sdkmanager`.
+- **Android 17** demande l'accès aux appareils du réseau local au premier lancement. Sans cet accès, l'app ne joint pas les serveurs de dev.
+- **JDK** : la compilation Android utilise le JDK 17. Le Java par défaut de la machine (25) n'est pas celui recommandé par React Native.
+- **Durées** : première compilation iOS environ 10 min, Android environ 11 min.
+- `repack-init` a choisi pnpm (détecté dans le dépôt) ; `node-linker=hoisted` dans `.npmrc` évite les soucis de liens symboliques avec React Native.
