@@ -12,7 +12,7 @@ Code jetable : il sert à valider une techno avant de s'en servir dans le produi
 - Vue n'est téléchargé qu'une fois, depuis l'hôte (`/federation/vue.<hash>.js`). Le remote réutilise la copie de l'hôte.
 - Vérifié avec Playwright, en mode visible, dans Chromium, Firefox et WebKit : `node spikes/nuxt-native-federation/check.mjs`, une fois les deux serveurs lancés.
 
-**Sur Vercel (10/12)** : même résultat dans les trois navigateurs avec deux déploiements de prévisualisation statiques, sur deux projets différents (`jaay-nf-spike-host` et `jaay-nf-spike-remote`, donc deux origines). Le remote sert ses fichiers avec `Access-Control-Allow-Origin` via `vercel.json`.
+**Sur Vercel (10/12)** : même résultat dans les trois navigateurs avec deux déploiements statiques, sur deux projets différents (`jaay-nf-spike-host` et `jaay-nf-spike-remote`, donc deux origines). Le remote sert ses fichiers avec `Access-Control-Allow-Origin` via `vercel.json`.
 
 ### Versions
 
@@ -36,4 +36,34 @@ Nuxt 4.7.1, Vue 3.5.47, `@softarc/native-federation` 4.12.0, `@softarc/native-fe
 - **La version de Vue doit être identique** dans l'hôte et les remotes (`strictVersion`). Les remotes doivent suivre les mises à jour de Vue de l'hôte.
 - **Non testé** : `nuxt dev` (seul `nuxt generate` l'a été) et le rechargement à chaud du remote.
 - **Protection des prévisualisations Vercel** : par défaut, les URL de prévisualisation demandent une connexion Vercel (redirection 302). Le remote devient alors inaccessible pour l'hôte. Pour le spike, Adonaï a désactivé « Vercel Authentication » sur les deux projets. Il faudra choisir une règle pour le produit (tâche 11).
+- **Premier déploiement en production** : le premier `vercel deploy` d'un nouveau projet part en production, pas en prévisualisation. Les deux projets du spike ont donc aussi une adresse publique en `.vercel.app`.
 - **Une erreur 404** apparaît parfois dans Chromium, local comme sur Vercel, sans doute `favicon.ico`. Elle ne se reproduit pas quand on journalise les réponses de la page.
+
+## Spike 2 : Nest `platform-node` et temps réel sur Vercel
+
+**Critère.** Une API Nest 12.3+ sur `@nestjs/platform-node`, déployée sur Vercel, répond à `GET /health`, et un client reçoit un message poussé par le serveur en WebSocket depuis l'URL déployée.
+
+**Résultat : réussi en WebSocket**, mais pas avec les gateways WebSocket de Nest. Le repli en Server-Sent Events fonctionne aussi.
+
+- Sur Vercel, `GET /health` répond. Le client WebSocket reçoit le message d'accueil, puis un message « module activé » que le serveur envoie de lui-même. Un message déclenché par une autre requête (`POST /activate`) arrive aussi. Trois essais, même résultat.
+- SSE (`@Sse()`) : les messages arrivent en flux sur Vercel.
+- Vérification : `node spikes/nest-platform-node/check.mjs <url>` (local : `pnpm build && pnpm start`, puis sans argument).
+
+### Versions
+
+Nest 12.6.3 (`@nestjs/core`, `@nestjs/common`, `@nestjs/platform-node`), `ws` 8.23.2, TypeScript 5.9.3, Node 24.
+
+### Comment ça marche
+
+1. **Entrée Vercel** : `api/server.ts` démarre Nest sans `listen()` (`app.init()`) et exporte son serveur HTTP (`export default app.getHttpServer()`), comme le demande la doc Vercel sur les WebSockets. Une règle de `vercel.json` envoie toutes les adresses vers ce fichier.
+2. **WebSocket** : un service Nest (`RealtimeService`) attache un serveur `ws` au serveur HTTP de Nest avec `{ server, path: '/ws' }`. Le reste de l'API pousse des messages par ce service.
+3. **En local** : `src/main.ts` démarre la même application avec `app.listen()`.
+
+### Pièges
+
+- **Les gateways WebSocket de Nest ne fonctionnent pas sur Vercel.** Avec `@nestjs/platform-ws` (`WsAdapter`), Vercel transmet la demande de connexion comme un simple `GET`, et Nest répond 404. Sur le même serveur, un `ws` attaché avec `{ server }` fonctionne. Le `WsAdapter` gère les connexions lui-même (`noServer`), et Vercel ne lui transmet rien. Contrôles faits : l'exemple de la doc Vercel seul, puis derrière une règle de réécriture, puis attaché au serveur de Nest ; les trois fonctionnent.
+- **Le démarrage « zéro config » de Nest sur Vercel** (`src/main.ts` avec `app.listen()`) sert le HTTP et le SSE, mais pas le WebSocket. Il faut l'entrée `api/server.ts`.
+- **Plusieurs instances** : la doc Vercel prévient qu'une connexion reste sur une instance, et qu'une autre requête ou une reconnexion peut arriver sur une autre instance. Dans nos essais, tout est arrivé sur la même instance (peu de trafic), mais rien ne le garantit. Pour la démo phare, l'activation doit passer par un relais partagé entre instances (par exemple Postgres `LISTEN/NOTIFY` sur Neon, ou Redis). À décider dans le plan des fondations.
+- **Durée** : une connexion WebSocket ou SSE se ferme à la durée maximale d'une fonction, 300 s sur Hobby. Les apps doivent se reconnecter (la doc Vercel donne un exemple).
+- **Bibliothèques Nest qui supposent Express ou Fastify** : le module de test crée une app Express si on ne lui passe pas `new NodeAdapter()` ; le pilote GraphQL `@nestjs/mercurius` exige Fastify ; les contraintes de routes (`@RouteConstraints`) aussi. La doc Nest ne donne pas de liste complète.
+- **Déploiement** : avec `"framework": null`, Vercel exige un dossier de sortie statique non vide (`vercel.json` en crée un). Le CLI a eu plusieurs erreurs réseau (« fetch failed ») ; il suffisait de relancer.
