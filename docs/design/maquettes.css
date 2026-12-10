@@ -155,3 +155,21 @@ tr.selected td { background: var(--accent-wash); }
 .step::before { content: counter(step); font-family: var(--font-num); font-size: var(--t-2xl); color: var(--accent); display: block; margin-bottom: var(--s2); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
 @media (max-width: 900px) { .intro, .hero-web, .catalog, .steps, .app, .admin, .kpis { grid-template-columns: 1fr; } }
+
+/* Module order and app preview (web) */
+.studio { display: grid; grid-template-columns: 1fr auto; gap: var(--s5); align-items: start; }
+.stack { display: grid; gap: var(--s4); align-content: start; }
+.main h4 { font-size: var(--t-lg); display: flex; gap: var(--s3); align-items: baseline; flex-wrap: wrap; }
+.main h4 .note { font-family: var(--font-body); font-weight: 400; letter-spacing: 0; }
+.sortable { list-style: none; display: grid; gap: 10px; }
+.modcard.sort { grid-template-columns: 20px 40px 1fr auto auto; }
+.grip { color: var(--muted); cursor: grab; display: grid; place-items: center; }
+.dragging { transform: translateY(-4px) rotate(-.6deg); box-shadow: var(--shadow-2), var(--shadow-glow); cursor: grabbing; }
+.moves { display: flex; }
+.iconbtn { display: grid; place-items: center; min-width: var(--target); min-height: var(--target); border-radius: var(--r-sm); color: var(--muted); }
+.iconbtn:hover:not([disabled]) { background: var(--chip); color: var(--ink); }
+.iconbtn[disabled] { opacity: .35; cursor: default; }
+.preview { zoom: .78; }
+.preview figcaption { font-size: var(--t-md); }
+.admin.with-preview { grid-template-columns: 1.3fr 1fr auto; }
+.num { white-space: nowrap; }

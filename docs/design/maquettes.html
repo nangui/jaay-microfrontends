@@ -23,6 +23,9 @@
   <symbol id="i-offline" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.7M16.8 11.4A10 10 0 0 1 19 12.9M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
 <main class="page">
 
@@ -196,20 +199,50 @@
       </div>
     </div>
 
-    <h3>Espace commerce (gérante) : achat de Crédit client, en trois temps</h3>
+    <h3>Espace commerce (gérante) : modules, ordre dans l'app et aperçu</h3>
     <div class="browser" data-screen="web-shop"><div class="app">
       <nav class="sidebar glass" aria-label="Espace commerce"><p class="brand">Jaay</p>
         <span class="nav on"><svg class="i"><use href="#i-box"/></svg>Modules</span><span class="nav"><svg class="i"><use href="#i-users"/></svg>Équipe</span><span class="nav"><svg class="i"><use href="#i-card"/></svg>Facturation</span></nav>
       <div class="main">
         <div><p class="eyebrow">Boutique Ndiaye · Awa Ndiaye, gérante</p><p class="title">Modules</p></div>
-        <div class="kpis"><div class="card kpi"><small>Ventes 7 j</small><div class="num">1 204 000</div></div><div class="card kpi"><small>Téléphones connectés</small><div class="num">2</div></div><div class="card kpi"><small>Modules actifs</small><div class="num">3</div></div></div>
-        <div class="card modcard"><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><span>Caisse<small>Inclus</small></span><span class="state"><svg class="i"><use href="#i-check"/></svg>Actif</span></div>
-        <div class="card modcard"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client<small>1 · pas encore acheté · 5 000 FCFA / mois</small></span><button class="btn primary inline">Acheter</button></div>
-        <div class="card modcard"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client<small>2 · retour de Polar (bac à sable)</small></span><span class="state"><span class="dot"></span>Paiement reçu, activation…</span></div>
-        <div class="card modcard live"><span class="ico on"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client<small>3 · acheté le 16/12</small></span>
-          <button class="switch" role="switch" aria-checked="true" aria-label="Crédit client"><span class="sw on"></span></button></div>
-        <p class="live-status" role="status"><span class="dot"></span>Visible sur les 2 téléphones de la boutique en <span class="num">0,8 s</span></p>
-        <p class="note">Paiement refusé : la ligne revient à l'état 1 avec « Paiement non abouti, rien n'a été débité ».</p>
+        <div class="studio">
+          <div class="stack">
+            <div class="kpis"><div class="card kpi"><small>Ventes 7 j</small><div class="num">1 204 000</div></div><div class="card kpi"><small>Téléphones connectés</small><div class="num">2</div></div><div class="card kpi"><small>Modules actifs</small><div class="num">3</div></div></div>
+            <h4>Ordre dans l'app <span class="note">Glissez une ligne, ou utilisez les flèches.</span></h4>
+            <ol class="sortable" aria-label="Ordre des modules dans l'app">
+              <li class="card modcard sort live dragging"><span class="grip" aria-hidden="true"><svg class="i"><use href="#i-grip"/></svg></span><span class="ico on"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client<small>acheté à l'instant · 5 000 FCFA / mois</small></span>
+                <span class="moves"><button class="iconbtn" aria-label="Monter Crédit client" disabled><svg class="i"><use href="#i-up"/></svg></button><button class="iconbtn" aria-label="Descendre Crédit client"><svg class="i"><use href="#i-down"/></svg></button></span>
+                <button class="switch" role="switch" aria-checked="true" aria-label="Crédit client"><span class="sw on"></span></button></li>
+              <li class="card modcard sort"><span class="grip" aria-hidden="true"><svg class="i"><use href="#i-grip"/></svg></span><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><span>Caisse<small>Inclus</small></span>
+                <span class="moves"><button class="iconbtn" aria-label="Monter Caisse"><svg class="i"><use href="#i-up"/></svg></button><button class="iconbtn" aria-label="Descendre Caisse"><svg class="i"><use href="#i-down"/></svg></button></span>
+                <span class="state"><svg class="i"><use href="#i-check"/></svg>Actif</span></li>
+              <li class="card modcard sort"><span class="grip" aria-hidden="true"><svg class="i"><use href="#i-grip"/></svg></span><span class="ico"><svg class="i"><use href="#i-box"/></svg></span><span>Catalogue &amp; stock<small>Inclus</small></span>
+                <span class="moves"><button class="iconbtn" aria-label="Monter Catalogue et stock"><svg class="i"><use href="#i-up"/></svg></button><button class="iconbtn" aria-label="Descendre Catalogue et stock" disabled><svg class="i"><use href="#i-down"/></svg></button></span>
+                <span class="state"><svg class="i"><use href="#i-check"/></svg>Actif</span></li>
+            </ol>
+            <p class="live-status" role="status"><span class="dot"></span>Nouvel ordre visible sur les 2 téléphones en <span class="num">0,6 s</span></p>
+          </div>
+          <figure class="preview" data-preview aria-label="Aperçu de l'app"><div class="phone"><div class="screen">
+            <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+            <div class="content">
+              <div><p class="eyebrow">Mercredi 16 déc.</p><p class="title">Boutique Ndiaye</p></div>
+              <div class="hero"><p class="label">Ventes du jour</p><p class="total num">184 500<small>FCFA</small></p></div>
+              <div class="tiles">
+                <span class="tile new"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client<small>en tête</small></span></span>
+                <span class="tile"><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><span>Caisse<small>32 ventes</small></span></span>
+                <span class="tile"><span class="ico"><svg class="i"><use href="#i-box"/></svg></span><span>Catalogue &amp; stock<small>1 alerte</small></span></span>
+              </div>
+            </div>
+            <div class="tabbar glass"><span class="tab on"><svg class="i"><use href="#i-home"/></svg>Accueil</span><span class="tab"><svg class="i"><use href="#i-book"/></svg>Crédit</span><span class="tab"><svg class="i"><use href="#i-till"/></svg>Caisse</span><span class="tab"><svg class="i"><use href="#i-more"/></svg>Plus</span></div>
+          </div></div><figcaption>Aperçu de l'app, en direct. Reproduction web, pas l'app native.</figcaption></figure>
+        </div>
+        <h4>Achat de Crédit client, en trois temps</h4>
+        <div class="kpis">
+          <div class="card plan"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><h4>1 · À acheter</h4><p class="num">5 000 FCFA / mois</p><button class="btn primary inline">Acheter</button></div>
+          <div class="card plan"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><h4>2 · Retour de Polar</h4><p class="state"><span class="dot"></span>Paiement reçu, activation…</p></div>
+          <div class="card plan featured"><span class="ico on"><svg class="i"><use href="#i-book"/></svg></span><h4>3 · Actif</h4><p>La tuile arrive dans l'aperçu et sur les téléphones, en dernière position ; Awa peut la déplacer.</p></div>
+        </div>
+        <p class="note">Paiement refusé : retour à l'état 1 avec « Paiement non abouti, rien n'a été débité ».</p>
       </div>
     </div></div>
 
@@ -221,7 +254,7 @@
           <span class="nav on"><svg class="i"><use href="#i-home"/></svg>Commerces</span><span class="nav"><svg class="i"><use href="#i-till"/></svg>Ventes</span><span class="nav"><svg class="i"><use href="#i-users"/></svg>Utilisateurs</span></nav>
         <div class="main">
           <p class="title">Commerces</p>
-          <div class="admin">
+          <div class="admin with-preview">
             <div class="card"><table>
               <thead><tr><th>Commerce</th><th>Modules</th><th>Ventes 7 j</th></tr></thead>
               <tbody>
@@ -236,6 +269,19 @@
               <div class="modcard"><span class="ico on"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client</span><button class="switch" role="switch" aria-checked="true" aria-label="Crédit client" disabled><span class="sw on"></span></button></div>
               <p class="note">Désactiver un module sert aussi d'interrupteur d'arrêt en cas d'incident.</p>
             </div>
+            <figure class="preview" data-preview aria-label="Aperçu de l'app de Boutique Ndiaye"><div class="phone"><div class="screen">
+              <div class="island"></div><div class="status"><span>9:41</span><span>5G</span></div>
+              <div class="content">
+                <p class="title">Boutique Ndiaye</p>
+                <div class="hero"><p class="label">Ventes du jour</p><p class="total num">184 500<small>FCFA</small></p></div>
+                <div class="tiles">
+                  <span class="tile"><span class="ico"><svg class="i"><use href="#i-book"/></svg></span><span>Crédit client</span></span>
+                  <span class="tile"><span class="ico"><svg class="i"><use href="#i-till"/></svg></span><span>Caisse</span></span>
+                  <span class="tile"><span class="ico"><svg class="i"><use href="#i-box"/></svg></span><span>Catalogue &amp; stock</span></span>
+                </div>
+              </div>
+              <div class="tabbar glass"><span class="tab on"><svg class="i"><use href="#i-home"/></svg>Accueil</span><span class="tab"><svg class="i"><use href="#i-book"/></svg>Crédit</span><span class="tab"><svg class="i"><use href="#i-till"/></svg>Caisse</span><span class="tab"><svg class="i"><use href="#i-more"/></svg>Plus</span></div>
+            </div></div><figcaption>Aperçu en lecture seule. L'ordre est choisi par la gérante.</figcaption></figure>
           </div>
           <p class="note">Historique des ventes : <span class="num">120 000</span> lignes, liste virtualisée.</p>
         </div>
@@ -248,7 +294,7 @@
     <div class="steps">
       <div class="step"><p>Écran partagé : à gauche l'espace web de la Boutique Ndiaye ; à droite le téléphone A, ouvert sur la Caisse avec un panier, et le téléphone B (Épicerie Sarr).</p></div>
       <div class="step"><p>La gérante achète Crédit client (Polar, bac à sable) : « Acheter », puis « Paiement reçu, activation… », puis l'interrupteur passe au vert.</p></div>
-      <div class="step"><p>Sur le téléphone A, « Mettre sur le carnet » arrive sous « Encaisser ». Sur l'accueil, la tuile Crédit client arrive avec son halo.</p></div>
+      <div class="step"><p>La tuile Crédit client arrive dans l'aperçu web et sur le téléphone A, avec son halo ; « Mettre sur le carnet » arrive sous « Encaisser ». Awa glisse le module en tête : l'aperçu et le téléphone suivent.</p></div>
       <div class="step"><p>Le téléphone B ne change pas. Le délai mesuré s'affiche côté web.</p></div>
     </div>
   </section>

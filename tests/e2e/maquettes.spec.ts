@@ -42,3 +42,12 @@ for (const id of ['mobile-home-after', 'mobile-till', 'web-shop']) {
     await expect(page.locator(`[data-screen="${id}"]`)).toHaveScreenshot(`${id}.png`);
   });
 }
+
+test('manager reorders modules, super-admin only sees the preview', async ({ page }) => {
+  const shop = page.locator('[data-screen="web-shop"]');
+  const admin = page.locator('[data-screen="web-admin"]');
+  await expect(shop.locator('[data-preview]')).toHaveCount(1);
+  await expect(admin.locator('[data-preview]')).toHaveCount(1);
+  await expect(shop.getByRole('button', { name: /^(Monter|Descendre) / })).toHaveCount(6);
+  await expect(admin.getByRole('button', { name: /^(Monter|Descendre) / })).toHaveCount(0);
+});
