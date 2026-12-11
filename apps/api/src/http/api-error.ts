@@ -1,5 +1,6 @@
-import { Catch, HttpException, Logger, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
+import { Catch, HttpException, Inject, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { ERROR_REPORTER, type ErrorReporter } from '../observability/sentry.js';
 
 export type ErrorCode =
   | 'invalid' | 'unauthorized' | 'bad_credentials' | 'forbidden' | 'read_only' | 'module_inactive'
@@ -14,11 +15,13 @@ export class ApiError extends HttpException {
 
 const BY_STATUS: Record<number, ErrorCode> = { 400: 'invalid', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 422: 'invalid' };
 
-/** Every error leaves in the contract's shape; unexpected ones as 500 internal, without details. */
+/** Every error leaves in the contract's shape; unexpected ones as 500 internal, without details, reported to Sentry. */
 @Catch()
 export class ApiErrorFilter implements ExceptionFilter {
-  private readonly logger = new Logger('ApiError');
-  constructor(private readonly adapterHost: HttpAdapterHost) {}
+  constructor(
+    private readonly adapterHost: HttpAdapterHost,
+    @Inject(ERROR_REPORTER) private readonly reporter: ErrorReporter
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     let status = 500;
@@ -30,7 +33,7 @@ export class ApiErrorFilter implements ExceptionFilter {
       status = exception.getStatus();
       error = { code: BY_STATUS[status], message: exception.message };
     } else {
-      this.logger.error(exception);
+      this.reporter.report(exception);
     }
     this.adapterHost.httpAdapter.reply(host.switchToHttp().getResponse(), { error }, status);
   }
