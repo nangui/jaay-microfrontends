@@ -1,5 +1,5 @@
 ---
-title: "Un SaaS, trois technos mobiles, 21 jours : la semaine de cadrage"
+title: "Un SaaS, trois technos mobiles, 21 jours : le cadrage en deux jours"
 slug: "jaay-lab-framing"
 locale: "fr"
 description: "Pourquoi je construis le même petit SaaS de commerce en micro-frontends avec React Native, Flutter et Kotlin Multiplatform, ce que quatre spikes jetables m'ont appris avant d'écrire le code du produit, et comment je travaille avec des agents de code sans perdre le contrôle."
@@ -7,13 +7,15 @@ pubDate: 2026-12-16T00:00:00.000Z
 tags: ["Micro-frontends", "React Native", "Flutter", "Kotlin Multiplatform", "Nuxt", "NestJS", "Agents IA"]
 ---
 
-## Sept jours avant la première ligne de code produit
+## Le cadrage, avant la première ligne de code produit
 
 Je propose à mes clients un MVP SaaS en ligne en 21 jours : sept jours de cadrage validé avant tout code produit, puis deux semaines de développement, une démo chaque semaine, et la mise en production au jour 21. Jusqu'ici, uniquement sur le web.
 
+Ici, le cadrage a pris deux jours au lieu de sept : les spikes jetables ont répondu aux questions risquées plus vite que prévu, et je l'ai validé au jour 2.
+
 Ce labo pose une question simple : est-ce que ce cadre tient pour le mobile, et pour une architecture plus exigeante que d'habitude ? Je construis donc le même petit SaaS dans **trois technos mobiles**, chacune de façon autonome, plus un back-office web, tous découpés en **micro-frontends**. Tout est public : le code, les décisions, les erreurs.
 
-Cet article raconte les sept premiers jours.
+Cet article raconte ces deux jours.
 
 ## Le produit : Jaay
 
@@ -61,6 +63,6 @@ Le dépôt est public : [nangui/jaay-microfrontends](https://github.com/nangui/j
 
 ## La suite
 
-Les jours 8 à 11 construisent le socle : le contrat d'API écrit en premier, l'API et la base avec l'isolation des commerces, l'authentification, le registre des modules et le temps réel, le paiement, et le web. Les trois apps mobiles avancent ensuite en parallèle jusqu'à la démo du jour 21.
+Le socle commence au jour 3, et les cinq jours gagnés servent de marge : le contrat d'API écrit en premier, l'API et la base avec l'isolation des commerces, l'authentification, le registre des modules et le temps réel, le paiement, et le web. Les trois apps mobiles avancent ensuite en parallèle jusqu'à la démo du jour 21.
 
 Prochain article : le socle, et comment l'activation d'un module traverse l'API, la base et le temps réel jusqu'au téléphone.

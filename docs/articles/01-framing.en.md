@@ -1,5 +1,5 @@
 ---
-title: "One SaaS, three mobile stacks, 21 days: the framing week"
+title: "One SaaS, three mobile stacks, 21 days: framing in two days"
 slug: "jaay-lab-framing"
 locale: "en"
 description: "Why I'm building the same small shop SaaS as micro-frontends in React Native, Flutter and Kotlin Multiplatform, what four throwaway spikes taught me before writing product code, and how I work with AI coding agents without losing control."
@@ -7,13 +7,15 @@ pubDate: 2026-12-16T00:00:00.000Z
 tags: ["Micro-frontends", "React Native", "Flutter", "Kotlin Multiplatform", "Nuxt", "NestJS", "AI agents"]
 ---
 
-## Seven days before the first line of product code
+## Framing before the first line of product code
 
 I offer clients a SaaS MVP live in 21 days: seven days of framing signed off before any product code, then two weeks of development, a demo every week, and production on day 21. Until now, web only.
 
+Here, framing took two days instead of seven: the throwaway spikes answered the risky questions faster than planned, and I signed it off on day 2.
+
 This lab asks a simple question: does that frame hold for mobile, and for an architecture harder than usual? So I'm building the same small SaaS in **three mobile stacks**, each one standalone, plus a web back office, all split into **micro-frontends**. Everything is public: the code, the decisions, the mistakes.
 
-This article covers the first seven days.
+This article covers those two days.
 
 ## The product: Jaay
 
@@ -61,6 +63,6 @@ The repository is public: [nangui/jaay-microfrontends](https://github.com/nangui
 
 ## What's next
 
-Days 8 to 11 build the foundation: the API contract written first, the API and database with shop isolation, authentication, the module registry and realtime, payments, and the web app. The three mobile apps then move forward in parallel until the day 21 demo.
+The foundation starts on day 3, and the five days saved become margin: the API contract written first, the API and database with shop isolation, authentication, the module registry and realtime, payments, and the web app. The three mobile apps then move forward in parallel until the day 21 demo.
 
 Next article: the foundation, and how a module activation travels through the API, the database and realtime all the way to the phone.

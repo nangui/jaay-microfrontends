@@ -6,11 +6,11 @@ Public lab: one small multi-tenant shop SaaS (stock, till, customer credit) buil
 
 - Design (source of truth): `docs/superpowers/specs/2026-12-10-mobile-microfrontend-lab-design.md`
 - Harness organisation: `docs/superpowers/specs/2026-12-10-organisation-harness.md`
-- Current plan: `docs/superpowers/plans/2026-12-10-cadrage-j1-j7.md`
+- Current plan: `docs/superpowers/plans/2026-12-11-socle-j8-j11.md`
 
 ## Current state
 
-Framing phase (days 1–7). No product code yet: only the harness, evals and throwaway spikes under `spikes/`.
+Framing done on day 2 (2026-12-11). Foundation phase: plan `docs/superpowers/plans/2026-12-11-socle-j8-j11.md`, one task per commit on the `socle` branch. Throwaway spikes stay under `spikes/`.
 
 ## Commands (available from plan tasks 3–4)
 
