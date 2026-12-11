@@ -5,6 +5,9 @@ import { AuthGuard } from './auth/auth.guard.js';
 import { AuthService } from './auth/auth.service.js';
 import { TeamController } from './auth/team.controller.js';
 import { AdminController } from './admin/admin.controller.js';
+import { BillingController } from './billing/billing.controller.js';
+import { POLAR, polarFromEnv } from './billing/polar.js';
+import { WebhookController } from './billing/webhook.controller.js';
 import { PagesController } from './admin/pages.controller.js';
 import { CreditController } from './credit/credit.controller.js';
 import { API_OPTIONS, type ApiOptions } from './api-options.js';
@@ -22,10 +25,11 @@ export class AppModule {
   static forRoot(db: Db, options: ApiOptions = {}): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, TeamController, ModulesController, StatsController, CreditController, AdminController, PagesController],
+      controllers: [HealthController, AuthController, TeamController, ModulesController, StatsController, CreditController, AdminController, PagesController, BillingController, WebhookController],
       providers: [
         { provide: DB, useValue: db },
         { provide: API_OPTIONS, useValue: options },
+        { provide: POLAR, useFactory: polarFromEnv },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ApiErrorFilter },
         RealtimeService,

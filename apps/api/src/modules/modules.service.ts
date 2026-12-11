@@ -4,6 +4,7 @@ import { DB, type Db } from '../db/client.js';
 import { modules, shopModules, shops } from '../db/schema.js';
 import { withShop, type Tx } from '../db/tenant.js';
 import { ApiError } from '../http/api-error.js';
+import { POLAR, type Charge, type PolarGateway } from '../billing/polar.js';
 import { MODULE_EVENTS, type ModuleEvents, type ShopModule } from './module-events.js';
 
 /** Default order, for inactive modules and new shops. */
@@ -11,24 +12,27 @@ export const MODULE_ORDER = ['till', 'catalog', 'credit'];
 const byDefaultOrder = (a: { key: string }, b: { key: string }) => MODULE_ORDER.indexOf(a.key) - MODULE_ORDER.indexOf(b.key);
 
 type Source = ShopModule['source'];
+type Charges = Map<string, Charge | null>;
 
 @Injectable()
 export class ModulesService {
   constructor(
     @Inject(DB) private readonly db: Db,
-    @Inject(MODULE_EVENTS) private readonly events: ModuleEvents
+    @Inject(MODULE_EVENTS) private readonly events: ModuleEvents,
+    @Inject(POLAR) private readonly polar: PolarGateway
   ) {}
 
   /** The shop's modules in app order: active ones by position, then inactive ones. 404 if no such shop. */
-  list(shopId: string): Promise<ShopModule[]> {
+  async list(shopId: string): Promise<ShopModule[]> {
+    const charges = await this.charges();
     return withShop(this.db, shopId, async (tx) => {
       await this.lockShop(tx, shopId, false);
-      return this.read(tx, shopId);
+      return this.read(tx, shopId, charges);
     });
   }
 
   async isActive(shopId: string, key: string): Promise<boolean> {
-    const modulesNow = await withShop(this.db, shopId, (tx) => this.read(tx, shopId));
+    const modulesNow = await withShop(this.db, shopId, (tx) => this.read(tx, shopId, new Map()));
     return modulesNow.some((m) => m.key === key && m.active);
   }
 
@@ -36,10 +40,11 @@ export class ModulesService {
    * Turns a module on (it goes last) or off (the others close the gap). An event older than the
    * one that set the current state is ignored. Publishes only when something changed.
    */
-  setActive(shopId: string, key: string, active: boolean, source: Source, eventAt?: Date): Promise<ShopModule[]> {
+  async setActive(shopId: string, key: string, active: boolean, source: Source, eventAt?: Date): Promise<ShopModule[]> {
+    const charges = await this.charges();
     return withShop(this.db, shopId, async (tx) => {
       await this.lockShop(tx, shopId, true);
-      const before = await this.read(tx, shopId);
+      const before = await this.read(tx, shopId, charges);
       const current = before.find((m) => m.key === key);
       if (!current) throw new ApiError(404, 'not_found', `No module ${key}`);
       const [row] = await tx.select().from(shopModules).where(and(eq(shopModules.shopId, shopId), eq(shopModules.moduleKey, key)));
@@ -54,15 +59,16 @@ export class ModulesService {
         .values({ shopId, moduleKey: key, position: actives.length || 1, ...state })
         .onConflictDoUpdate({ target: [shopModules.shopId, shopModules.moduleKey], set: state });
       await this.savePositions(tx, shopId, actives);
-      return this.publish(tx, shopId);
+      return this.publish(tx, shopId, charges);
     });
   }
 
   /** keys: every module once, active ones first, in the new order. */
-  reorder(shopId: string, keys: unknown): Promise<ShopModule[]> {
+  async reorder(shopId: string, keys: unknown): Promise<ShopModule[]> {
+    const charges = await this.charges();
     return withShop(this.db, shopId, async (tx) => {
       await this.lockShop(tx, shopId, true);
-      const before = await this.read(tx, shopId);
+      const before = await this.read(tx, shopId, charges);
       const actives: string[] = before.filter((m) => m.active).map((m) => m.key);
       const valid =
         Array.isArray(keys) &&
@@ -72,11 +78,11 @@ export class ModulesService {
         keys.slice(0, actives.length).every((k) => actives.includes(k));
       if (!valid) throw new ApiError(422, 'invalid', 'List every module once, active modules first');
       await this.savePositions(tx, shopId, (keys as string[]).slice(0, actives.length));
-      return this.publish(tx, shopId);
+      return this.publish(tx, shopId, charges);
     });
   }
 
-  private async read(tx: Tx, shopId: string): Promise<ShopModule[]> {
+  private async read(tx: Tx, shopId: string, charges: Charges): Promise<ShopModule[]> {
     const rows = await tx
       .select({
         key: modules.key,
@@ -98,8 +104,7 @@ export class ModulesService {
       active: r.active === true,
       position: i + 1,
       priceFcfa: r.priceFcfa,
-      // The amount Polar charges comes with the subscription work (task 8).
-      charged: null,
+      charged: charges.get(r.key) ?? null,
       // A module never switched on for this shop is obtained by subscription, unless included.
       source: r.source ?? (r.included ? 'included' : 'subscription'),
     }));
@@ -121,8 +126,22 @@ export class ModulesService {
     }
   }
 
-  private async publish(tx: Tx, shopId: string): Promise<ShopModule[]> {
-    const after = await this.read(tx, shopId);
+  /**
+   * What Polar charges per month for each module for sale, read before the transaction opens
+   * (a network call). A module whose price cannot be read shows no amount rather than failing.
+   */
+  private async charges(): Promise<Charges> {
+    const products = await this.db.select({ key: modules.key, productId: modules.polarProductId }).from(modules);
+    const entries = await Promise.all(
+      products
+        .filter((p) => p.productId)
+        .map(async (p) => [p.key, await this.polar.monthlyCharge(p.productId!).catch(() => null)] as const)
+    );
+    return new Map(entries);
+  }
+
+  private async publish(tx: Tx, shopId: string, charges: Charges): Promise<ShopModule[]> {
+    const after = await this.read(tx, shopId, charges);
     await this.events.publish({ type: 'modules.changed', shopId, modules: after, emittedAt: new Date().toISOString() }, tx);
     return after;
   }

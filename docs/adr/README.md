@@ -11,3 +11,4 @@ One decision per file: context, decision, consequences, alternatives considered.
 | [0005](0005-kmp-play-feature-delivery-local.md) | KMP: Play Feature Delivery tested without Google Play | Accepted |
 | [0006](0006-regions-europe.md) | Data and compute in Europe (Frankfurt) | Accepted |
 | [0007](0007-realtime-relay-listen-notify.md) | Realtime relay between instances: Postgres `LISTEN/NOTIFY` | Accepted |
+| [0008](0008-payments-polar-subscription.md) | Payments: a monthly Polar subscription per paid module | Accepted |
