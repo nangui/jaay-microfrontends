@@ -1,0 +1,66 @@
+# API and web: unit tests, then the end-to-end journeys on Chromium, Firefox and WebKit.
+name: web
+
+on:
+  push:
+    paths: ['apps/api/**', 'apps/web-*/**', 'packages/**', 'e2e/**', 'pnpm-lock.yaml', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['apps/api/**', 'apps/web-*/**', 'packages/**', 'e2e/**', 'pnpm-lock.yaml', '.github/workflows/web.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        # Throwaway CI database, same local-only credentials as docker-compose.yml.
+        env:
+          POSTGRES_DB: jaay
+          POSTGRES_USER: jaay
+          POSTGRES_PASSWORD: jaay-local
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U jaay" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+
+      - name: Unit tests
+        run: |
+          pnpm test:contract
+          node --test packages/design-tokens/tokens.test.mjs
+          pnpm --filter @jaay/api test
+          pnpm --filter @jaay/web-shell test
+          pnpm --filter @jaay/web-modules test
+          pnpm --filter @jaay/web-admin test
+
+      - name: Build
+        run: pnpm build:web
+
+      - name: Browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: End-to-end
+        env:
+          CI: 'true'
+        run: pnpm test:e2e:web
+
+      - name: Report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: e2e/report
+          retention-days: 14

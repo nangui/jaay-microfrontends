@@ -42,3 +42,4 @@ apps/web-*/.nuxt/
 apps/web-*/.output/
 apps/web-*/public/federation/
 apps/web-*/dist
+e2e/report/
