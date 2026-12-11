@@ -26,3 +26,17 @@ test('the app role owns no table, so ownership never lifts the policies', async 
   const { rows } = await app.query("select count(*)::int as n from pg_tables where schemaname = 'public' and tableowner = current_user");
   expect(rows[0].n).toBe(0);
 });
+
+test('a pooled connection cut by the server (restart, idle timeout) does not crash the API', async () => {
+  const { createPool } = await import('../src/db/client.js');
+  const { ownerConfig, TEST_DB } = await import('./support/pg.js');
+  const pool = createPool({ ...appConfig(), max: 1 });
+  const owner = new pg.Pool(ownerConfig(TEST_DB));
+  const { rows } = await pool.query('select pg_backend_pid() as pid');
+  // Without an 'error' listener on the pool, pg rethrows this and the process exits.
+  expect(pool.listenerCount('error')).toBeGreaterThan(0);
+  await owner.query('select pg_terminate_backend($1)', [rows[0].pid]);
+  await new Promise((r) => setTimeout(r, 100));
+  expect((await pool.query('select 1 as ok')).rows).toEqual([{ ok: 1 }]);
+  await Promise.all([pool.end(), owner.end()]);
+});
