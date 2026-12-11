@@ -27,3 +27,17 @@ test('the contract check rejects a body or a status the contract does not allow'
   await expect(expectContract({ statusCode: 200, body: '{"status":"ko"}' }, 'getHealth')).rejects.toThrow();
   await expect(expectContract({ statusCode: 201, body: '{"status":"ok"}' }, 'getHealth')).rejects.toThrow();
 });
+
+test('the web app origin may call the API from the browser; other origins may not', async () => {
+  const preflight = (origin: string) =>
+    app.inject({
+      method: 'OPTIONS',
+      url: '/auth/login',
+      headers: { origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'authorization,content-type' },
+    });
+  const allowed = await preflight(process.env.WEB_URL!);
+  expect(allowed.statusCode).toBeLessThan(300);
+  expect(allowed.headers['access-control-allow-origin']).toBe(process.env.WEB_URL);
+  expect(String(allowed.headers['access-control-allow-headers']).toLowerCase()).toContain('authorization');
+  expect((await preflight('https://evil.example')).headers['access-control-allow-origin']).toBeUndefined();
+});

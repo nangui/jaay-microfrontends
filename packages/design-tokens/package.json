@@ -1,0 +1,12 @@
+{
+  "name": "@jaay/design-tokens",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./tokens.json": "./tokens.json"
+  },
+  "scripts": {
+    "test": "node --test tokens.test.mjs"
+  }
+}

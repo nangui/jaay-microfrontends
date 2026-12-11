@@ -1,0 +1,56 @@
+<script setup lang="ts">
+const api = useApi();
+const route = useRoute();
+const { signIn, home } = useSession();
+
+const form = reactive({ login: '', password: '' });
+const error = ref('');
+const sending = ref(false);
+
+async function submit() {
+  error.value = '';
+  sending.value = true;
+  try {
+    const { data } = await api.POST('/auth/login', { body: { ...form } });
+    if (!data) {
+      error.value = 'Téléphone, e-mail ou mot de passe incorrect.';
+      return;
+    }
+    signIn(data);
+    const next = typeof route.query.next === 'string' && route.query.next.startsWith(home(data)) ? route.query.next : home(data);
+    return navigateTo(next);
+  } catch {
+    error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
+  } finally {
+    sending.value = false;
+  }
+}
+</script>
+
+<template>
+  <main class="signin">
+    <form class="card glass form" aria-labelledby="signin-title" @submit.prevent="submit">
+      <div class="intro">
+        <p class="eyebrow">Bienvenue sur</p>
+        <h1 id="signin-title">Jaay</h1>
+        <p class="eyebrow">La caisse et le carnet de votre boutique.</p>
+      </div>
+      <label>Téléphone ou e-mail
+        <input v-model="form.login" class="field" name="login" required autocomplete="username" placeholder="77 123 45 67" :aria-invalid="Boolean(error)">
+      </label>
+      <label>Mot de passe
+        <input v-model="form.password" class="field" name="password" type="password" required autocomplete="current-password" :aria-invalid="Boolean(error)">
+      </label>
+      <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+      <button class="btn primary" type="submit" :disabled="sending">{{ sending ? 'Connexion…' : 'Se connecter' }}</button>
+      <p class="eyebrow">Pas encore de commerce ? <NuxtLink to="/" class="link">Créez-le</NuxtLink></p>
+    </form>
+  </main>
+</template>
+
+<style scoped>
+.signin { min-height: 100vh; display: grid; place-items: center; padding: var(--s5); }
+.form { width: min(400px, 100%); padding: var(--s6) var(--s5); border-radius: var(--r-lg); gap: var(--s4); }
+.intro { display: grid; gap: var(--s1); }
+h1 { font-size: var(--t-3xl); line-height: 1; }
+</style>

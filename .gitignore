@@ -38,3 +38,7 @@ spikes/**/.kotlin/
 # App build outputs
 apps/*/dist/
 apps/api/public/
+apps/web-*/.nuxt/
+apps/web-*/.output/
+apps/web-*/public/federation/
+apps/web-*/dist

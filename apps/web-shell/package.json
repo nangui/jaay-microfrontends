@@ -1,0 +1,30 @@
+{
+  "name": "@jaay/web-shell",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "federation": "node federation/build.mjs",
+    "dev": "pnpm federation && nuxt dev --port 3001",
+    "build": "pnpm federation && nuxt generate",
+    "test": "vitest run",
+    "typecheck": "nuxi typecheck"
+  },
+  "dependencies": {
+    "@fontsource/fraunces": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@jaay/design-tokens": "workspace:*",
+    "@softarc/native-federation-orchestrator": "4.11.0",
+    "nuxt": "4.7.1",
+    "openapi-fetch": "0.17.0",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@jaay/contract": "workspace:*",
+    "@softarc/native-federation": "4.12.0",
+    "@softarc/native-federation-esbuild": "4.5.0",
+    "typescript": "5.9.3",
+    "vue-tsc": "3.4.1",
+    "vitest": "5.1.2"
+  }
+}

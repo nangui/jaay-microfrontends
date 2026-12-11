@@ -1,0 +1,18 @@
+/* Design tokens, direction « Registre 2027 » (docs/design/tokens.md). Shared with the mobile apps
+   through tokens.json; tokens.test.mjs keeps both files equal to the doc. */
+:root {
+  --paper: #f5f1e8; --card: #fffdf8; --chip: #f1ece2; --ink: #1d1b16; --muted: #625c50; --rule: #e6dfd0;
+  --accent: #1f6b4f; --accent-2: #2f8f69; --accent-deep: #173f31; --accent-soft: #dcebe3; --accent-wash: #e9f2ec;
+  --warm-wash: #f3e9dc; --danger: #a8432a; --danger-soft: #f6e2db; --on-accent: #ffffff;
+  --glass: rgb(255 253 248 / .62); --glass-line: rgb(255 255 255 / .7); --glass-dark: rgb(29 27 22 / .86);
+  --shadow-1: 0 1px 1px rgb(29 27 22 / .04), 0 2px 6px rgb(29 27 22 / .06);
+  --shadow-2: 0 2px 4px rgb(29 27 22 / .05), 0 12px 28px -6px rgb(29 27 22 / .16);
+  --shadow-glow: 0 0 0 1px rgb(31 107 79 / .35), 0 10px 30px -6px rgb(31 107 79 / .45);
+  --blur: blur(22px) saturate(1.6);
+  --font-display: "Fraunces", Georgia, serif; --font-body: "IBM Plex Sans", system-ui, sans-serif; --font-num: "IBM Plex Mono", ui-monospace, monospace;
+  --t-xs: 12px; --t-sm: 13px; --t-md: 14px; --t-lg: 18px; --t-xl: 24px; --t-2xl: 30px; --t-3xl: 44px; --t-display: 56px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r-sm: 12px; --r-md: 18px; --r-lg: 26px; --r-pill: 999px;
+  --target: 44px; --ruled: 28px;
+  --ease-pop: cubic-bezier(.2, 1.4, .4, 1);
+}
