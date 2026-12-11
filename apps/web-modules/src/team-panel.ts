@@ -20,7 +20,7 @@ export default defineComponent({
     const sending = ref(false);
 
     onMounted(async () => {
-      const { data } = await props.api.GET('/shops/me/users');
+      const { data } = await props.api.GET('/shops/me/users').catch(() => ({ data: undefined }));
       users.value = data?.users ?? [];
       if (!data) error.value = 'L’équipe n’a pas pu être chargée.';
     });

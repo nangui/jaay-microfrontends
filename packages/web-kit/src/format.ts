@@ -4,8 +4,9 @@ type ShopModule = components['schemas']['ShopModule'];
 
 /** 184500 → "184 500" with a no-break space (U+00A0), as in the host. */
 export function formatFcfa(amount: number): string {
-  const sign = amount < 0 ? '-' : '';
-  return sign + String(Math.abs(Math.round(amount))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  // Whole francs; a value that is not a number reads 0 rather than "NaN". BigInt avoids "1e+21".
+  const whole = Number.isFinite(amount) ? Math.round(amount) : 0;
+  return (whole < 0 ? '-' : '') + BigInt(Math.abs(whole)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
 /** Polar's amount in minor units → "7,62 €". */

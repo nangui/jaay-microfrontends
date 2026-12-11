@@ -8,11 +8,7 @@ const KEY = 'jaay.session';
 export function useSession() {
   const session = useState<Session | null>('session', () => {
     if (!import.meta.client) return null;
-    try {
-      return JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    } catch {
-      return null;
-    }
+    return readSession(localStorage.getItem(KEY));
   });
 
   function signIn(value: Session) {

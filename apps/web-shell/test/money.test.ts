@@ -9,3 +9,11 @@ test('thousands are separated by a no-break space (U+00A0)', () => {
   expect(formatFcfa(0)).toBe('0');
   expect(formatFcfa(-12500)).toBe('-12 500');
 });
+
+test('odd amounts still read as money: no "-0", "NaN" or exponent', () => {
+  expect(formatFcfa(-0.4)).toBe('0');
+  expect(formatFcfa(Number.NaN)).toBe('0');
+  expect(formatFcfa(Number.POSITIVE_INFINITY)).toBe('0');
+  expect(formatFcfa(1e21)).toBe('1 000 000 000 000 000 000 000');
+  expect(formatFcfa(1499.5)).toBe('1 500');
+});

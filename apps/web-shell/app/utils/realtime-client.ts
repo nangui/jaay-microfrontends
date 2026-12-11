@@ -59,8 +59,13 @@ export class RealtimeClient {
     // client: 'web' keeps this tab out of the shop's « connected phones ».
     socket.onopen = () => socket.send(JSON.stringify({ type: 'auth', token, client: 'web' }));
     socket.onmessage = (event) => {
-      const msg = JSON.parse(event.data) as RealtimeMessage;
-      if (msg.type !== 'modules.changed') return;
+      let msg: RealtimeMessage | null;
+      try {
+        msg = JSON.parse(event.data);
+      } catch {
+        return; // not JSON: ignored, the connection goes on
+      }
+      if (msg?.type !== 'modules.changed') return;
       this.last.value = msg;
       this.connected.value = true;
       this.attempt = 0;

@@ -80,3 +80,13 @@ test('stop closes the socket and does not reconnect', () => {
   vi.advanceTimersByTime(60_000);
   expect(FakeSocket.all).toHaveLength(1);
 });
+
+test('a frame that is not a JSON message is ignored, the connection goes on', () => {
+  client.start();
+  const ws = FakeSocket.all[0];
+  ws.open();
+  for (const data of ['not json', 'null', '42']) expect(() => ws.onmessage!({ data })).not.toThrow();
+  expect(client.last.value).toBeNull();
+  ws.receive(state);
+  expect(client.last.value).toEqual(state);
+});
