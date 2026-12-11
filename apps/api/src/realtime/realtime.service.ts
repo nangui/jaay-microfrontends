@@ -26,6 +26,7 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
   private readonly instanceId = randomUUID();
   private readonly shops = new Map<string, Set<WebSocket>>();
   private readonly relay: Relay;
+  private readonly web = new WeakSet<WebSocket>();
   private readonly presence: Presence;
   private wss?: WebSocketServer;
   private heartbeat?: NodeJS.Timeout;
@@ -74,6 +75,8 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
       try {
         const msg = JSON.parse(String(data));
         if (msg?.type !== 'auth' || typeof msg.token !== 'string') throw new Error('not an auth message');
+        // The web shop space says so; it is not a phone and must not count as one.
+        if (msg.client === 'web') this.web.add(ws);
         shopId = (await verifyToken(msg.token)).shopId;
       } catch {
         return ws.close(UNAUTHORIZED, 'unauthorized');
@@ -117,7 +120,7 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
   }
 
   private savePresence(): Promise<void> {
-    const counts = new Map([...this.shops].map(([shopId, clients]) => [shopId, clients.size]));
+    const counts = new Map([...this.shops].map(([shopId, clients]) => [shopId, [...clients].filter((ws) => !this.web.has(ws)).length]));
     return this.presence.save(counts).catch((err) => this.logger.warn(`presence not saved: ${err}`));
   }
 }

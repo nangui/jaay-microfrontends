@@ -56,7 +56,8 @@ export class RealtimeClient {
     const create = this.options.createSocket ?? ((url: string) => new WebSocket(url) as unknown as SocketLike);
     const socket = create(this.options.url);
     this.socket = socket;
-    socket.onopen = () => socket.send(JSON.stringify({ type: 'auth', token }));
+    // client: 'web' keeps this tab out of the shop's « connected phones ».
+    socket.onopen = () => socket.send(JSON.stringify({ type: 'auth', token, client: 'web' }));
     socket.onmessage = (event) => {
       const msg = JSON.parse(event.data) as RealtimeMessage;
       if (msg.type !== 'modules.changed') return;

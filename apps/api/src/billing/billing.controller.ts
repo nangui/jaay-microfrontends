@@ -33,8 +33,9 @@ export class BillingController {
     if ((await this.modules.list(shopId)).some((m) => m.key === key && m.active)) {
       throw new ApiError(409, 'already_active', `The ${key} module is already active`);
     }
-    const successUrl = `${webUrl()}/espace?checkout=pending&module=${encodeURIComponent(key)}`;
-    return { url: await this.polar.createCheckout({ productId: product.id, shopId, moduleKey: key, successUrl }) };
+    const back = (state: 'pending' | 'failed') => `${webUrl()}/espace?checkout=${state}&module=${encodeURIComponent(key)}`;
+    const url = await this.polar.createCheckout({ productId: product.id, shopId, moduleKey: key, successUrl: back('pending'), returnUrl: back('failed') });
+    return { url };
   }
 
   @Post('billing/portal')

@@ -33,7 +33,7 @@ test('the first message is auth with the token; the state received makes it conn
   client.start();
   const ws = FakeSocket.all[0];
   ws.open();
-  expect(JSON.parse(ws.sent[0])).toEqual({ type: 'auth', token: 'tok' });
+  expect(JSON.parse(ws.sent[0])).toEqual({ type: 'auth', token: 'tok', client: 'web' });
   expect(client.connected.value).toBe(false);
   ws.receive(state);
   expect(client.connected.value).toBe(true);

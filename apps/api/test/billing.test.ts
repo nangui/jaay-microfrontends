@@ -3,8 +3,9 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { NodeAdapter, type NestNodeApplication } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import pg from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
+import { POLAR, type PolarGateway } from '../src/billing/polar.js';
 import { createDb, createPool } from '../src/db/client.js';
 import { MODULE_EVENTS, type ModuleEvents } from '../src/modules/module-events.js';
 import { expectContract } from './contract.js';
@@ -129,6 +130,18 @@ describe('checkout and portal', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().url).toBe(`${process.env.WEB_URL}/espace?checkout=pending&module=credit`);
     await expectContract(res, 'createModuleCheckout');
+  });
+
+  test('leaving Polar\'s checkout with its back button returns to the shop space, marked as not paid', async () => {
+    const shop = await newShop();
+    const spy = vi.spyOn(app.get<PolarGateway>(POLAR), 'createCheckout');
+    await authed('POST', '/shops/me/modules/credit/checkout', shop.token);
+    expect(spy.mock.calls[0][0]).toMatchObject({
+      shopId: shop.shopId,
+      moduleKey: 'credit',
+      returnUrl: `${process.env.WEB_URL}/espace?checkout=failed&module=credit`,
+    });
+    spy.mockRestore();
   });
 
   test('buying an active module is 409, an included or unknown one 404', async () => {

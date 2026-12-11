@@ -140,6 +140,16 @@ describe('realtime', () => {
 });
 
 describe('shop stats', () => {
+  test('the web back-office says client: web and is not counted as a phone', async () => {
+    const shop = await newShop(one, 'Boutique Web');
+    const phone = await signedIn(one, shop.token);
+    const web = await signedIn(one, shop.token, { client: 'web' });
+    expect(web.messages[0].type).toBe('modules.changed');
+    const res = await one.inject({ method: 'GET', url: '/shops/me/stats', headers: { authorization: `Bearer ${shop.token}` } });
+    expect(res.json().connectedPhones).toBe(1);
+    for (const c of [phone, web]) c.ws.close();
+  });
+
   test('counts connected phones, sales of the last 7 days and active modules', async () => {
     const shop = await newShop(one, 'Boutique Stats');
     const phones = await Promise.all([signedIn(one, shop.token), signedIn(two, shop.token)]);

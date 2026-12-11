@@ -7,7 +7,8 @@ info:
     never from a parameter sent by the client.
 
     Realtime: WebSocket at `/ws`. The client sends `{ "type": "auth", "token": "<jwt>" }` within
-    5 s, or the server closes with code 4401. The server then sends a `RealtimeMessage` with the
+    5 s, or the server closes with code 4401. The web shop space adds `"client": "web"`, so it is
+    not counted in `connectedPhones`. The server then sends a `RealtimeMessage` with the
     shop's full module state, and again on every change.
 servers:
   - url: http://localhost:3000

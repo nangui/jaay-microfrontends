@@ -11,6 +11,8 @@ export interface CheckoutRequest {
   shopId: string;
   moduleKey: string;
   successUrl: string;
+  /** Where Polar's back button leads: the buyer left without paying. */
+  returnUrl: string;
 }
 
 /** What the API needs from Polar. POLAR_MODE picks the sandbox or the fake (tests, E2E). */
@@ -31,7 +33,7 @@ export class SandboxPolar implements PolarGateway {
   private readonly polar = createPolar({ accessToken: process.env.POLAR_ACCESS_TOKEN ?? '', environment: 'sandbox' });
   private readonly prices = new Map<string, { charge: Charge | null; until: number }>();
 
-  async createCheckout({ productId, shopId, moduleKey, successUrl }: CheckoutRequest): Promise<string> {
+  async createCheckout({ productId, shopId, moduleKey, successUrl, returnUrl }: CheckoutRequest): Promise<string> {
     // The shop is Polar's external customer; the metadata is copied to the subscription,
     // so the webhook knows which shop and module it is about.
     const checkout = await this.polar.checkouts.create({
@@ -39,6 +41,7 @@ export class SandboxPolar implements PolarGateway {
       external_customer_id: shopId,
       metadata: { shopId, moduleKey },
       success_url: successUrl,
+      return_url: returnUrl,
     });
     return checkout.url;
   }

@@ -15,7 +15,7 @@ ADR 0003 puts the WebSocket server inside the API. On Vercel, a shop's phones an
 - A module change calls `pg_notify('jaay_events', message)` **inside its own transaction**. Postgres delivers the message only if the change commits, and in commit order.
 - Each instance opens **one** direct connection (`DATABASE_URL_APP_UNPOOLED`, app role without `BYPASSRLS`) in `LISTEN jaay_events` when its first WebSocket client signs in, and closes it when its last client leaves.
 - The message carries the shop's full module state, not a diff. Each instance forwards it only to the clients of that shop; the shop of a client comes from its token (ADR 0003).
-- A client signs in with `{ type: 'auth', token }` within 5 s, or is closed with `4401`. It then receives the current state; after a reconnection it has nothing to catch up.
+- A client signs in with `{ type: 'auth', token }` within 5 s, or is closed with `4401`. The web shop space adds `client: 'web'`, so only phones count as connected phones. It then receives the current state; after a reconnection it has nothing to catch up.
 - Presence: each instance writes its client count per shop to `ws_presence` on every connection change and every 30 s. A shop's connected phones are the rows seen in the last 60 s.
 
 ## Consequences
