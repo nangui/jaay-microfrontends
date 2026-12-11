@@ -37,8 +37,10 @@ export class ModulesService {
   }
 
   /**
-   * Turns a module on (it goes last) or off (the others close the gap). An event older than the
-   * one that set the current state is ignored. Publishes only when something changed.
+   * Turns a module on (it goes last) or off (the others close the gap). Each change is dated (a
+   * Polar event by its own time, any other by now) and a change older than the last one recorded
+   * is ignored, even when it would change nothing: a late, older event must not win later.
+   * Subscriptions never switch an included module. Publishes only when something changed.
    */
   async setActive(shopId: string, key: string, active: boolean, source: Source, eventAt?: Date): Promise<ShopModule[]> {
     const charges = await this.charges();
@@ -47,13 +49,21 @@ export class ModulesService {
       const before = await this.read(tx, shopId, charges);
       const current = before.find((m) => m.key === key);
       if (!current) throw new ApiError(404, 'not_found', `No module ${key}`);
+      if (source === 'subscription' && current.included) return before;
+      const at = eventAt ?? new Date();
       const [row] = await tx.select().from(shopModules).where(and(eq(shopModules.shopId, shopId), eq(shopModules.moduleKey, key)));
-      if (eventAt && row?.eventAt && row.eventAt > eventAt) return before;
-      if (current.active === active) return before;
+      if (row?.eventAt && row.eventAt > at) return before;
+      if (current.active === active) {
+        await tx
+          .insert(shopModules)
+          .values({ shopId, moduleKey: key, position: before.length, active, source, eventAt: at })
+          .onConflictDoUpdate({ target: [shopModules.shopId, shopModules.moduleKey], set: { eventAt: at } });
+        return before;
+      }
 
       const actives: string[] = before.filter((m) => m.active && m.key !== key).map((m) => m.key);
       if (active) actives.push(key);
-      const state = { active, source, eventAt: eventAt ?? null, updatedAt: new Date() };
+      const state = { active, source, eventAt: at, updatedAt: new Date() };
       await tx
         .insert(shopModules)
         .values({ shopId, moduleKey: key, position: actives.length || 1, ...state })

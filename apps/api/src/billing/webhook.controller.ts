@@ -33,7 +33,7 @@ export class WebhookController {
     const headers = Object.fromEntries(
       Object.entries(req.headers).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : []))
     ) as Record<string, string>;
-    let event: { type: string; timestamp: string; data: { metadata?: Record<string, unknown> } };
+    let event: { type: string; timestamp?: string; data?: { metadata?: Record<string, unknown> } };
     try {
       event = (await webhooks.validateEvent(req.rawBody ?? '', headers, process.env.POLAR_WEBHOOK_SECRET ?? '')) as typeof event;
     } catch (err) {
@@ -49,16 +49,18 @@ export class WebhookController {
     if (seen) return;
 
     const active = ACCESS[event.type];
-    const { shopId, moduleKey } = event.data.metadata ?? {};
+    const { shopId, moduleKey } = event.data?.metadata ?? {};
+    // The SDK checks the signature, not the fields: a signed event can still lack them.
+    const at = new Date(event.timestamp ?? Number.NaN);
     if (active !== undefined) {
-      if (typeof shopId === 'string' && isUuid(shopId) && typeof moduleKey === 'string') {
+      if (typeof shopId === 'string' && isUuid(shopId) && typeof moduleKey === 'string' && !Number.isNaN(at.getTime())) {
         // An event older than the one that set the current state is ignored by setActive.
-        await this.modules.setActive(shopId, moduleKey, active, 'subscription', new Date(event.timestamp)).catch((err) => {
+        await this.modules.setActive(shopId, moduleKey, active, 'subscription', at).catch((err) => {
           if (err instanceof ApiError && err.getStatus() === 404) return this.logger.warn(`${event.type}: ${err.message}`);
           throw err;
         });
       } else {
-        this.logger.warn(`${event.type} without shopId and moduleKey metadata, ignored`);
+        this.logger.warn(`${event.type} without a timestamp or shopId and moduleKey metadata, ignored`);
       }
     }
     await this.db.insert(webhookEvents).values({ webhookId }).onConflictDoNothing();

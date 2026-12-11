@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
+import { signToken } from '../src/auth/token.js';
 import { POLAR, type PolarGateway } from '../src/billing/polar.js';
 import { createDb, createPool } from '../src/db/client.js';
 import { MODULE_EVENTS, type ModuleEvents } from '../src/modules/module-events.js';
@@ -110,6 +111,41 @@ describe('webhooks', () => {
     await deliver(subscription('subscription.revoked', shop.shopId, '2026-12-11T11:00:00Z'));
     expect((await creditOf(shop.token)).active).toBe(false);
     expect(published).toHaveLength(2);
+  });
+
+  test('an active event older than a revoked one is ignored, even when the module was already off', async () => {
+    const shop = await newShop();
+    await deliver(subscription('subscription.revoked', shop.shopId, '2026-12-11T11:00:00Z'));
+    await deliver(subscription('subscription.active', shop.shopId, '2026-12-11T10:00:00Z'));
+    expect((await creditOf(shop.token)).active).toBe(false);
+    expect(published).toHaveLength(0);
+  });
+
+  test('a webhook older than the super-admin\'s switch does not undo it', async () => {
+    const shop = await newShop();
+    const admin = await signToken({ sub: randomUUID(), role: 'super_admin', shopId: null });
+    await deliver(subscription('subscription.active', shop.shopId, '2026-12-11T10:00:00Z'));
+    const off = await app.inject({ method: 'PATCH', url: `/admin/shops/${shop.shopId}/modules/credit`, payload: { active: false }, headers: { authorization: `Bearer ${admin}` } });
+    expect(off.statusCode).toBe(200);
+    await deliver(subscription('subscription.active', shop.shopId, '2026-12-11T10:05:00Z'));
+    expect((await creditOf(shop.token)).active).toBe(false);
+  });
+
+  test('a subscription event never switches an included module', async () => {
+    const shop = await newShop();
+    const event = subscription('subscription.revoked', shop.shopId, new Date().toISOString());
+    event.data.metadata.moduleKey = 'till';
+    expect((await deliver(event)).statusCode).toBe(202);
+    const modules = (await authed('GET', '/shops/me/modules', shop.token)).json().modules;
+    expect(modules.find((m: { key: string }) => m.key === 'till').active).toBe(true);
+  });
+
+  test('a signed event without a timestamp or data is accepted and ignored, not a server error', async () => {
+    const shop = await newShop();
+    const noTime = { type: 'subscription.active', data: { metadata: { shopId: shop.shopId, moduleKey: 'credit' } } };
+    expect((await deliver(noTime)).statusCode).toBe(202);
+    expect((await deliver({ type: 'subscription.active', timestamp: new Date().toISOString() })).statusCode).toBe(202);
+    expect((await creditOf(shop.token)).active).toBe(false);
   });
 
   test('an unknown event type is accepted and ignored; an unreadable body is 400', async () => {

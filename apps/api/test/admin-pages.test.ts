@@ -104,14 +104,19 @@ describe('users', () => {
       await owner.query("insert into sales (shop_id, total_fcfa) values ($1, 7000)", [showcase]);
       await owner.query("insert into users (shop_id, role, login, password_hash) values ($1, 'manager', 'vitrine@jaay.example', 'x')", [showcase]);
 
-      const shops = (await get('/admin/shops', demo)).json().shops.map((s: { id: string }) => s.id);
-      expect(shops).toEqual([showcase]);
+      // Other test files add demo shops too: check that every shop seen is a demo one.
+      const demoIds = new Set((await owner.query<{ id: string }>('select id from shops where demo')).rows.map((r) => r.id));
+      const shops: string[] = (await get('/admin/shops', demo)).json().shops.map((s: { id: string }) => s.id);
+      expect(shops).toContain(showcase);
+      expect(shops.every((id) => demoIds.has(id))).toBe(true);
       expect((await get(`/admin/shops/${shopId}/modules`, demo)).statusCode).toBe(404);
       expect((await get(`/admin/shops/${showcase}/modules`, demo)).statusCode).toBe(200);
-      const users = (await get('/admin/users?limit=200', demo)).json().items;
-      expect(users.map((u: { login: string }) => u.login)).toEqual(['vitrine@jaay.example']);
-      const sales = (await get('/admin/sales?limit=200', demo)).json().items;
-      expect(new Set(sales.map((s: { shopId: string }) => s.shopId))).toEqual(new Set([showcase]));
+      const users: { login: string; shopId: string }[] = (await get('/admin/users?limit=200', demo)).json().items;
+      expect(users.map((u) => u.login)).toContain('vitrine@jaay.example');
+      expect(users.every((u) => demoIds.has(u.shopId))).toBe(true);
+      const sales: { shopId: string }[] = (await get('/admin/sales?limit=200', demo)).json().items;
+      expect(sales.length).toBeGreaterThan(0);
+      expect(sales.every((x) => demoIds.has(x.shopId))).toBe(true);
 
       // The super-admin still sees every shop.
       expect((await get('/admin/shops')).json().shops.map((s: { id: string }) => s.id)).toEqual(expect.arrayContaining([showcase, shopId]));
