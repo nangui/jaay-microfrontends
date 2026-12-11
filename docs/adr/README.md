@@ -1,6 +1,6 @@
 # Architecture decision records
 
-One decision per file: context, decision, consequences, alternatives considered. The framing ADRs rest on the spikes (`spikes/RESULTATS.md`).
+One decision per file: context, decision, consequences, alternatives considered. The framing ADRs rest on the spikes (`spikes/RESULTS.md`).
 
 | No. | Decision | Status |
 |---|---|---|

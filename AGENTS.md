@@ -23,7 +23,7 @@ Framing phase (days 1–7). No product code yet: only the harness, evals and thr
 2. **Max 400 changed lines per commit**, excluding lockfiles and generated code (`tools/guards/generated-paths.txt`). A justified exception needs a `Large-Commit-Reason: <why>` line in the commit message.
 3. **No secrets in the repo.** Real values go only in `.env.local` (git-ignored). Variable names go in `.env.example`.
 4. **No agent attribution** in commits or PR descriptions: no `Co-Authored-By` for an AI, no "Generated with …" line.
-5. **Languages:** harness files (this file, `CLAUDE.md`, agents, hooks, guards, skills, evals) are in English. Reader-facing docs (`docs/`, README, ADRs, articles) are in French.
+5. **Languages:** harness files (this file, `CLAUDE.md`, agents, hooks, guards, skills, evals) are in English. Public docs (README, `docs/accounts.md`, ADRs, spike results) are in English too. Articles are written in English first, then translated to French (`<name>.en.md`, `<name>.fr.md`). The design spec, plans and mockups stay in French.
 6. **Only document what is used.** Do not write about rejected or unused technologies.
 7. **Verify tools and APIs against official docs** before using a command, flag or library API.
 8. Anything leaving this machine (push, deploy, account, public repo, external service) needs the owner's explicit confirmation first.
@@ -32,9 +32,9 @@ Framing phase (days 1–7). No product code yet: only the harness, evals and thr
 
 Agent hooks (`.claude/settings.json`, `.codex/hooks.json`) give fast feedback only. Real enforcement is the git hooks in `.githooks/` and CI on GitHub. Never bypass them (`--no-verify`, changing `core.hooksPath`, editing guards to pass).
 
-## Reader-facing docs style (`docs/`)
+## Public docs style
 
-French, plain and concise. Lead with what matters. ADRs: context, decision, consequences, alternatives considered.
+Plain and concise. Lead with what matters. ADRs: context, decision, consequences, alternatives considered.
 
 ## Workflow roles
 
