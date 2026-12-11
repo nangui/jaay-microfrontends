@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
+import { MODULE_ORDER } from '../modules/modules.service.js';
 import { DB, type Db } from '../db/client.js';
 import { modules, shopModules, shops, users } from '../db/schema.js';
 import { withPlatform, withShop, type Tx } from '../db/tenant.js';
@@ -18,11 +19,26 @@ export interface SessionUser {
   login: string;
 }
 
-/** Order of the included modules for a new shop. */
-const MODULE_ORDER = ['till', 'catalog', 'credit'];
-
 const text = (value: unknown, min: number, max: number) =>
   typeof value === 'string' && value.trim().length >= min && value.length <= max ? value.trim() : null;
+
+function credentials(body: Record<string, unknown>) {
+  const login = typeof body?.login === 'string' && body.login.length <= 120 ? normalizeLogin(body.login) : null;
+  const password = typeof body?.password === 'string' && body.password.length >= 8 && body.password.length <= 200 ? body.password : null;
+  return { login, password };
+}
+
+/** A unique violation on users.login becomes 409 login_taken. */
+async function loginMustBeFree<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if ((err as { cause?: { code?: string } }).cause?.code === '23505') {
+      throw new ApiError(409, 'login_taken', 'This e-mail or phone already has an account');
+    }
+    throw err;
+  }
+}
 
 // Compared against when the login is unknown, so both failures take as long.
 let dummyHash: Promise<string> | undefined;
@@ -33,16 +49,15 @@ export class AuthService {
 
   async signup(body: Record<string, unknown>) {
     const shopName = text(body?.shopName, 2, 80);
-    const login = typeof body?.login === 'string' && body.login.length <= 120 ? normalizeLogin(body.login) : null;
-    const password = typeof body?.password === 'string' && body.password.length >= 8 && body.password.length <= 200 ? body.password : null;
+    const { login, password } = credentials(body);
     if (!shopName || !login || !password) {
       throw new ApiError(422, 'invalid', 'Shop name (2 to 80), e-mail or phone, password (8 to 200) are required');
     }
     const passwordHash = await hashPassword(password);
     const shopId = randomUUID();
     const userId = randomUUID();
-    try {
-      await withShop(this.db, shopId, async (tx) => {
+    await loginMustBeFree(() =>
+      withShop(this.db, shopId, async (tx) => {
         await tx.insert(shops).values({ id: shopId, name: shopName });
         await tx.insert(users).values({ id: userId, shopId, role: 'manager', login, passwordHash });
         const included = (await tx.select().from(modules).where(eq(modules.included, true)))
@@ -51,14 +66,37 @@ export class AuthService {
         await tx.insert(shopModules).values(
           included.map((moduleKey, i) => ({ shopId, moduleKey, active: true, position: i + 1, source: 'included' as const }))
         );
-      });
-    } catch (err) {
-      if ((err as { cause?: { code?: string } }).cause?.code === '23505') {
-        throw new ApiError(409, 'login_taken', 'This e-mail or phone already has an account');
-      }
-      throw err;
-    }
+      })
+    );
     return this.session({ id: userId, role: 'manager', shopId, shopName, login });
+  }
+
+  /** A manager adds a cashier to their own shop. */
+  async createCashier(shopId: string, body: Record<string, unknown>): Promise<SessionUser> {
+    const { login, password } = credentials(body);
+    if (!login || !password) throw new ApiError(422, 'invalid', 'E-mail or phone, and a password (8 to 200), are required');
+    const passwordHash = await hashPassword(password);
+    const id = randomUUID();
+    const found = await loginMustBeFree(() =>
+      withShop(this.db, shopId, async (tx) => {
+        await tx.insert(users).values({ id, shopId, role: 'cashier', login, passwordHash });
+        return this.findUser(tx, eq(users.id, id));
+      })
+    );
+    return found!.user;
+  }
+
+  /** The shop's accounts, oldest first. */
+  team(shopId: string): Promise<SessionUser[]> {
+    return withShop(this.db, shopId, async (tx) => {
+      const rows = await tx
+        .select({ id: users.id, role: users.role, shopId: users.shopId, shopName: shops.name, login: users.login })
+        .from(users)
+        .innerJoin(shops, eq(shops.id, users.shopId))
+        .where(eq(users.shopId, shopId))
+        .orderBy(users.createdAt);
+      return rows as SessionUser[];
+    });
   }
 
   async login(body: Record<string, unknown>) {

@@ -5,6 +5,7 @@ import type { Db } from './client.js';
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (value: string) => UUID.test(value);
 
 /**
  * Runs fn in a transaction scoped to one shop: row level security then shows and accepts

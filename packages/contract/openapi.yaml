@@ -72,6 +72,7 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Modules' }
         '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /shops/me/modules/order:
     put:
       operationId: reorderShopModules
@@ -108,9 +109,11 @@ paths:
   /shops/me/users:
     get:
       operationId: listShopUsers
+      description: Manager only.
       responses:
         '200': { description: The shop's team., content: { application/json: { schema: { type: object, required: [users], properties: { users: { type: array, items: { $ref: '#/components/schemas/User' } } } } } } }
         '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
     post:
       operationId: createShopCashier
       description: Manager only. Creates a cashier in the manager's shop.
@@ -141,6 +144,7 @@ paths:
                 required: [sales7d, connectedPhones, activeModules]
                 properties: { sales7d: { type: integer }, connectedPhones: { type: integer }, activeModules: { type: integer } }
         '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /credit/accounts:
     get:
       operationId: listCreditAccounts
@@ -197,6 +201,7 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /admin/users:
     get:
       operationId: listAdminUsers

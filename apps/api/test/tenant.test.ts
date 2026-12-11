@@ -1,3 +1,4 @@
+import { inArray } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createDb, createPool } from '../src/db/client.js';
@@ -43,7 +44,7 @@ test('withShop cannot write a row for another shop', async () => {
 });
 
 test('withPlatform sees every shop, and the platform flag does not outlive it', async () => {
-  const rows = await withPlatform(db, (tx) => tx.select().from(sales));
+  const rows = await withPlatform(db, (tx) => tx.select().from(sales).where(inArray(sales.shopId, [shopA, shopB])));
   expect(totals(rows)).toEqual([1000, 2000]);
   expect(await db.select().from(sales)).toEqual([]);
 });

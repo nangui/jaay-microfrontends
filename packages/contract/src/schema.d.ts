@@ -142,6 +142,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Manager only. */
         get: operations["listShopUsers"];
         put?: never;
         /** @description Manager only. Creates a cashier in the manager's shop. */
@@ -502,6 +503,7 @@ export interface operations {
         responses: {
             200: components["responses"]["Modules"];
             401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     reorderShopModules: {
@@ -578,6 +580,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     createShopCashier: {
@@ -634,6 +637,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     listCreditAccounts: {
@@ -740,6 +744,7 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listAdminUsers: {

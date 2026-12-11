@@ -1,0 +1,129 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { and, eq } from 'drizzle-orm';
+import { DB, type Db } from '../db/client.js';
+import { modules, shopModules, shops } from '../db/schema.js';
+import { withShop, type Tx } from '../db/tenant.js';
+import { ApiError } from '../http/api-error.js';
+import { MODULE_EVENTS, type ModuleEvents, type ShopModule } from './module-events.js';
+
+/** Default order, for inactive modules and new shops. */
+export const MODULE_ORDER = ['till', 'catalog', 'credit'];
+const byDefaultOrder = (a: { key: string }, b: { key: string }) => MODULE_ORDER.indexOf(a.key) - MODULE_ORDER.indexOf(b.key);
+
+type Source = ShopModule['source'];
+
+@Injectable()
+export class ModulesService {
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(MODULE_EVENTS) private readonly events: ModuleEvents
+  ) {}
+
+  /** The shop's modules in app order: active ones by position, then inactive ones. 404 if no such shop. */
+  list(shopId: string): Promise<ShopModule[]> {
+    return withShop(this.db, shopId, async (tx) => {
+      await this.lockShop(tx, shopId, false);
+      return this.read(tx, shopId);
+    });
+  }
+
+  async isActive(shopId: string, key: string): Promise<boolean> {
+    const modulesNow = await withShop(this.db, shopId, (tx) => this.read(tx, shopId));
+    return modulesNow.some((m) => m.key === key && m.active);
+  }
+
+  /**
+   * Turns a module on (it goes last) or off (the others close the gap). An event older than the
+   * one that set the current state is ignored. Publishes only when something changed.
+   */
+  setActive(shopId: string, key: string, active: boolean, source: Source, eventAt?: Date): Promise<ShopModule[]> {
+    return withShop(this.db, shopId, async (tx) => {
+      await this.lockShop(tx, shopId, true);
+      const before = await this.read(tx, shopId);
+      const current = before.find((m) => m.key === key);
+      if (!current) throw new ApiError(404, 'not_found', `No module ${key}`);
+      const [row] = await tx.select().from(shopModules).where(and(eq(shopModules.shopId, shopId), eq(shopModules.moduleKey, key)));
+      if (eventAt && row?.eventAt && row.eventAt > eventAt) return before;
+      if (current.active === active) return before;
+
+      const actives: string[] = before.filter((m) => m.active && m.key !== key).map((m) => m.key);
+      if (active) actives.push(key);
+      const state = { active, source, eventAt: eventAt ?? null, updatedAt: new Date() };
+      await tx
+        .insert(shopModules)
+        .values({ shopId, moduleKey: key, position: actives.length || 1, ...state })
+        .onConflictDoUpdate({ target: [shopModules.shopId, shopModules.moduleKey], set: state });
+      await this.savePositions(tx, shopId, actives);
+      return this.publish(tx, shopId);
+    });
+  }
+
+  /** keys: every module once, active ones first, in the new order. */
+  reorder(shopId: string, keys: unknown): Promise<ShopModule[]> {
+    return withShop(this.db, shopId, async (tx) => {
+      await this.lockShop(tx, shopId, true);
+      const before = await this.read(tx, shopId);
+      const actives: string[] = before.filter((m) => m.active).map((m) => m.key);
+      const valid =
+        Array.isArray(keys) &&
+        keys.length === before.length &&
+        new Set(keys).size === keys.length &&
+        before.every((m) => keys.includes(m.key)) &&
+        keys.slice(0, actives.length).every((k) => actives.includes(k));
+      if (!valid) throw new ApiError(422, 'invalid', 'List every module once, active modules first');
+      await this.savePositions(tx, shopId, (keys as string[]).slice(0, actives.length));
+      return this.publish(tx, shopId);
+    });
+  }
+
+  private async read(tx: Tx, shopId: string): Promise<ShopModule[]> {
+    const rows = await tx
+      .select({
+        key: modules.key,
+        name: modules.name,
+        included: modules.included,
+        priceFcfa: modules.priceFcfa,
+        active: shopModules.active,
+        position: shopModules.position,
+        source: shopModules.source,
+      })
+      .from(modules)
+      .leftJoin(shopModules, and(eq(shopModules.moduleKey, modules.key), eq(shopModules.shopId, shopId)));
+    const active = rows.filter((r) => r.active).sort((a, b) => a.position! - b.position!);
+    const inactive = rows.filter((r) => !r.active).sort(byDefaultOrder);
+    return [...active, ...inactive].map((r, i) => ({
+      key: r.key as ShopModule['key'],
+      name: r.name,
+      included: r.included,
+      active: r.active === true,
+      position: i + 1,
+      priceFcfa: r.priceFcfa,
+      // The amount Polar charges comes with the subscription work (task 8).
+      charged: null,
+      // A module never switched on for this shop is obtained by subscription, unless included.
+      source: r.source ?? (r.included ? 'included' : 'subscription'),
+    }));
+  }
+
+  /** Serializes changes per shop, and answers 404 for a shop that does not exist. */
+  private async lockShop(tx: Tx, shopId: string, forUpdate: boolean): Promise<void> {
+    const query = tx.select({ id: shops.id }).from(shops).where(eq(shops.id, shopId));
+    const [shop] = forUpdate ? await query.for('update') : await query;
+    if (!shop) throw new ApiError(404, 'not_found', 'No such shop');
+  }
+
+  private async savePositions(tx: Tx, shopId: string, activeKeys: string[]): Promise<void> {
+    for (const [i, key] of activeKeys.entries()) {
+      await tx
+        .update(shopModules)
+        .set({ position: i + 1, updatedAt: new Date() })
+        .where(and(eq(shopModules.shopId, shopId), eq(shopModules.moduleKey, key)));
+    }
+  }
+
+  private async publish(tx: Tx, shopId: string): Promise<ShopModule[]> {
+    const after = await this.read(tx, shopId);
+    await this.events.publish({ type: 'modules.changed', shopId, modules: after, emittedAt: new Date().toISOString() }, tx);
+    return after;
+  }
+}
