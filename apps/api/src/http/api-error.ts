@@ -27,6 +27,21 @@ const BY_PG_CODE: Record<string, [number, ErrorCode, string]> = {
 };
 const pgCode = (err: unknown) => (err as { cause?: { code?: unknown } })?.cause?.code ?? (err as { code?: unknown })?.code;
 
+/**
+ * A failed Drizzle query carries its parameters (logins, password hashes) in its message, and
+ * Postgres may quote a value in its own: keep the SQL text, the Postgres code and the stack only.
+ */
+function redact(err: unknown): unknown {
+  const { query, params } = (err ?? {}) as { query?: unknown; params?: unknown };
+  if (typeof query !== 'string' || !Array.isArray(params)) return err;
+  const code = pgCode(err);
+  const safe = new Error(`Failed query${typeof code === 'string' ? ` (${code})` : ''}: ${query}`);
+  safe.name = (err as Error).name;
+  const frames = ((err as Error).stack ?? '').split('\n').filter((line) => line.trimStart().startsWith('at '));
+  safe.stack = [`${safe.name}: ${safe.message}`, ...frames].join('\n');
+  return safe;
+}
+
 /** The body parser's own errors (size, encoding) carry a 4xx status and expose: true. */
 const clientStatus = (err: unknown) => {
   const { status, expose } = (err ?? {}) as { status?: unknown; expose?: unknown };
@@ -58,7 +73,7 @@ export class ApiErrorFilter implements ExceptionFilter {
       status = clientStatus(exception)!;
       error = { code: BY_STATUS[status] ?? 'invalid', message: 'Request refused' };
     } else {
-      this.reporter.report(exception);
+      this.reporter.report(redact(exception));
     }
     this.adapterHost.httpAdapter.reply(host.switchToHttp().getResponse(), { error }, status);
   }

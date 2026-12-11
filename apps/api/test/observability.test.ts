@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { Controller, Get } from '@nestjs/common';
+import { sql } from 'drizzle-orm';
 import { NodeAdapter, type NestNodeApplication } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
@@ -13,11 +14,13 @@ import { appConfig } from './support/pg.js';
 @Public()
 @Controller('test-only')
 class FailingController {
+  @Get('query') async query() { await testDb.execute(sql`select ${'fatou@jaay.example'}::int`); }
   @Get('crash') crash() { throw new Error('database exploded with secret details'); }
   @Get('refused') refused() { throw new ApiError(403, 'forbidden', 'No'); }
 }
 
 const pool = createPool(appConfig());
+const testDb = createDb(pool);
 const reported: unknown[] = [];
 let app: NestNodeApplication;
 
@@ -54,4 +57,15 @@ test('every response carries a Server-Timing header, errors and unknown paths in
     const res = await app.inject({ method: 'GET', url });
     expect(res.headers['server-timing'], url).toMatch(/^app;dur=\d+(\.\d+)?$/);
   }
+});
+
+test('a failed query reaches Sentry without its parameters or the values Postgres quotes', async () => {
+  const res = await app.inject({ method: 'GET', url: '/test-only/query' });
+  expect(res.statusCode).toBe(500);
+  expect(reported).toHaveLength(1);
+  const err = reported[0] as Error & { cause?: unknown };
+  const seen = `${err.message}\n${err.stack}\n${JSON.stringify(err.cause ?? null)}`;
+  expect(seen).not.toContain('fatou@jaay.example');
+  expect(err.message).toContain('22P02');
+  expect(err.message).toContain('select $1::int');
 });
