@@ -14,7 +14,7 @@ export default defineComponent({
     shop: { type: Object as PropType<AdminShop>, required: true },
     readOnly: { type: Boolean, required: true },
   },
-  emits: { changed: (_key: string, _active: boolean) => true },
+  emits: { changed: (_shopId: string, _key: string, _active: boolean) => true },
   setup(props, { emit }) {
     const modules = ref<ShopModule[] | null>(null);
     const saving = ref<string | null>(null);
@@ -35,13 +35,17 @@ export default defineComponent({
 
     async function toggle(m: ShopModule) {
       if (props.readOnly || saving.value) return;
+      // The shop this change is for: the user may pick another shop before the answer comes.
+      const shop = props.shop;
       saving.value = m.key;
       error.value = '';
       notice.value = 'Enregistrement…';
       const { data } = await props.api
-        .PATCH('/admin/shops/{shopId}/modules/{key}', { params: { path: { shopId: props.shop.id, key: m.key } }, body: { active: !m.active } })
+        .PATCH('/admin/shops/{shopId}/modules/{key}', { params: { path: { shopId: shop.id, key: m.key } }, body: { active: !m.active } })
         .catch(() => ({ data: undefined }));
       saving.value = null;
+      if (data) emit('changed', shop.id, m.key, data.active);
+      if (props.shop.id !== shop.id) return;
       if (!data) {
         notice.value = '';
         error.value = `${m.name} n’a pas été modifié. Réessayez.`;
@@ -52,8 +56,7 @@ export default defineComponent({
         .map((x) => (x.key === data.key ? data : x))
         .sort((a, b) => Number(b.active) - Number(a.active) || a.position - b.position);
       fresh.value = data.active ? data.key : null;
-      notice.value = `${m.name} ${data.active ? 'activé' : 'désactivé'} pour ${props.shop.name}.`;
-      emit('changed', m.key, data.active);
+      notice.value = `${m.name} ${data.active ? 'activé' : 'désactivé'} pour ${shop.name}.`;
     }
 
     return () => {

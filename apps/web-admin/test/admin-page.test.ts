@@ -86,3 +86,25 @@ test('the users list loads the next page on demand', async () => {
   await screen.findByText('fatou@jaay.example');
   expect(screen.queryByRole('button', { name: 'Charger plus' })).toBeNull();
 });
+
+test('a switch answered after choosing another shop changes the shop it was sent for, not the one on screen', async () => {
+  const user = userEvent.setup();
+  const { api } = fakeApi();
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  const patch = api.PATCH;
+  api.PATCH = (async (...args: Parameters<typeof patch>) => (await gate, patch(...args))) as typeof patch;
+  render(AdminPage, { props: { api, session: session() } });
+
+  await user.click(await sw('Crédit client'));
+  await user.click(screen.getByRole('button', { name: 'Épicerie Sarr' }));
+  await screen.findByRole('heading', { name: 'Épicerie Sarr' });
+  await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(3));
+  release();
+  await new Promise((r) => setTimeout(r, 50));
+
+  expect(screen.queryByText(/activé pour Épicerie Sarr/)).toBeNull();
+  expect((await sw('Crédit client')).getAttribute('aria-checked')).toBe('false');
+  expect(within(screen.getByRole('row', { name: /Épicerie Sarr/ })).getByText('Crédit').getAttribute('data-active')).toBe('false');
+  expect(within(screen.getByRole('row', { name: /Boutique Ndiaye/ })).getByText('Crédit').getAttribute('data-active')).toBe('true');
+});

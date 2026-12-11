@@ -34,9 +34,9 @@ export default defineComponent({
     }
     onMounted(loadShops);
 
-    function changed(key: string, active: boolean) {
+    function changed(shopId: string, key: string, active: boolean) {
       shops.value = shops.value!.map((s) =>
-        s.id === selected.value ? { ...s, modules: s.modules.map((m) => (m.key === key ? { ...m, active } : m)) } : s);
+        s.id === shopId ? { ...s, modules: s.modules.map((m) => (m.key === key ? { ...m, active } : m)) } : s);
     }
 
     function onTabKey(e: KeyboardEvent) {
