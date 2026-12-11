@@ -31,6 +31,8 @@ export default defineNuxtConfig({
     },
   },
   vite: { build: { rollupOptions: { external: ['vue'] } } },
+  // Nuxt adds its own import map for the entry chunk; Firefox allows only one per page, ours.
+  experimental: { entryImportMap: false },
   runtimeConfig: {
     public: {
       apiUrl: 'http://localhost:3000',
