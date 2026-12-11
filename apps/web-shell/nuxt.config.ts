@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { publicConfig } from './public-config';
 
 // The host's own Vue, published by `pnpm federation` (federation.config.mjs).
 const entryFile = 'public/federation/remoteEntry.json';
@@ -33,11 +34,5 @@ export default defineNuxtConfig({
   vite: { build: { rollupOptions: { external: ['vue'] } } },
   // Nuxt adds its own import map for the entry chunk; Firefox allows only one per page, ours.
   experimental: { entryImportMap: false },
-  runtimeConfig: {
-    public: {
-      apiUrl: 'http://localhost:3000',
-      remoteModules: 'http://localhost:4201/remoteEntry.json',
-      remoteAdmin: 'http://localhost:4202/remoteEntry.json',
-    },
-  },
+  runtimeConfig: { public: publicConfig(process.env) },
 });
