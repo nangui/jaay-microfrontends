@@ -97,6 +97,29 @@ describe('users', () => {
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
   });
 
+  test('the demo account sees only demo shops: their users and sales, no one else\'s', async () => {
+    const { rows } = await owner.query<{ id: string }>("insert into shops (name, demo) values ('Boutique Vitrine', true) returning id");
+    const showcase = rows[0].id;
+    try {
+      await owner.query("insert into sales (shop_id, total_fcfa) values ($1, 7000)", [showcase]);
+      await owner.query("insert into users (shop_id, role, login, password_hash) values ($1, 'manager', 'vitrine@jaay.example', 'x')", [showcase]);
+
+      const shops = (await get('/admin/shops', demo)).json().shops.map((s: { id: string }) => s.id);
+      expect(shops).toEqual([showcase]);
+      expect((await get(`/admin/shops/${shopId}/modules`, demo)).statusCode).toBe(404);
+      expect((await get(`/admin/shops/${showcase}/modules`, demo)).statusCode).toBe(200);
+      const users = (await get('/admin/users?limit=200', demo)).json().items;
+      expect(users.map((u: { login: string }) => u.login)).toEqual(['vitrine@jaay.example']);
+      const sales = (await get('/admin/sales?limit=200', demo)).json().items;
+      expect(new Set(sales.map((s: { shopId: string }) => s.shopId))).toEqual(new Set([showcase]));
+
+      // The super-admin still sees every shop.
+      expect((await get('/admin/shops')).json().shops.map((s: { id: string }) => s.id)).toEqual(expect.arrayContaining([showcase, shopId]));
+    } finally {
+      await owner.query('delete from shops where id = $1', [showcase]);
+    }
+  });
+
   test('the demo account reads the pages, a manager does not', async () => {
     expect((await get('/admin/users', demo)).statusCode).toBe(200);
     const manager = await signToken({ sub: randomUUID(), role: 'manager', shopId });

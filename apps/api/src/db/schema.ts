@@ -11,6 +11,8 @@ const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull(
 export const shops = pgTable('shops', {
   id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
   name: text('name').notNull(),
+  // Seeded showcase shops: the only ones the public demo account can see.
+  demo: boolean('demo').notNull().default(false),
   createdAt: createdAt(),
 });
 

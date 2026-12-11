@@ -242,6 +242,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The demo account sees the users of the demo shops only. */
         get: operations["listAdminUsers"];
         put?: never;
         post?: never;
@@ -258,6 +259,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The demo account sees the sales of the demo shops only. */
         get: operations["listAdminSales"];
         put?: never;
         post?: never;
@@ -674,7 +676,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Every shop (super-admin and demo). */
+            /** @description Every shop for the super-admin; the seeded demo shops only for the demo account. */
             200: {
                 headers: {
                     [name: string]: unknown;

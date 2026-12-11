@@ -159,7 +159,7 @@ paths:
       operationId: listAdminShops
       responses:
         '200':
-          description: Every shop (super-admin and demo).
+          description: Every shop for the super-admin; the seeded demo shops only for the demo account.
           content:
             application/json:
               schema:
@@ -206,6 +206,7 @@ paths:
   /admin/users:
     get:
       operationId: listAdminUsers
+      description: The demo account sees the users of the demo shops only.
       parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
       responses:
         '200': { $ref: '#/components/responses/UserPage' }
@@ -215,6 +216,7 @@ paths:
   /admin/sales:
     get:
       operationId: listAdminSales
+      description: The demo account sees the sales of the demo shops only.
       parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
       responses:
         '200':

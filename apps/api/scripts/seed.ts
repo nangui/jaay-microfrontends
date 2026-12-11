@@ -27,7 +27,7 @@ export async function seed(db: Db, options: SeedOptions): Promise<void> {
     }
     const existing = new Set((await tx.select({ name: shops.name }).from(shops).where(inArray(shops.name, SHOPS))).map((s) => s.name));
     for (const name of SHOPS.filter((n) => !existing.has(n))) {
-      const [shop] = await tx.insert(shops).values({ name }).returning({ id: shops.id });
+      const [shop] = await tx.insert(shops).values({ name, demo: true }).returning({ id: shops.id });
       await tx.insert(shopModules).values([
         { shopId: shop.id, moduleKey: 'till', active: true, position: 1, source: 'included' },
         { shopId: shop.id, moduleKey: 'catalog', active: true, position: 2, source: 'included' },

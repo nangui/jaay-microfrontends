@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Param, Patch } from '@nestjs/common';
-import { sql } from 'drizzle-orm';
-import { Roles, Writes } from '../auth/roles.js';
+import { and, eq, sql } from 'drizzle-orm';
+import { Auth, Roles, Writes, type AuthContext } from '../auth/roles.js';
 import { DB, type Db } from '../db/client.js';
 import { modules, shopModules, shops } from '../db/schema.js';
 import { isUuid, withPlatform } from '../db/tenant.js';
@@ -21,10 +21,10 @@ export class AdminController {
   ) {}
 
   @Get('shops')
-  shops() {
+  shops(@Auth() auth: AuthContext) {
     return withPlatform(this.db, async (tx) => {
       const [allShops, keys, states, sales] = await Promise.all([
-        tx.select({ id: shops.id, name: shops.name }).from(shops).orderBy(shops.name),
+        tx.select({ id: shops.id, name: shops.name }).from(shops).where(auth.role === 'demo' ? eq(shops.demo, true) : undefined).orderBy(shops.name),
         tx.select({ key: modules.key }).from(modules),
         tx.select({ shopId: shopModules.shopId, key: shopModules.moduleKey, active: shopModules.active }).from(shopModules),
         tx.execute<{ shop_id: string; n: number }>(
@@ -44,8 +44,14 @@ export class AdminController {
   }
 
   @Get('shops/:shopId/modules')
-  async shopModules(@Param('shopId') shopId: string) {
-    return { modules: await this.modules.list(shopIdOr404(shopId)) };
+  async shopModules(@Auth() auth: AuthContext, @Param('shopId') shopId: string) {
+    shopIdOr404(shopId);
+    if (auth.role === 'demo') {
+      // The public demo account only sees the seeded showcase shops; others do not exist for it.
+      const [shop] = await withPlatform(this.db, (tx) => tx.select({ id: shops.id }).from(shops).where(and(eq(shops.id, shopId), eq(shops.demo, true))));
+      if (!shop) throw new ApiError(404, 'not_found', 'No such shop');
+    }
+    return { modules: await this.modules.list(shopId) };
   }
 
   @Patch('shops/:shopId/modules/:key')

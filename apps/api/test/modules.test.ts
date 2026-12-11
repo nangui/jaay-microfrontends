@@ -121,7 +121,7 @@ describe('roles', () => {
       `insert into sales (shop_id, total_fcfa, created_at) values ($1, 1500, now()), ($1, 2500, now() - interval '6 days'), ($1, 9000, now() - interval '8 days')`,
       [shop.shopId]
     );
-    const res = await call('GET', '/admin/shops', demo);
+    const res = await call('GET', '/admin/shops', admin);
     expect(res.json().shops).toContainEqual(expect.objectContaining({ id: shop.shopId, sales7d: 4000 }));
     const stats = await call('GET', '/shops/me/stats', shop.token);
     expect(stats.json().sales7d).toBe(4000);
@@ -129,6 +129,7 @@ describe('roles', () => {
 
   test('the demo account reads the back office but cannot switch a module', async () => {
     const shop = await newShop('Boutique Thiam');
+    await owner.query('update shops set demo = true where id = $1', [shop.shopId]);
     let res = await call('GET', '/admin/shops', demo);
     expect(res.statusCode).toBe(200);
     expect(res.json().shops).toContainEqual(expect.objectContaining({ id: shop.shopId, name: 'Boutique Thiam', sales7d: 0 }));
@@ -197,8 +198,9 @@ describe('seed', () => {
     const { rows } = await owner.query(`
       select (select count(*)::int from shops where name in ('Boutique Ndiaye', 'Épicerie Sarr', 'Pharmacie du Marché')) as shops,
              (select count(*)::int from sales s join shops p on p.id = s.shop_id where p.name = 'Épicerie Sarr') as sales,
+             (select count(*)::int from shops where demo and name in ('Boutique Ndiaye', 'Épicerie Sarr', 'Pharmacie du Marché')) as demo,
              (select count(*)::int from users where role in ('super_admin', 'demo')) as platform`);
-    expect(rows[0]).toEqual({ shops: 3, sales: 50, platform: 2 });
+    expect(rows[0]).toEqual({ shops: 3, sales: 50, demo: 3, platform: 2 });
     const login = await app.inject({ method: 'POST', url: '/auth/login', payload: { login: 'demo@jaay.example', password: 'demo-local-only' } });
     expect(login.json().user.role).toBe('demo');
   });
