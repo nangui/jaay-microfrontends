@@ -6,7 +6,7 @@
     "federation": "node federation/build.mjs",
     "dev": "pnpm federation && nuxt dev --port 3001",
     "build": "pnpm federation && nuxt generate",
-    "test": "vitest run",
+    "test": "pnpm federation && nuxi prepare && vitest run",
     "typecheck": "nuxi typecheck"
   },
   "dependencies": {
