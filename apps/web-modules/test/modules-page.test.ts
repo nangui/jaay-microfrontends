@@ -99,3 +99,59 @@ test('a failed reorder puts the old order back and says so', async () => {
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('L’ordre n’a pas été enregistré'));
   expect(names(list)).toEqual(['Caisse', 'Catalogue & stock']);
 });
+
+/** Three active modules; each PUT waits until the test settles it, with success or a network error. */
+function gatedReorders() {
+  const all = () => [mod('till', true, 1), mod('catalog', true, 2), mod('credit', true, 3)];
+  const { api } = fakeApi({
+    'GET /shops/me/modules': () => [200, { modules: all() }],
+    'PUT /shops/me/modules/order': (body) => {
+      const byKey = new Map(all().map((m) => [m.key, m]));
+      return [200, { modules: (body as { keys: string[] }).keys.map((k, i) => ({ ...byKey.get(k as never)!, position: i + 1 })) }];
+    },
+  });
+  const settle: ((ok: boolean) => void)[] = [];
+  const put = api.PUT;
+  api.PUT = (async (...args: Parameters<typeof put>) => {
+    if (!(await new Promise<boolean>((r) => settle.push(r)))) throw new TypeError('Failed to fetch');
+    return put(...args);
+  }) as unknown as typeof put;
+  render(ModulesPage, { props: { api, realtime: fakeRealtime(), session: session(), navigate: vi.fn() } });
+  return settle;
+}
+const settled = () => new Promise((r) => setTimeout(r, 30));
+
+test('an older reorder that fails does not undo a newer one the server saved', async () => {
+  const user = userEvent.setup();
+  const settle = gatedReorders();
+  const list = await orderList();
+  await user.click(screen.getByRole('button', { name: 'Descendre Caisse' }));
+  await user.click(screen.getByRole('button', { name: 'Descendre Caisse' }));
+  settle[1](true);
+  await settled();
+  settle[0](false);
+  await settled();
+  expect(names(list)).toEqual(['Catalogue & stock', 'Crédit client', 'Caisse']);
+});
+
+test('an older reorder that answers last does not overwrite the newer order', async () => {
+  const user = userEvent.setup();
+  const settle = gatedReorders();
+  const list = await orderList();
+  await user.click(screen.getByRole('button', { name: 'Descendre Caisse' }));
+  await user.click(screen.getByRole('button', { name: 'Monter Caisse' }));
+  settle[1](true);
+  await settled();
+  settle[0](true);
+  await settled();
+  expect(names(list)).toEqual(['Caisse', 'Catalogue & stock', 'Crédit client']);
+});
+
+test('a link back from « Polar » naming a module that is not for sale shows no purchase', async () => {
+  history.replaceState(null, '', '/espace?checkout=pending&module=till');
+  setup();
+  await orderList();
+  await settled();
+  expect(screen.getByRole('status').textContent).toBe('');
+  expect(screen.queryByText(/acheté à l’instant/)).toBeNull();
+});

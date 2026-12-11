@@ -49,6 +49,8 @@ export default defineComponent({
     const purchase = ref<{ key: ModuleKey; state: PurchaseState } | null>(checkoutReturn());
     let sentAt: number | null = null; // when the last reorder left, to time the real-time echo
     let messages = 0; // real-time messages seen; an older HTTP answer must not undo a newer one
+    let sent = 0; // reorders sent; only the answer to the latest one may change the screen
+    let saved: { seq: number; modules: ShopModule[] } | null = null; // the latest order the server confirmed
     let slowTimer: ReturnType<typeof setTimeout> | undefined;
 
     const active = computed(() => modules.value?.filter((m) => m.active) ?? []);
@@ -75,7 +77,10 @@ export default defineComponent({
       const seen = messages;
       const { data } = await props.api.GET('/shops/me/modules').catch(() => ({ data: undefined }));
       if (!data) return void (loadFailed.value = true);
+      saved ??= { seq: 0, modules: data.modules };
       if (messages === seen) modules.value = data.modules;
+      // The return link is only a hint: it must name a module that is sold.
+      if (purchase.value && !data.modules.some((m) => m.key === purchase.value!.key && m.priceFcfa)) purchase.value = null;
       if (!activated(data.modules) && purchase.value?.state === 'pending') {
         slowTimer = setTimeout(() => purchase.value?.state === 'pending' && (purchase.value.state = 'slow'), SLOW_MS);
       }
@@ -85,6 +90,7 @@ export default defineComponent({
       if (!msg || msg.shopId !== props.session?.user.shopId) return;
       messages++;
       modules.value = msg.modules;
+      saved = { seq: sent, modules: msg.modules };
       void refreshStats();
       if (activated(msg.modules) || sentAt === null) return;
       const took = formatSeconds(performance.now() - sentAt);
@@ -107,13 +113,17 @@ export default defineComponent({
       }
       sentAt = performance.now();
       const seen = messages;
+      const seq = ++sent;
       const { data } = await props.api.PUT('/shops/me/modules/order', { body: { keys } }).catch(() => ({ data: undefined }));
       if (data) {
-        if (messages === seen) modules.value = data.modules;
+        if (seq >= (saved?.seq ?? 0)) saved = { seq, modules: data.modules };
+        if (messages === seen && seq === sent) modules.value = data.modules;
         return;
       }
+      // A newer reorder carries the whole order: this failure no longer matters.
+      if (seq !== sent) return;
       sentAt = null;
-      if (messages === seen) modules.value = before;
+      if (messages === seen) modules.value = saved?.modules ?? before;
       error.value = 'L’ordre n’a pas été enregistré. Vérifiez votre connexion et réessayez.';
     }
 
