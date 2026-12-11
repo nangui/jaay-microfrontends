@@ -7,7 +7,7 @@ import { decodeCursor, page, parseLimit, type Key } from './keyset.js';
 
 const UTC_TEXT = `'YYYY-MM-DD"T"HH24:MI:SS.US'`;
 const SALE_ID = /^\d{1,19}$/;
-const USER_ID = /^[0-9a-f-]{36}$/;
+const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 interface Row {
   at: string;

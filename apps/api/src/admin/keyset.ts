@@ -10,6 +10,14 @@ export interface Key {
 }
 
 const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}$/;
+const MAX_BIGINT = 9223372036854775807n;
+
+/** The format is not enough: Postgres must be able to read the values (a real date, a bigint). */
+function readable(at: string, id: string): boolean {
+  const date = new Date(`${at.slice(0, 23)}Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 19) !== at.slice(0, 19)) return false;
+  return !/^\d+$/.test(id) || BigInt(id) <= MAX_BIGINT;
+}
 
 export const encodeCursor = (key: Key) => Buffer.from(JSON.stringify([key.at, key.id])).toString('base64url');
 
@@ -17,7 +25,7 @@ export function decodeCursor(cursor: string | undefined, id: RegExp): Key | null
   if (cursor === undefined) return null;
   try {
     const [at, value] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-    if (typeof at === 'string' && AT.test(at) && typeof value === 'string' && id.test(value)) return { at, id: value };
+    if (typeof at === 'string' && AT.test(at) && typeof value === 'string' && id.test(value) && readable(at, value)) return { at, id: value };
   } catch {
     // falls through to the 422
   }

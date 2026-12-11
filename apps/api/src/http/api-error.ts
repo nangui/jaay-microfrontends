@@ -13,7 +13,25 @@ export class ApiError extends HttpException {
   }
 }
 
-const BY_STATUS: Record<number, ErrorCode> = { 400: 'invalid', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 422: 'invalid' };
+const BY_STATUS: Record<number, ErrorCode> = {
+  400: 'invalid', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 413: 'invalid', 415: 'invalid', 422: 'invalid',
+};
+
+/**
+ * Postgres errors that only bad input can cause: a NUL character in text (22021), a row whose
+ * shop is gone (23503, e.g. a token outliving its shop). Drizzle keeps the pg error as cause.
+ */
+const BY_PG_CODE: Record<string, [number, ErrorCode, string]> = {
+  '22021': [422, 'invalid', 'Text must not contain a NUL character'],
+  '23503': [404, 'not_found', 'No such shop'],
+};
+const pgCode = (err: unknown) => (err as { cause?: { code?: unknown } })?.cause?.code ?? (err as { code?: unknown })?.code;
+
+/** The body parser's own errors (size, encoding) carry a 4xx status and expose: true. */
+const clientStatus = (err: unknown) => {
+  const { status, expose } = (err ?? {}) as { status?: unknown; expose?: unknown };
+  return expose === true && typeof status === 'number' && status >= 400 && status < 500 ? status : null;
+};
 
 /** Every error leaves in the contract's shape; unexpected ones as 500 internal, without details, reported to Sentry. */
 @Catch()
@@ -32,6 +50,13 @@ export class ApiErrorFilter implements ExceptionFilter {
     } else if (exception instanceof HttpException && BY_STATUS[exception.getStatus()]) {
       status = exception.getStatus();
       error = { code: BY_STATUS[status], message: exception.message };
+    } else if (typeof pgCode(exception) === 'string' && BY_PG_CODE[pgCode(exception) as string]) {
+      const [s, code, message] = BY_PG_CODE[pgCode(exception) as string];
+      status = s;
+      error = { code, message };
+    } else if (clientStatus(exception)) {
+      status = clientStatus(exception)!;
+      error = { code: BY_STATUS[status] ?? 'invalid', message: 'Request refused' };
     } else {
       this.reporter.report(exception);
     }
