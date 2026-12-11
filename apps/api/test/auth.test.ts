@@ -155,6 +155,7 @@ describe('roles', () => {
   class ProbeController {
     @Get('read') read() { return { ok: true }; }
     @Post('write') @Writes() write() { return { ok: true }; }
+    @Post('untagged') untagged() { return { ok: true }; }
     @Get('admin') @Roles('super_admin') admin() { return { ok: true }; }
   }
 
@@ -176,6 +177,12 @@ describe('roles', () => {
     const res = await call('POST', '/test-only/write', 'demo');
     expect(res.statusCode).toBe(403);
     expect(res.json()).toEqual({ error: { code: 'read_only', message: expect.any(String) } });
+  });
+
+  test('the demo account cannot write even where a route forgot @Writes', async () => {
+    const res = await call('POST', '/test-only/untagged', 'demo');
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe('read_only');
   });
 
   test('a manager is refused a super-admin route', async () => {

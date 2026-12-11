@@ -21,7 +21,7 @@ export class StatsController {
     const [sales7d, connectedPhones, modules] = await Promise.all([
       withShop(this.db, shopId, async (tx) => {
         const [row] = await tx
-          .select({ n: sql<number>`count(*)::int` })
+          .select({ n: sql<number>`coalesce(sum(${sales.totalFcfa}), 0)::bigint`.mapWith(Number) })
           .from(sales)
           .where(and(eq(sales.shopId, shopId), gt(sales.createdAt, sql`now() - interval '7 days'`)));
         return row.n;

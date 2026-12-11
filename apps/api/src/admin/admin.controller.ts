@@ -28,11 +28,11 @@ export class AdminController {
         tx.select({ key: modules.key }).from(modules),
         tx.select({ shopId: shopModules.shopId, key: shopModules.moduleKey, active: shopModules.active }).from(shopModules),
         tx.execute<{ shop_id: string; n: number }>(
-          sql`select shop_id, count(*)::int as n from sales where created_at > now() - interval '7 days' group by shop_id`
+          sql`select shop_id, sum(total_fcfa)::bigint as n from sales where created_at > now() - interval '7 days' group by shop_id`
         ),
       ]);
       const ordered = keys.map((k) => k.key).sort((a, b) => MODULE_ORDER.indexOf(a) - MODULE_ORDER.indexOf(b));
-      const sales7d = new Map(sales.rows.map((r) => [r.shop_id, r.n]));
+      const sales7d = new Map(sales.rows.map((r) => [r.shop_id, Number(r.n)]));
       return {
         shops: allShops.map((shop) => ({
           ...shop,

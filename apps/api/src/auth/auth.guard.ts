@@ -24,7 +24,9 @@ export class AuthGuard implements CanActivate {
 
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES, targets);
     if (roles && !roles.includes(auth.role)) throw new ApiError(403, 'forbidden', 'Not allowed for this role');
-    if (auth.role === 'demo' && this.reflector.getAllAndOverride<boolean>(WRITES, targets)) {
+    // Any method that can change data is refused to demo, @Writes or not: a forgotten tag fails closed.
+    const writes = !['GET', 'HEAD', 'OPTIONS'].includes(String(req.method).toUpperCase());
+    if (auth.role === 'demo' && (writes || this.reflector.getAllAndOverride<boolean>(WRITES, targets))) {
       throw new ApiError(403, 'read_only', 'The demo account is read-only');
     }
     return true;

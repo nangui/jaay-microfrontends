@@ -115,6 +115,18 @@ describe('module registry', () => {
 });
 
 describe('roles', () => {
+  test('Ventes 7 j is the FCFA total of the last 7 days, older sales left out', async () => {
+    const shop = await newShop('Boutique Total');
+    await owner.query(
+      `insert into sales (shop_id, total_fcfa, created_at) values ($1, 1500, now()), ($1, 2500, now() - interval '6 days'), ($1, 9000, now() - interval '8 days')`,
+      [shop.shopId]
+    );
+    const res = await call('GET', '/admin/shops', demo);
+    expect(res.json().shops).toContainEqual(expect.objectContaining({ id: shop.shopId, sales7d: 4000 }));
+    const stats = await call('GET', '/shops/me/stats', shop.token);
+    expect(stats.json().sales7d).toBe(4000);
+  });
+
   test('the demo account reads the back office but cannot switch a module', async () => {
     const shop = await newShop('Boutique Thiam');
     let res = await call('GET', '/admin/shops', demo);

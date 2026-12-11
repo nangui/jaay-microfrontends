@@ -630,6 +630,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description FCFA total of the last 7 days. */
                         sales7d: number;
                         connectedPhones: number;
                         activeModules: number;
@@ -684,6 +685,7 @@ export interface operations {
                             /** Format: uuid */
                             id: string;
                             name: string;
+                            /** @description FCFA total of the last 7 days. */
                             sales7d: number;
                             modules: {
                                 key: string;
