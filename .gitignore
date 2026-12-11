@@ -34,3 +34,7 @@ spikes/**/ios/build/
 spikes/**/build/
 spikes/**/local.properties
 spikes/**/.kotlin/
+
+# App build outputs
+apps/*/dist/
+apps/api/public/

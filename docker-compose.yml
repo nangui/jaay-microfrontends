@@ -1,0 +1,12 @@
+# Local Postgres for development and tests (production runs on Neon, ADR 0006).
+services:
+  postgres:
+    image: postgres:18
+    ports: ['5432:5432']
+    environment:
+      POSTGRES_DB: jaay
+      POSTGRES_USER: jaay
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:-jaay-local}
+    volumes: [pgdata:/var/lib/postgresql]
+volumes:
+  pgdata:
