@@ -22,7 +22,7 @@ function leave() {
     <nav class="sidebar glass" :aria-label="isShop ? 'Espace commerce' : 'Back-office'">
       <p class="brand">Jaay</p>
       <NuxtLink v-if="isShop" to="/espace" class="nav" active-class="on"><AppIcon name="modules" />Mon commerce</NuxtLink>
-      <NuxtLink v-else to="/admin" class="nav" active-class="on"><AppIcon name="modules" />Commerces</NuxtLink>
+      <NuxtLink v-else to="/admin" class="nav" active-class="on"><AppIcon name="modules" />Back-office</NuxtLink>
       <button class="nav logout" type="button" aria-label="Se déconnecter" @click="leave"><AppIcon name="logout" /><span class="logout-text">Se déconnecter</span></button>
     </nav>
     <div class="main">

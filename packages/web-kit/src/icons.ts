@@ -11,6 +11,7 @@ const PATHS: Record<string, string[]> = {
   check: ['m5 12 5 5 9-10'],
   home: ['M3 11 12 4l9 7', 'M5 10v10h14V10'],
   more: ['M5 12h.01M12 12h.01M19 12h.01'],
+  lock: ['M6 11h12v10H6z', 'M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11'],
 };
 
 export const icon = (name: keyof typeof PATHS | string) =>
