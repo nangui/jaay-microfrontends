@@ -1,0 +1,152 @@
+import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import type { NestNodeApplication } from '@nestjs/platform-node';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { WebSocket } from 'ws';
+import { createApp } from '../src/app.factory.js';
+import { signToken } from '../src/auth/token.js';
+import { createDb, createPool } from '../src/db/client.js';
+import { RealtimeService } from '../src/realtime/realtime.service.js';
+import { expectContract } from './contract.js';
+import { appConfig } from './support/pg.js';
+
+// Two API instances on the same database, as two Vercel instances would be.
+const pool = createPool(appConfig());
+const db = createDb(pool);
+const options = { relay: appConfig(), authTimeoutMs: 300 };
+let one: NestNodeApplication;
+let two: NestNodeApplication;
+let admin: string;
+
+beforeAll(async () => {
+  [one, two] = await Promise.all([createApp(db, options), createApp(db, options)]);
+  await Promise.all([one.listen(0, '127.0.0.1'), two.listen(0, '127.0.0.1')]);
+  admin = await signToken({ sub: randomUUID(), role: 'super_admin', shopId: null });
+});
+afterAll(async () => {
+  await Promise.all([one.close(), two.close()]);
+  await pool.end();
+});
+
+interface Client {
+  ws: WebSocket;
+  messages: { type: string; shopId: string; modules: { key: string; active: boolean }[] }[];
+  closed: Promise<number>;
+  next(): Promise<Client['messages'][number]>;
+}
+
+function connect(app: NestNodeApplication): Promise<Client> {
+  const { port } = app.getHttpServer().address() as AddressInfo;
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+  const messages: Client['messages'] = [];
+  const waiting: ((m: Client['messages'][number]) => void)[] = [];
+  ws.on('message', (data) => {
+    const msg = JSON.parse(String(data));
+    messages.push(msg);
+    waiting.shift()?.(msg);
+  });
+  const closed = new Promise<number>((resolve) => ws.on('close', (code) => resolve(code)));
+  const next = () =>
+    new Promise<Client['messages'][number]>((resolve, reject) => {
+      waiting.push(resolve);
+      setTimeout(() => reject(new Error('no message within 2 s')), 2000);
+    });
+  return new Promise((resolve, reject) => {
+    ws.on('open', () => resolve({ ws, messages, closed, next }));
+    ws.on('error', reject);
+  });
+}
+
+async function newShop(app: NestNodeApplication, name: string) {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/signup',
+    payload: { shopName: name, login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' },
+  });
+  const { token, user } = res.json();
+  return { token: token as string, shopId: user.shopId as string };
+}
+
+async function signedIn(app: NestNodeApplication, token: string, extra: object = {}) {
+  const client = await connect(app);
+  const first = client.next();
+  client.ws.send(JSON.stringify({ type: 'auth', token, ...extra }));
+  await first;
+  return client;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const credit = (msg: Client['messages'][number]) => msg.modules.find((m) => m.key === 'credit');
+
+describe('realtime', () => {
+  test('on sign-in, the client gets the current state of its modules', async () => {
+    const shop = await newShop(one, 'Boutique Live');
+    const client = await connect(one);
+    const first = client.next();
+    client.ws.send(JSON.stringify({ type: 'auth', token: shop.token }));
+    const msg = await first;
+    expect(msg).toMatchObject({ type: 'modules.changed', shopId: shop.shopId });
+    expect(msg.modules.map((m) => m.key)).toEqual(['till', 'catalog', 'credit']);
+    client.ws.close();
+  });
+
+  test('an activation for shop A published by instance 2 reaches A on instance 1, and never B', async () => {
+    const [a, b] = await Promise.all([newShop(one, 'Boutique A'), newShop(two, 'Boutique B')]);
+    const clientA = await signedIn(one, a.token);
+    // B claims shop A in its auth message: the shop comes from the token only.
+    const clientB = await signedIn(two, b.token, { shopId: a.shopId });
+
+    const pushed = clientA.next();
+    const res = await two.inject({
+      method: 'PATCH',
+      url: `/admin/shops/${a.shopId}/modules/credit`,
+      payload: { active: true },
+      headers: { authorization: `Bearer ${admin}` },
+    });
+    expect(res.statusCode).toBe(200);
+    const msg = await pushed;
+    expect(msg.shopId).toBe(a.shopId);
+    expect(credit(msg)).toMatchObject({ active: true });
+
+    await sleep(1000);
+    expect(clientB.messages).toHaveLength(1);
+    expect(clientB.messages[0].shopId).toBe(b.shopId);
+    clientA.ws.close();
+    clientB.ws.close();
+  });
+
+  test('a client that does not sign in in time is closed with 4401', async () => {
+    const client = await connect(one);
+    expect(await client.closed).toBe(4401);
+  });
+
+  test('a bad token is closed with 4401', async () => {
+    const client = await connect(one);
+    client.ws.send(JSON.stringify({ type: 'auth', token: 'not-a-token' }));
+    expect(await client.closed).toBe(4401);
+  });
+
+  test('the database connection used for LISTEN closes when the last client leaves', async () => {
+    const shop = await newShop(one, 'Boutique Veille');
+    const realtime = one.get(RealtimeService);
+    const client = await signedIn(one, shop.token);
+    expect(realtime.listening).toBe(true);
+    client.ws.close();
+    await client.closed;
+    await sleep(100);
+    expect(realtime.listening).toBe(false);
+  });
+});
+
+describe('shop stats', () => {
+  test('counts connected phones, sales of the last 7 days and active modules', async () => {
+    const shop = await newShop(one, 'Boutique Stats');
+    const phones = await Promise.all([signedIn(one, shop.token), signedIn(two, shop.token)]);
+    const res = await one.inject({ method: 'GET', url: '/shops/me/stats', headers: { authorization: `Bearer ${shop.token}` } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ sales7d: 0, connectedPhones: 2, activeModules: 2 });
+    await expectContract(res, 'getShopStats');
+    for (const p of phones) p.ws.close();
+  });
+});

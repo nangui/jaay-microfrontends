@@ -7,7 +7,10 @@ import { TeamController } from './auth/team.controller.js';
 import { AdminController } from './admin/admin.controller.js';
 import { PagesController } from './admin/pages.controller.js';
 import { CreditController } from './credit/credit.controller.js';
-import { MODULE_EVENTS, NoModuleEvents } from './modules/module-events.js';
+import { API_OPTIONS, type ApiOptions } from './api-options.js';
+import { MODULE_EVENTS } from './modules/module-events.js';
+import { StatsController } from './modules/stats.controller.js';
+import { RealtimeService } from './realtime/realtime.service.js';
 import { ModulesController } from './modules/modules.controller.js';
 import { ModulesService } from './modules/modules.service.js';
 import { DB, type Db } from './db/client.js';
@@ -16,15 +19,17 @@ import { ApiErrorFilter } from './http/api-error.js';
 
 @Module({})
 export class AppModule {
-  static forRoot(db: Db): DynamicModule {
+  static forRoot(db: Db, options: ApiOptions = {}): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, TeamController, ModulesController, CreditController, AdminController, PagesController],
+      controllers: [HealthController, AuthController, TeamController, ModulesController, StatsController, CreditController, AdminController, PagesController],
       providers: [
         { provide: DB, useValue: db },
+        { provide: API_OPTIONS, useValue: options },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ApiErrorFilter },
-        { provide: MODULE_EVENTS, useClass: NoModuleEvents },
+        RealtimeService,
+        { provide: MODULE_EVENTS, useExisting: RealtimeService },
         AuthService,
         ModulesService,
       ],

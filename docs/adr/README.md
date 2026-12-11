@@ -6,7 +6,8 @@ One decision per file: context, decision, consequences, alternatives considered.
 |---|---|---|
 | [0001](0001-repository-structure.md) | One repository, one app per folder under `apps/` | Accepted |
 | [0002](0002-web-federation-native-federation.md) | Native Federation for the Nuxt web micro-frontends | Accepted |
-| [0003](0003-realtime-ws-on-nest.md) | Realtime: `ws` on Nest's HTTP server, SSE as fallback | Accepted, relay to choose |
+| [0003](0003-realtime-ws-on-nest.md) | Realtime: `ws` on Nest's HTTP server, SSE as fallback | Accepted, relay in 0007 |
 | [0004](0004-react-native-repack-mf2.md) | React Native: Re.Pack 5 and Module Federation 2, React Native 0.88 | Accepted |
 | [0005](0005-kmp-play-feature-delivery-local.md) | KMP: Play Feature Delivery tested without Google Play | Accepted |
 | [0006](0006-regions-europe.md) | Data and compute in Europe (Frankfurt) | Accepted |
+| [0007](0007-realtime-relay-listen-notify.md) | Realtime relay between instances: Postgres `LISTEN/NOTIFY` | Accepted |

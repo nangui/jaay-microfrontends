@@ -1,0 +1,123 @@
+import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
+import { HttpAdapterHost, ModuleRef } from '@nestjs/core';
+import { randomUUID } from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import { WebSocket, WebSocketServer } from 'ws';
+import { verifyToken } from '../auth/token.js';
+import { API_OPTIONS, type ApiOptions } from '../api-options.js';
+import { DB, type Db } from '../db/client.js';
+import type { Tx } from '../db/tenant.js';
+import type { ModuleEvents, RealtimeMessage } from '../modules/module-events.js';
+import { ModulesService } from '../modules/modules.service.js';
+import { Presence } from './presence.js';
+import { CHANNEL, Relay } from './relay.js';
+
+const UNAUTHORIZED = 4401;
+const NO_SHOP = 4403;
+
+/**
+ * `ws` on Nest's HTTP server (ADR 0003). A client sends { type: 'auth', token } first; it then
+ * receives its shop's full module state, now and after every change. Changes reach every
+ * instance through Postgres NOTIFY (ADR 0007).
+ */
+@Injectable()
+export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger('Realtime');
+  private readonly instanceId = randomUUID();
+  private readonly shops = new Map<string, Set<WebSocket>>();
+  private readonly relay: Relay;
+  private readonly presence: Presence;
+  private wss?: WebSocketServer;
+  private heartbeat?: NodeJS.Timeout;
+
+  constructor(
+    private readonly adapterHost: HttpAdapterHost,
+    private readonly moduleRef: ModuleRef,
+    @Inject(DB) private readonly db: Db,
+    @Inject(API_OPTIONS) private readonly options: ApiOptions
+  ) {
+    const relayConfig = options.relay ?? { connectionString: process.env.DATABASE_URL_APP_UNPOOLED };
+    this.relay = new Relay(relayConfig, (payload) => this.deliver(payload));
+    this.presence = new Presence(db, this.instanceId);
+  }
+
+  get listening(): boolean {
+    return this.relay.listening;
+  }
+
+  /** Sent with the change's transaction: Postgres delivers it only if the change commits. */
+  async publish(msg: RealtimeMessage, tx?: Tx): Promise<void> {
+    await (tx ?? this.db).execute(sql`select pg_notify(${CHANNEL}, ${JSON.stringify(msg)})`);
+  }
+
+  onApplicationBootstrap(): void {
+    this.wss = new WebSocketServer({ server: this.adapterHost.httpAdapter.getHttpServer(), path: '/ws' });
+    this.wss.on('connection', (ws) => this.accept(ws));
+    this.heartbeat = setInterval(() => void this.savePresence(), 30_000).unref();
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    clearInterval(this.heartbeat);
+    for (const ws of this.wss?.clients ?? []) ws.terminate();
+    this.wss?.close();
+    this.shops.clear();
+    await this.relay.stop();
+    await this.presence.save(new Map()).catch(() => {});
+  }
+
+  private accept(ws: WebSocket): void {
+    ws.on('error', () => {});
+    const timer = setTimeout(() => ws.close(UNAUTHORIZED, 'auth timeout'), this.options.authTimeoutMs ?? 5000);
+    ws.once('message', async (data) => {
+      clearTimeout(timer);
+      let shopId: string | null;
+      try {
+        const msg = JSON.parse(String(data));
+        if (msg?.type !== 'auth' || typeof msg.token !== 'string') throw new Error('not an auth message');
+        shopId = (await verifyToken(msg.token)).shopId;
+      } catch {
+        return ws.close(UNAUTHORIZED, 'unauthorized');
+      }
+      if (!shopId) return ws.close(NO_SHOP, 'only shop accounts receive module changes');
+      if (ws.readyState !== WebSocket.OPEN) return;
+      try {
+        await this.join(shopId, ws);
+      } catch (err) {
+        this.logger.error(err);
+        ws.close(1011, 'internal error');
+      }
+    });
+  }
+
+  private async join(shopId: string, ws: WebSocket): Promise<void> {
+    const clients = this.shops.get(shopId) ?? new Set<WebSocket>();
+    this.shops.set(shopId, clients.add(ws));
+    ws.on('close', () => void this.leave(shopId, ws));
+    await this.relay.start();
+    await this.savePresence();
+    const modules = await this.moduleRef.get(ModulesService, { strict: false }).list(shopId);
+    this.send(ws, { type: 'modules.changed', shopId, modules, emittedAt: new Date().toISOString() });
+  }
+
+  private async leave(shopId: string, ws: WebSocket): Promise<void> {
+    const clients = this.shops.get(shopId);
+    clients?.delete(ws);
+    if (clients?.size === 0) this.shops.delete(shopId);
+    if (this.shops.size === 0) await this.relay.stop();
+    await this.savePresence();
+  }
+
+  private deliver(payload: string): void {
+    const msg = JSON.parse(payload) as RealtimeMessage;
+    for (const ws of this.shops.get(msg.shopId) ?? []) this.send(ws, msg);
+  }
+
+  private send(ws: WebSocket, msg: RealtimeMessage): void {
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+  }
+
+  private savePresence(): Promise<void> {
+    const counts = new Map([...this.shops].map(([shopId, clients]) => [shopId, clients.size]));
+    return this.presence.save(counts).catch((err) => this.logger.warn(`presence not saved: ${err}`));
+  }
+}

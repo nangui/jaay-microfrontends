@@ -1,6 +1,6 @@
 # 0003 · Realtime: `ws` on Nest's HTTP server, SSE as fallback
 
-*2026-12-11 · Accepted, relay to choose in the foundation plan · spike 2*
+*2026-12-11 · Accepted · spike 2 · relay chosen in [0007](0007-realtime-relay-listen-notify.md)*
 
 ## Context
 
