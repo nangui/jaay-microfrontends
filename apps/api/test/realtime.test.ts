@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { SignJWT } from 'jose';
 import { WebSocket } from 'ws';
 import { createApp } from '../src/app.factory.js';
 import { signToken } from '../src/auth/token.js';
@@ -115,6 +116,24 @@ describe('realtime', () => {
     expect(clientB.messages[0].shopId).toBe(b.shopId);
     clientA.ws.close();
     clientB.ws.close();
+  });
+
+  test('a frame larger than an auth message needs is refused (1009) before being read', async () => {
+    const client = await connect(one);
+    client.ws.send('x'.repeat(64 * 1024));
+    expect(await client.closed).toBe(1009);
+  });
+
+  test('the connection closes with 4401 when its token expires', async () => {
+    const shop = await newShop(one, 'Boutique Expire');
+    const shortLived = await new SignJWT({ role: 'manager', shopId: shop.shopId })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(randomUUID())
+      .setExpirationTime(Math.floor(Date.now() / 1000) + 2)
+      .sign(new TextEncoder().encode(process.env.JWT_SECRET));
+    const client = await signedIn(one, shortLived);
+    const code = await Promise.race([client.closed, sleep(4000).then(() => -1)]);
+    expect(code).toBe(4401);
   });
 
   test('a client that does not sign in in time is closed with 4401', async () => {

@@ -14,6 +14,8 @@ import { CHANNEL, Relay } from './relay.js';
 
 const UNAUTHORIZED = 4401;
 const NO_SHOP = 4403;
+/** Only the auth message comes from clients; a token is well under this. */
+const MAX_FRAME_BYTES = 16 * 1024;
 
 /**
  * `ws` on Nest's HTTP server (ADR 0003). A client sends { type: 'auth', token } first; it then
@@ -52,7 +54,7 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
   }
 
   onApplicationBootstrap(): void {
-    this.wss = new WebSocketServer({ server: this.adapterHost.httpAdapter.getHttpServer(), path: '/ws' });
+    this.wss = new WebSocketServer({ server: this.adapterHost.httpAdapter.getHttpServer(), path: '/ws', maxPayload: MAX_FRAME_BYTES });
     this.wss.on('connection', (ws) => this.accept(ws));
     this.heartbeat = setInterval(() => void this.savePresence(), 30_000).unref();
   }
@@ -72,17 +74,23 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
     ws.once('message', async (data) => {
       clearTimeout(timer);
       let shopId: string | null;
+      let exp: number | undefined;
       try {
         const msg = JSON.parse(String(data));
         if (msg?.type !== 'auth' || typeof msg.token !== 'string') throw new Error('not an auth message');
         // The web shop space says so; it is not a phone and must not count as one.
         if (msg.client === 'web') this.web.add(ws);
-        shopId = (await verifyToken(msg.token)).shopId;
+        ({ shopId, exp } = await verifyToken(msg.token));
       } catch {
         return ws.close(UNAUTHORIZED, 'unauthorized');
       }
       if (!shopId) return ws.close(NO_SHOP, 'only shop accounts receive module changes');
       if (ws.readyState !== WebSocket.OPEN) return;
+      // The token's rights end with it: the client signs in again with a fresh one.
+      if (exp) {
+        const expiry = setTimeout(() => ws.close(UNAUTHORIZED, 'token expired'), Math.max(0, exp * 1000 - Date.now()));
+        ws.once('close', () => clearTimeout(expiry));
+      }
       try {
         await this.join(shopId, ws);
       } catch (err) {

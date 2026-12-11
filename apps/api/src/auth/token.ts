@@ -24,12 +24,12 @@ export function signToken({ sub, role, shopId }: TokenClaims): Promise<string> {
     .sign(secret());
 }
 
-/** Throws when the token is missing a claim, expired, or not signed with JWT_SECRET. */
-export async function verifyToken(token: string): Promise<TokenClaims> {
+/** Throws when the token is missing a claim, expired, or not signed with JWT_SECRET. exp in seconds. */
+export async function verifyToken(token: string): Promise<TokenClaims & { exp?: number }> {
   const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'] });
   const { sub, role, shopId } = payload as Partial<TokenClaims>;
   if (typeof sub !== 'string' || !ROLES.includes(role as Role) || (shopId !== null && typeof shopId !== 'string')) {
     throw new Error('token claims are malformed');
   }
-  return { sub, role: role as Role, shopId: shopId ?? null };
+  return { sub, role: role as Role, shopId: shopId ?? null, exp: payload.exp };
 }
