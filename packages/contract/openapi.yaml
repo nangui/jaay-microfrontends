@@ -1,0 +1,309 @@
+openapi: 3.1.0
+info:
+  title: Jaay API
+  version: 0.1.0
+  description: |
+    Shop management SaaS (stock, till, customer credit). The shop always comes from the token,
+    never from a parameter sent by the client.
+
+    Realtime: WebSocket at `/ws`. The client sends `{ "type": "auth", "token": "<jwt>" }` within
+    5 s, or the server closes with code 4401. The server then sends a `RealtimeMessage` with the
+    shop's full module state, and again on every change.
+servers:
+  - url: http://localhost:3000
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: The API is up.
+          content:
+            application/json:
+              schema: { type: object, required: [status], properties: { status: { const: ok } } }
+  /auth/signup:
+    post:
+      operationId: signup
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shopName, login, password]
+              properties:
+                shopName: { type: string, minLength: 2, maxLength: 80 }
+                login: { $ref: '#/components/schemas/Login' }
+                password: { type: string, minLength: 8, maxLength: 200 }
+      responses:
+        '201': { $ref: '#/components/responses/Session' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login: { $ref: '#/components/schemas/Login' }
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Session' }
+        '401': { $ref: '#/components/responses/Error' }
+  /me:
+    get:
+      operationId: getMe
+      responses:
+        '200': { description: The signed-in user., content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /shops/me/modules:
+    get:
+      operationId: listShopModules
+      responses:
+        '200': { $ref: '#/components/responses/Modules' }
+        '401': { $ref: '#/components/responses/Error' }
+  /shops/me/modules/order:
+    put:
+      operationId: reorderShopModules
+      description: Manager only. `keys` lists every module of the shop, active first, in the new order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [keys], properties: { keys: { type: array, items: { type: string } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Modules' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /shops/me/modules/{key}/checkout:
+    post:
+      operationId: createModuleCheckout
+      description: Manager only. Returns the Polar checkout URL for the module's monthly subscription.
+      parameters: [{ $ref: '#/components/parameters/ModuleKey' }]
+      responses:
+        '200': { $ref: '#/components/responses/Url' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /shops/me/billing/portal:
+    post:
+      operationId: createBillingPortal
+      description: Manager only. Returns the Polar customer portal URL.
+      responses:
+        '200': { $ref: '#/components/responses/Url' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /shops/me/users:
+    get:
+      operationId: listShopUsers
+      responses:
+        '200': { description: The shop's team., content: { application/json: { schema: { type: object, required: [users], properties: { users: { type: array, items: { $ref: '#/components/schemas/User' } } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createShopCashier
+      description: Manager only. Creates a cashier in the manager's shop.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties: { login: { $ref: '#/components/schemas/Login' }, password: { type: string, minLength: 8, maxLength: 200 } }
+      responses:
+        '201': { description: Created., content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /shops/me/stats:
+    get:
+      operationId: getShopStats
+      responses:
+        '200':
+          description: Figures for the shop space.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sales7d, connectedPhones, activeModules]
+                properties: { sales7d: { type: integer }, connectedPhones: { type: integer }, activeModules: { type: integer } }
+        '401': { $ref: '#/components/responses/Error' }
+  /credit/accounts:
+    get:
+      operationId: listCreditAccounts
+      description: Refused with `module_inactive` while the credit module is not active for the shop.
+      responses:
+        '200': { description: Customer credit accounts., content: { application/json: { schema: { type: object, required: [accounts], properties: { accounts: { type: array, items: { type: object } } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/shops:
+    get:
+      operationId: listAdminShops
+      responses:
+        '200':
+          description: Every shop (super-admin and demo).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shops]
+                properties:
+                  shops:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, modules, sales7d]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        sales7d: { type: integer }
+                        modules: { type: array, items: { type: object, required: [key, active], properties: { key: { type: string }, active: { type: boolean } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/shops/{shopId}/modules:
+    get:
+      operationId: listAdminShopModules
+      parameters: [{ $ref: '#/components/parameters/ShopId' }]
+      responses:
+        '200': { $ref: '#/components/responses/Modules' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/shops/{shopId}/modules/{key}:
+    patch:
+      operationId: setAdminShopModule
+      description: Super-admin only; the demo account gets `read_only`.
+      parameters: [{ $ref: '#/components/parameters/ShopId' }, { $ref: '#/components/parameters/ModuleKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [active], properties: { active: { type: boolean } } }
+      responses:
+        '200': { description: The module after the change., content: { application/json: { schema: { $ref: '#/components/schemas/ShopModule' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { $ref: '#/components/responses/UserPage' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/sales:
+    get:
+      operationId: listAdminSales
+      parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200':
+          description: Sales, newest first, by keyset pagination.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  nextCursor: { type: [string, 'null'] }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, shopId, shopName, totalFcfa, createdAt]
+                      properties:
+                        id: { type: string }
+                        shopId: { type: string, format: uuid }
+                        shopName: { type: string }
+                        totalFcfa: { type: integer }
+                        createdAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /webhooks/polar:
+    post:
+      operationId: receivePolarWebhook
+      security: []
+      description: Polar Standard Webhooks; the raw body is checked against `webhook-signature`.
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '202': { description: Accepted (also for unknown event types). }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    ModuleKey: { name: key, in: path, required: true, schema: { type: string, enum: [till, catalog, credit] } }
+    ShopId: { name: shopId, in: path, required: true, schema: { type: string, format: uuid } }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+  responses:
+    Error: { description: An error., content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Session: { description: A session token and its user., content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+    Modules: { description: "The shop's modules, in app order.", content: { application/json: { schema: { type: object, required: [modules], properties: { modules: { type: array, items: { $ref: '#/components/schemas/ShopModule' } } } } } } }
+    Url: { description: A URL to redirect to., content: { application/json: { schema: { type: object, required: [url], properties: { url: { type: string, format: uri } } } } } }
+    UserPage: { description: Users by keyset pagination., content: { application/json: { schema: { type: object, required: [items, nextCursor], properties: { nextCursor: { type: [string, 'null'] }, items: { type: array, items: { $ref: '#/components/schemas/User' } } } } } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, enum: [invalid, unauthorized, bad_credentials, forbidden, read_only, module_inactive, not_found, login_taken, already_active, bad_signature, internal] }
+            message: { type: string }
+    Login: { type: string, minLength: 3, maxLength: 120, description: E-mail or phone number. }
+    User:
+      type: object
+      required: [id, role, shopId, shopName, login]
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string, enum: [super_admin, demo, manager, cashier] }
+        shopId: { type: [string, 'null'], format: uuid }
+        shopName: { type: [string, 'null'] }
+        login: { type: string }
+    Session:
+      type: object
+      required: [token, user]
+      properties: { token: { type: string }, user: { $ref: '#/components/schemas/User' } }
+    ShopModule:
+      type: object
+      required: [key, name, included, active, position, priceFcfa, charged, source]
+      properties:
+        key: { type: string, enum: [till, catalog, credit] }
+        name: { type: string }
+        included: { type: boolean }
+        active: { type: boolean }
+        position: { type: integer, minimum: 1 }
+        priceFcfa: { type: [integer, 'null'], description: Monthly price shown to the shop. }
+        charged:
+          description: Amount Polar actually charges per month, or null for included modules.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [amount, currency]
+              properties: { amount: { type: integer, description: Minor units. }, currency: { type: string } }
+        source: { type: string, enum: [included, subscription, admin] }
+    RealtimeMessage:
+      type: object
+      required: [type, shopId, modules, emittedAt]
+      properties:
+        type: { const: modules.changed }
+        shopId: { type: string, format: uuid }
+        modules: { type: array, items: { $ref: '#/components/schemas/ShopModule' } }
+        emittedAt: { type: string, format: date-time }

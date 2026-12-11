@@ -7,3 +7,4 @@
 **/generated/**
 **/*.g.dart
 **/*.freezed.dart
+packages/contract/src/schema.d.ts
