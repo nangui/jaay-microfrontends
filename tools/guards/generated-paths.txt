@@ -8,3 +8,4 @@
 **/*.g.dart
 **/*.freezed.dart
 packages/contract/src/schema.d.ts
+apps/api/drizzle/meta/**

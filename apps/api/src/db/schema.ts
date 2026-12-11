@@ -1,0 +1,76 @@
+import { sql } from 'drizzle-orm';
+import { bigserial, boolean, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+// Row level security and the app role's grants are in drizzle/0001_rls.sql.
+
+export const userRole = pgEnum('user_role', ['super_admin', 'demo', 'manager', 'cashier']);
+export const moduleSource = pgEnum('module_source', ['included', 'subscription', 'admin']);
+
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+
+export const shops = pgTable('shops', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  name: text('name').notNull(),
+  createdAt: createdAt(),
+});
+
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  // null for platform roles (super_admin, demo)
+  shopId: uuid('shop_id').references(() => shops.id, { onDelete: 'cascade' }),
+  role: userRole('role').notNull(),
+  login: text('login').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: createdAt(),
+});
+
+export const modules = pgTable('modules', {
+  key: text('key').primaryKey(),
+  name: text('name').notNull(),
+  included: boolean('included').notNull(),
+  priceFcfa: integer('price_fcfa'),
+  polarProductId: text('polar_product_id'),
+});
+
+export const shopModules = pgTable(
+  'shop_modules',
+  {
+    shopId: uuid('shop_id').notNull().references(() => shops.id, { onDelete: 'cascade' }),
+    moduleKey: text('module_key').notNull().references(() => modules.key),
+    active: boolean('active').notNull().default(false),
+    position: integer('position').notNull(),
+    source: moduleSource('source').notNull(),
+    polarSubscriptionId: text('polar_subscription_id'),
+    // time of the payment event that set the current state; older events are ignored
+    eventAt: timestamp('event_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.shopId, t.moduleKey] })]
+);
+
+export const webhookEvents = pgTable('webhook_events', {
+  webhookId: text('webhook_id').primaryKey(),
+  receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sales = pgTable(
+  'sales',
+  {
+    id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+    shopId: uuid('shop_id').notNull().references(() => shops.id, { onDelete: 'cascade' }),
+    totalFcfa: integer('total_fcfa').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('sales_created_id').on(t.createdAt.desc(), t.id.desc()), index('sales_shop_created').on(t.shopId, t.createdAt)]
+);
+
+export const wsPresence = pgTable(
+  'ws_presence',
+  {
+    instanceId: text('instance_id').notNull(),
+    shopId: uuid('shop_id').notNull().references(() => shops.id, { onDelete: 'cascade' }),
+    connections: integer('connections').notNull(),
+    seenAt: timestamp('seen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.instanceId, t.shopId] })]
+);
