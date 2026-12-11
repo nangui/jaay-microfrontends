@@ -32,7 +32,8 @@ test('checkCommit flags secrets and committed env files', () => {
 });
 
 test('commitRange uses before..after, or the commits after the baseline for a new branch', () => {
-  assert.deepEqual(commitRange('abc', 'def'), ['abc..def']);
+  // A pull request's base can be older than the baseline (main before the guards): never re-check it.
+  assert.deepEqual(commitRange('abc', 'def'), ['abc..def', `^${GUARDS_BASELINE}`]);
   assert.deepEqual(commitRange('0'.repeat(40), 'def'), [`${GUARDS_BASELINE}..def`]);
   assert.deepEqual(commitRange('', 'def', ''), ['def']);
 });

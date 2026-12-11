@@ -23,9 +23,13 @@ export function checkCommit({ message, numstat, files, added }, globs) {
 // Last commit made before the guards existed: older commits are covered by gitleaks only.
 export const GUARDS_BASELINE = '175d1dc';
 
-/** git rev-list arguments for a push: the pushed range, or everything after the baseline when the branch is new. */
+/**
+ * git rev-list arguments: the pushed or pull-request range, or everything after the baseline when
+ * the branch is new. The baseline and what precedes it are always left out, even when the range
+ * starts before it (a pull request into a main that predates the guards).
+ */
 export function commitRange(before, after, baseline = GUARDS_BASELINE) {
-  if (before && !/^0+$/.test(before)) return [`${before}..${after}`];
+  if (before && !/^0+$/.test(before)) return baseline ? [`${before}..${after}`, `^${baseline}`] : [`${before}..${after}`];
   return baseline ? [`${baseline}..${after}`] : [after];
 }
 
