@@ -1,7 +1,9 @@
 -- Shop isolation (ADR 0003, spec § 4). The API connects as jaay_app, which owns no table and
 -- cannot bypass RLS. Each request sets app.shop_id (or app.platform = 'on' for the back office
 -- and sign-in) inside its transaction; without it, shop tables return no rows.
--- On Neon the role is created in the console first (with its login); locally it is created here.
+-- On Neon, create the role with SQL in the SQL editor (CREATE ROLE jaay_app WITH LOGIN PASSWORD
+-- '...' NOBYPASSRLS), never in the console: a console role belongs to neon_superuser, which
+-- bypasses RLS. Locally it is created here, without a login. The API refuses to start otherwise.
 DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'jaay_app') THEN
     CREATE ROLE jaay_app NOLOGIN NOBYPASSRLS;

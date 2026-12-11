@@ -2,14 +2,20 @@ import 'reflect-metadata';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { NestNodeApplication } from '@nestjs/platform-node';
 import { createApp } from '../src/app.factory.js';
+import { createDb, createPool } from '../src/db/client.js';
 import { expectContract } from './contract.js';
+import { appConfig } from './support/pg.js';
 
+const pool = createPool(appConfig());
 let app: NestNodeApplication;
 beforeAll(async () => {
-  app = await createApp();
+  app = await createApp(createDb(pool));
   await app.init();
 });
-afterAll(() => app.close());
+afterAll(async () => {
+  await app.close();
+  await pool.end();
+});
 
 test('GET /health answers ok, as the contract says', async () => {
   const res = await app.inject({ method: 'GET', url: '/health' });

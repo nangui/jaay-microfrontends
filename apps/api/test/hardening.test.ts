@@ -62,3 +62,13 @@ test('a manager whose shop no longer exists gets 404, not a 500', async () => {
   const res = await as(orphan, 'POST', '/shops/me/users', { login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' });
   expect(res.statusCode).toBe(404);
 });
+
+test('the API refuses to start on a role that bypasses row level security', async () => {
+  const { ownerConfig, TEST_DB } = await import('./support/pg.js');
+  const ownerPool = createPool(ownerConfig(TEST_DB));
+  try {
+    await expect(createApp(createDb(ownerPool))).rejects.toThrow(/bypasses row level security/);
+  } finally {
+    await ownerPool.end();
+  }
+});
