@@ -1,6 +1,7 @@
 ---
 title: "One SaaS, three mobile stacks, 21 days: the framing week"
 slug: "jaay-lab-framing"
+locale: "en"
 description: "Why I'm building the same small shop SaaS as micro-frontends in React Native, Flutter and Kotlin Multiplatform, what four throwaway spikes taught me before writing product code, and how I work with AI coding agents without losing control."
 pubDate: 2026-12-16T00:00:00.000Z
 tags: ["Micro-frontends", "React Native", "Flutter", "Kotlin Multiplatform", "Nuxt", "NestJS", "AI agents"]
