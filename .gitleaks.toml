@@ -1,0 +1,8 @@
+# Gitleaks config: default rules plus narrow allowlists for known false positives.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "CocoaPods lockfiles hold spec checksums, not secrets"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)Podfile\.lock$''']
