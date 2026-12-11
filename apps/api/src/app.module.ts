@@ -5,6 +5,7 @@ import { AuthGuard } from './auth/auth.guard.js';
 import { AuthService } from './auth/auth.service.js';
 import { TeamController } from './auth/team.controller.js';
 import { AdminController } from './admin/admin.controller.js';
+import { PagesController } from './admin/pages.controller.js';
 import { CreditController } from './credit/credit.controller.js';
 import { MODULE_EVENTS, NoModuleEvents } from './modules/module-events.js';
 import { ModulesController } from './modules/modules.controller.js';
@@ -18,7 +19,7 @@ export class AppModule {
   static forRoot(db: Db): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, TeamController, ModulesController, CreditController, AdminController],
+      controllers: [HealthController, AuthController, TeamController, ModulesController, CreditController, AdminController, PagesController],
       providers: [
         { provide: DB, useValue: db },
         { provide: APP_GUARD, useClass: AuthGuard },

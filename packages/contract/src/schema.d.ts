@@ -762,6 +762,7 @@ export interface operations {
             200: components["responses"]["UserPage"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listAdminSales: {
@@ -798,6 +799,7 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     receivePolarWebhook: {
