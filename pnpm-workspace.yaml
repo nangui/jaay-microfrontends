@@ -6,3 +6,4 @@ packages:
 # One Vue version for the host and every remote (ADR 0002): change it here, everywhere at once.
 catalog:
   vue: 3.5.47
+  '@vue/compiler-sfc': 3.5.47

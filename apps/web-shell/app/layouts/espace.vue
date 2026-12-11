@@ -21,9 +21,9 @@ function leave() {
   <div class="app">
     <nav class="sidebar glass" :aria-label="isShop ? 'Espace commerce' : 'Back-office'">
       <p class="brand">Jaay</p>
-      <NuxtLink v-if="isShop" to="/espace" class="nav" active-class="on"><AppIcon name="modules" />Modules</NuxtLink>
+      <NuxtLink v-if="isShop" to="/espace" class="nav" active-class="on"><AppIcon name="modules" />Mon commerce</NuxtLink>
       <NuxtLink v-else to="/admin" class="nav" active-class="on"><AppIcon name="modules" />Commerces</NuxtLink>
-      <button class="nav logout" type="button" @click="leave"><AppIcon name="logout" />Se déconnecter</button>
+      <button class="nav logout" type="button" aria-label="Se déconnecter" @click="leave"><AppIcon name="logout" /><span class="logout-text">Se déconnecter</span></button>
     </nav>
     <div class="main">
       <p class="eyebrow">
@@ -39,7 +39,7 @@ function leave() {
 .app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
 .sidebar { margin: var(--s3); border-radius: var(--r-md); padding: 18px var(--s3); display: grid; align-content: start; gap: var(--s1); position: sticky; top: var(--s3); height: calc(100vh - 2 * var(--s3)); }
 .brand { font-family: var(--font-display); font-size: var(--t-xl); font-weight: 700; padding: 0 10px var(--s4); }
-.nav { padding: 10px; border-radius: var(--r-sm); font-size: var(--t-md); color: var(--muted); display: flex; gap: 10px; align-items: center; min-height: var(--target); text-decoration: none; text-align: left; }
+.nav { padding: 10px; border-radius: var(--r-sm); font-size: var(--t-md); color: var(--muted); display: flex; gap: 10px; align-items: center; min-height: var(--target); text-decoration: none; text-align: left; white-space: nowrap; }
 .nav.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-1); }
 .nav:hover { color: var(--ink); }
 .logout { margin-top: var(--s5); }
@@ -47,5 +47,5 @@ function leave() {
 .live { display: inline-flex; align-items: center; gap: 6px; margin-left: var(--s3); font-weight: 600; }
 .live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .live.on::before { background: var(--accent-2); }
-@media (max-width: 900px) { .app { grid-template-columns: 1fr; align-content: start; } .main { padding: var(--s2) var(--s4) var(--s5); } .sidebar { position: static; height: auto; grid-auto-flow: column; justify-content: start; align-items: center; } .brand { padding: 0 10px; } .logout { margin: 0 0 0 auto; } }
+@media (max-width: 900px) { .app { grid-template-columns: 1fr; align-content: start; } .main { padding: var(--s2) var(--s4) var(--s5); } .sidebar { position: static; height: auto; grid-auto-flow: column; justify-content: start; align-items: center; } .brand { padding: 0 10px; } .logout { margin: 0 0 0 auto; } .logout-text { display: none; } }
 </style>
