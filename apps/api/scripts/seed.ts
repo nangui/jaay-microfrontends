@@ -1,7 +1,7 @@
 // Demo data: three shops with 120,000 sales, a super-admin and a read-only demo account.
 // Runs as the app role in platform mode, so row level security stays on. Safe to run twice.
 import { pathToFileURL } from 'node:url';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { hashPassword } from '../src/auth/password.js';
 import { createDb, createPool, type Db } from '../src/db/client.js';
 import { modules, shopModules, shops, users } from '../src/db/schema.js';
@@ -16,7 +16,13 @@ export interface SeedOptions {
 
 const SHOPS = ['Boutique Ndiaye', 'Épicerie Sarr', 'Pharmacie du Marché'];
 
+/** Platform passwords: longer than the 8 characters signup asks of shops. */
+const MIN_PLATFORM_PASSWORD = 12;
+
 export async function seed(db: Db, options: SeedOptions): Promise<void> {
+  if ([options.adminPassword, options.demoPassword].some((p) => p.length < MIN_PLATFORM_PASSWORD)) {
+    throw new Error(`Platform passwords need at least ${MIN_PLATFORM_PASSWORD} characters`);
+  }
   const accounts = [
     { login: 'admin@jaay.example', role: 'super_admin' as const, passwordHash: await hashPassword(options.adminPassword) },
     { login: 'demo@jaay.example', role: 'demo' as const, passwordHash: await hashPassword(options.demoPassword) },
@@ -25,7 +31,10 @@ export async function seed(db: Db, options: SeedOptions): Promise<void> {
     if (options.polarCreditProductId) {
       await tx.update(modules).set({ polarProductId: options.polarCreditProductId }).where(eq(modules.key, 'credit'));
     }
-    const existing = new Set((await tx.select({ name: shops.name }).from(shops).where(inArray(shops.name, SHOPS))).map((s) => s.name));
+    // Demo shops are known by their flag: a real shop may carry the same name and stays real.
+    const existing = new Set(
+      (await tx.select({ name: shops.name }).from(shops).where(and(inArray(shops.name, SHOPS), eq(shops.demo, true)))).map((s) => s.name)
+    );
     for (const name of SHOPS.filter((n) => !existing.has(n))) {
       const [shop] = await tx.insert(shops).values({ name, demo: true }).returning({ id: shops.id });
       await tx.insert(shopModules).values([
@@ -38,7 +47,17 @@ export async function seed(db: Db, options: SeedOptions): Promise<void> {
         select ${shop.id}::uuid, 500 + floor(random() * 49500)::int, now() - random() * interval '90 days'
         from generate_series(1, ${options.salesPerShop})`);
     }
-    await tx.insert(users).values(accounts).onConflictDoNothing({ target: users.login });
+    // Running the seed again sets the passwords given (rotation), only on platform accounts.
+    await tx
+      .insert(users)
+      .values(accounts)
+      .onConflictDoUpdate({ target: users.login, set: { passwordHash: sql`excluded.password_hash` }, setWhere: sql`${users.role} = excluded.role` });
+    const found = await tx.select({ login: users.login, role: users.role }).from(users).where(inArray(users.login, accounts.map((a) => a.login)));
+    for (const account of accounts) {
+      if (!found.some((u) => u.login === account.login && u.role === account.role)) {
+        throw new Error(`${account.login} belongs to another account: free it before seeding`);
+      }
+    }
   });
 }
 

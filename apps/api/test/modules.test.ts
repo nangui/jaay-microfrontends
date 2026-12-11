@@ -204,4 +204,33 @@ describe('seed', () => {
     const login = await app.inject({ method: 'POST', url: '/auth/login', payload: { login: 'demo@jaay.example', password: 'demo-local-only' } });
     expect(login.json().user.role).toBe('demo');
   });
+
+  test('a shop named like a demo shop is not one: the seed finds its shops by the demo flag', async () => {
+    const { seed } = await import('../scripts/seed.js');
+    // A database seeded before the demo flag existed: same names, demo still false.
+    await owner.query("update shops set demo = false where name in ('Boutique Ndiaye', 'Épicerie Sarr', 'Pharmacie du Marché')");
+    await seed(db, { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' });
+    const { rows } = await owner.query("select count(*)::int as n from shops where demo and name in ('Boutique Ndiaye', 'Épicerie Sarr', 'Pharmacie du Marché')");
+    expect(rows[0].n).toBe(3);
+  });
+
+  test('running the seed again changes the platform passwords; a short one is refused', async () => {
+    const { seed } = await import('../scripts/seed.js');
+    await seed(db, { salesPerShop: 5, adminPassword: 'admin-rotated-2026', demoPassword: 'demo-rotated-2026' });
+    const login = (password: string) => app.inject({ method: 'POST', url: '/auth/login', payload: { login: 'admin@jaay.example', password } });
+    expect((await login('admin-rotated-2026')).statusCode).toBe(200);
+    expect((await login('admin-local-only')).statusCode).toBe(401);
+    await expect(seed(db, { salesPerShop: 5, adminPassword: 'short', demoPassword: 'demo-rotated-2026' })).rejects.toThrow(/12 characters/);
+  });
+
+  test('the seed stops when a platform login belongs to someone else', async () => {
+    const { seed } = await import('../scripts/seed.js');
+    const shop = await newShop('Boutique Squatteuse');
+    await owner.query("update users set role = 'manager', shop_id = $1 where login = 'demo@jaay.example'", [shop.shopId]);
+    try {
+      await expect(seed(db, { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' })).rejects.toThrow(/demo@jaay.example/);
+    } finally {
+      await owner.query("update users set role = 'demo', shop_id = null where login = 'demo@jaay.example'");
+    }
+  });
 });
