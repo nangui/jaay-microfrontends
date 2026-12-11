@@ -9,6 +9,8 @@ export default defineConfig({
     // One fresh, migrated database per run (local Docker Postgres or the CI service)
     globalSetup: ['test/support/global-setup.ts'],
     fileParallelism: false,
+    // Test-only signing key; the real one is JWT_SECRET in .env.local and on Vercel.
+    env: { JWT_SECRET: 'test-only-jwt-secret-not-used-anywhere-else' },
   },
   plugins: [swc.vite({ module: { type: 'es6' } })],
 });

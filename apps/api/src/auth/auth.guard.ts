@@ -1,0 +1,32 @@
+import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ApiError } from '../http/api-error.js';
+import { PUBLIC, ROLES, WRITES, type AuthContext, type Role } from './roles.js';
+import { verifyToken } from './token.js';
+
+/** Global: every route needs a valid bearer token unless marked @Public(). Sets req.auth. */
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const targets = [ctx.getHandler(), ctx.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(PUBLIC, targets)) return true;
+
+    const req = ctx.switchToHttp().getRequest();
+    const [scheme, token] = String(req.headers?.authorization ?? '').split(' ');
+    if (scheme !== 'Bearer' || !token) throw new ApiError(401, 'unauthorized', 'Sign in first');
+    const claims = await verifyToken(token).catch(() => {
+      throw new ApiError(401, 'unauthorized', 'Session expired or invalid');
+    });
+    const auth: AuthContext = { userId: claims.sub, role: claims.role, shopId: claims.shopId };
+    req.auth = auth;
+
+    const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES, targets);
+    if (roles && !roles.includes(auth.role)) throw new ApiError(403, 'forbidden', 'Not allowed for this role');
+    if (auth.role === 'demo' && this.reflector.getAllAndOverride<boolean>(WRITES, targets)) {
+      throw new ApiError(403, 'read_only', 'The demo account is read-only');
+    }
+    return true;
+  }
+}

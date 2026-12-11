@@ -5,6 +5,9 @@ import * as schema from './schema.js';
 
 export type Db = NodePgDatabase<typeof schema>;
 
+/** Nest injection token for the Db. */
+export const DB = Symbol('DB');
+
 /** The app role's pool (DATABASE_URL_APP). On Vercel, the pool is handed to attachDatabasePool. */
 export function createPool(config: pg.PoolConfig = { connectionString: process.env.DATABASE_URL_APP }): pg.Pool {
   const pool = new pg.Pool({ max: 10, ...config });

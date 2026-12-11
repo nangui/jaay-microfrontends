@@ -1,0 +1,95 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { DB, type Db } from '../db/client.js';
+import { modules, shopModules, shops, users } from '../db/schema.js';
+import { withPlatform, withShop, type Tx } from '../db/tenant.js';
+import { ApiError } from '../http/api-error.js';
+import { normalizeLogin } from './login.js';
+import { hashPassword, verifyPassword } from './password.js';
+import type { AuthContext } from './roles.js';
+import { signToken } from './token.js';
+
+export interface SessionUser {
+  id: string;
+  role: AuthContext['role'];
+  shopId: string | null;
+  shopName: string | null;
+  login: string;
+}
+
+/** Order of the included modules for a new shop. */
+const MODULE_ORDER = ['till', 'catalog', 'credit'];
+
+const text = (value: unknown, min: number, max: number) =>
+  typeof value === 'string' && value.trim().length >= min && value.length <= max ? value.trim() : null;
+
+// Compared against when the login is unknown, so both failures take as long.
+let dummyHash: Promise<string> | undefined;
+
+@Injectable()
+export class AuthService {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  async signup(body: Record<string, unknown>) {
+    const shopName = text(body?.shopName, 2, 80);
+    const login = typeof body?.login === 'string' && body.login.length <= 120 ? normalizeLogin(body.login) : null;
+    const password = typeof body?.password === 'string' && body.password.length >= 8 && body.password.length <= 200 ? body.password : null;
+    if (!shopName || !login || !password) {
+      throw new ApiError(422, 'invalid', 'Shop name (2 to 80), e-mail or phone, password (8 to 200) are required');
+    }
+    const passwordHash = await hashPassword(password);
+    const shopId = randomUUID();
+    const userId = randomUUID();
+    try {
+      await withShop(this.db, shopId, async (tx) => {
+        await tx.insert(shops).values({ id: shopId, name: shopName });
+        await tx.insert(users).values({ id: userId, shopId, role: 'manager', login, passwordHash });
+        const included = (await tx.select().from(modules).where(eq(modules.included, true)))
+          .map((m) => m.key)
+          .sort((a, b) => MODULE_ORDER.indexOf(a) - MODULE_ORDER.indexOf(b));
+        await tx.insert(shopModules).values(
+          included.map((moduleKey, i) => ({ shopId, moduleKey, active: true, position: i + 1, source: 'included' as const }))
+        );
+      });
+    } catch (err) {
+      if ((err as { cause?: { code?: string } }).cause?.code === '23505') {
+        throw new ApiError(409, 'login_taken', 'This e-mail or phone already has an account');
+      }
+      throw err;
+    }
+    return this.session({ id: userId, role: 'manager', shopId, shopName, login });
+  }
+
+  async login(body: Record<string, unknown>) {
+    const login = typeof body?.login === 'string' ? normalizeLogin(body.login) : null;
+    const password = typeof body?.password === 'string' ? body.password : '';
+    // A login is looked up before any shop is known, so across shops; only this one row is read.
+    const found = login ? await withPlatform(this.db, (tx) => this.findUser(tx, eq(users.login, login))) : undefined;
+    const ok = await verifyPassword(password, found?.passwordHash ?? (await (dummyHash ??= hashPassword(randomUUID()))));
+    if (!found || !ok) throw new ApiError(401, 'bad_credentials', 'Wrong e-mail, phone or password');
+    return this.session(found.user);
+  }
+
+  async me(auth: AuthContext): Promise<SessionUser> {
+    const read = (tx: Tx) => this.findUser(tx, eq(users.id, auth.userId));
+    const found = await (auth.shopId ? withShop(this.db, auth.shopId, read) : withPlatform(this.db, read));
+    if (!found) throw new ApiError(401, 'unauthorized', 'This account no longer exists');
+    return found.user;
+  }
+
+  private async findUser(tx: Tx, where: ReturnType<typeof eq>) {
+    const [row] = await tx
+      .select({ id: users.id, role: users.role, shopId: users.shopId, shopName: shops.name, login: users.login, passwordHash: users.passwordHash })
+      .from(users)
+      .leftJoin(shops, eq(shops.id, users.shopId))
+      .where(where);
+    if (!row) return undefined;
+    const { passwordHash, ...user } = row;
+    return { user: user as SessionUser, passwordHash };
+  }
+
+  private async session(user: SessionUser) {
+    return { token: await signToken({ sub: user.id, role: user.role, shopId: user.shopId }), user };
+  }
+}
