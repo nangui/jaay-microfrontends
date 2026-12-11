@@ -30,6 +30,8 @@ export class Relay {
   async stop(): Promise<void> {
     this.wanted = false;
     await this.connecting?.catch(() => {});
+    // A start() while this stop() waited wants the connection: keep it.
+    if (this.wanted) return;
     const client = this.client;
     this.client = undefined;
     await client?.end().catch(() => {});

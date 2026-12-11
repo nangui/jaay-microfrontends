@@ -8,6 +8,7 @@ import { createApp } from '../src/app.factory.js';
 import { signToken } from '../src/auth/token.js';
 import { createDb, createPool } from '../src/db/client.js';
 import { RealtimeService } from '../src/realtime/realtime.service.js';
+import { Relay } from '../src/realtime/relay.js';
 import { expectContract } from './contract.js';
 import { appConfig } from './support/pg.js';
 
@@ -159,4 +160,16 @@ describe('shop stats', () => {
     await expectContract(res, 'getShopStats');
     for (const p of phones) p.ws.close();
   });
+});
+
+test('a client arriving while the last one leaves keeps the relay listening', async () => {
+  const relay = new Relay(appConfig(), () => {});
+  try {
+    const first = relay.start();
+    const stopping = relay.stop();
+    await Promise.allSettled([first, relay.start(), stopping]);
+    expect(relay.listening).toBe(true);
+  } finally {
+    await relay.stop();
+  }
 });
