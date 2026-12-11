@@ -1,6 +1,6 @@
 import { defineComponent, h, ref, type PropType } from 'vue';
-import { priceLine } from './format.js';
-import { icon } from './icons.js';
+import { priceLine } from '@jaay/web-kit/format.js';
+import { icon } from '@jaay/web-kit/icons.js';
 import type { ModuleKey, ShopModule } from './types.js';
 
 /** The active modules in app order: drag a row, or use the arrows (keyboard). */

@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@jaay/contract": "workspace:*",
+    "@jaay/web-kit": "workspace:*",
     "@softarc/native-federation": "4.12.0",
     "@softarc/native-federation-esbuild": "4.5.0",
     "@testing-library/dom": "10.4.2",

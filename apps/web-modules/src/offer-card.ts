@@ -1,6 +1,6 @@
 import { defineComponent, h, type PropType } from 'vue';
-import { DESCRIPTION, formatCharge, formatFcfa } from './format.js';
-import { icon } from './icons.js';
+import { DESCRIPTION, formatCharge, formatFcfa } from '@jaay/web-kit/format.js';
+import { icon } from '@jaay/web-kit/icons.js';
 import type { ShopModule } from './types.js';
 
 export type PurchaseState = 'idle' | 'starting' | 'pending' | 'slow' | 'failed' | 'error';

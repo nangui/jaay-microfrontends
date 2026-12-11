@@ -1,5 +1,5 @@
 import { defineComponent, h, ref, type PropType } from 'vue';
-import { formatCharge, priceLine } from './format.js';
+import { formatCharge, priceLine } from '@jaay/web-kit/format.js';
 import type { Api, Navigate, ShopModule } from './types.js';
 
 /** Subscriptions in progress; invoices, card and cancellation are on Polar's customer portal. */

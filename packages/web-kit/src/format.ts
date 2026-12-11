@@ -1,4 +1,6 @@
-import type { ShopModule } from './types.js';
+import type { components } from '@jaay/contract/schema';
+
+type ShopModule = components['schemas']['ShopModule'];
 
 /** 184500 → "184 500" with a no-break space (U+00A0), as in the host. */
 export function formatFcfa(amount: number): string {

@@ -1,7 +1,7 @@
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue';
-import AppPreview from './app-preview.js';
+import AppPreview from '@jaay/web-kit/app-preview.js';
 import BillingPanel from './billing-panel.js';
-import { formatFcfa, formatSeconds } from './format.js';
+import { formatFcfa, formatSeconds } from '@jaay/web-kit/format.js';
 import ModuleList from './module-list.js';
 import OfferCard, { type PurchaseState } from './offer-card.js';
 import { applyOrder, fullOrder, moved } from './order.js';
