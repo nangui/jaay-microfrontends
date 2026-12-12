@@ -41,6 +41,8 @@ export class BillingController {
   @Post('billing/portal')
   @HttpCode(200)
   async portal(@Auth() auth: AuthContext) {
-    return { url: await this.polar.createPortal(auth.shopId!, `${webUrl()}/espace`) };
+    const url = await this.polar.createPortal(auth.shopId!, `${webUrl()}/espace`);
+    if (!url) throw new ApiError(404, 'no_billing', 'This shop has no purchases on Polar yet');
+    return { url };
   }
 }

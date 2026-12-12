@@ -102,11 +102,12 @@ paths:
   /shops/me/billing/portal:
     post:
       operationId: createBillingPortal
-      description: Manager only. Returns the Polar customer portal URL.
+      description: Manager only. Returns the Polar customer portal URL. 404 `no_billing` when the shop has never bought on Polar, so has no portal.
       responses:
         '200': { $ref: '#/components/responses/Url' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /shops/me/users:
     get:
       operationId: listShopUsers
@@ -275,7 +276,7 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: { type: string, enum: [invalid, unauthorized, bad_credentials, forbidden, read_only, module_inactive, not_found, login_taken, already_active, bad_signature, internal] }
+            code: { type: string, enum: [invalid, unauthorized, bad_credentials, forbidden, read_only, module_inactive, not_found, login_taken, already_active, bad_signature, no_billing, internal] }
             message: { type: string }
     Login: { type: string, minLength: 3, maxLength: 120, description: E-mail or phone number. }
     User:
