@@ -42,7 +42,6 @@ export const shopModules = pgTable(
     active: boolean('active').notNull().default(false),
     position: integer('position').notNull(),
     source: moduleSource('source').notNull(),
-    polarSubscriptionId: text('polar_subscription_id'),
     // time of the payment event that set the current state; older events are ignored
     eventAt: timestamp('event_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

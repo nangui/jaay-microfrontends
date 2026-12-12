@@ -52,3 +52,10 @@ test('without its database URLs the API stops with a clear message instead of tr
     vi.unstubAllEnvs();
   }
 });
+
+test('shop_modules keeps no Polar subscription id: the webhooks key on shop and module', async () => {
+  const { rows } = await app.query(
+    "select column_name from information_schema.columns where table_name = 'shop_modules' and column_name = 'polar_subscription_id'"
+  );
+  expect(rows).toEqual([]);
+});
