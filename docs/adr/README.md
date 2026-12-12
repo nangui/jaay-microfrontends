@@ -12,3 +12,4 @@ One decision per file: context, decision, consequences, alternatives considered.
 | [0006](0006-regions-europe.md) | Data and compute in Europe (Frankfurt) | Accepted |
 | [0007](0007-realtime-relay-listen-notify.md) | Realtime relay between instances: Postgres `LISTEN/NOTIFY` | Accepted |
 | [0008](0008-payments-polar-subscription.md) | Payments: a monthly Polar subscription per paid module | Accepted |
+| [0009](0009-web-remotes-hosting.md) | Web hosting: one Vercel project per app, remotes open to the host only | Proposed |
