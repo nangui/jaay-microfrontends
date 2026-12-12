@@ -19,27 +19,51 @@ How the foundation runs in production, and the real check done in Polar's sandbo
 | `jaay-web` | `NUXT_PUBLIC_API_URL`, `NUXT_PUBLIC_REMOTE_MODULES`, `NUXT_PUBLIC_REMOTE_ADMIN` (https, read at build time) |
 | remotes | none |
 
+The host's variables are public: create them with the **Config** type, not Secret. Vercel refuses to save a Secret whose name has a public framework prefix, and a Secret cannot be changed to Config later. The remote variables are the full address of each manifest:
+
+```
+NUXT_PUBLIC_API_URL=https://jaay-api.vercel.app
+NUXT_PUBLIC_REMOTE_MODULES=https://jaay-web-modules.vercel.app/remoteEntry.json
+NUXT_PUBLIC_REMOTE_ADMIN=https://jaay-web-admin.vercel.app/remoteEntry.json
+```
+
+They are baked into the site: redeploy `jaay-web` after changing one. `WEB_URL` on `jaay-api` is the host's address, `https://jaay-web-eight.vercel.app`.
+
 The Neon integration is not linked to `jaay-api`: it would add the owner role's `DATABASE_URL*`, which bypasses Row Level Security. The API refuses to start under a role that can bypass it.
 
 ## Database
 
 1. Neon branches: `main` for production, `preview` for previews.
-2. Create the `jaay_app` role with SQL in Neon's SQL editor (see `apps/api/drizzle/0001_rls.sql`).
-3. Run the migrations with the owner connection, from the machine.
-4. Run the seed with admin and demo passwords of at least 12 characters.
+2. Create the role in Neon's SQL editor, on `main`, never in the console (a console role belongs to `neon_superuser`, which bypasses RLS):
+   ```sql
+   CREATE ROLE jaay_app WITH LOGIN PASSWORD '...' NOBYPASSRLS;
+   ```
+3. Run the migrations from `apps/api`, with the owner connection (`DATABASE_URL_UNPOOLED`) from `.env.local`:
+   ```sh
+   node --env-file=../../.env.local node_modules/drizzle-kit/bin.cjs migrate
+   ```
+4. Run the seed as `jaay_app`, with `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` of at least 12 characters:
+   ```sh
+   pnpm build && pnpm seed
+   ```
 
-_Commands and results: to fill during the deployment._
+Node reads `.env.local` and cuts an unquoted value at `#`. Put a value that contains `#` in single quotes, or the seed sees a shorter password and refuses it.
+
+Result on 2026-12-12: 4 migrations applied, RLS forced on `shops`, `users`, `sales`, `shop_modules` and `ws_presence`. The seed wrote 3 shops, 120,000 sales and the two platform accounts. As `jaay_app`, without a shop in context, every shop table returns 0 rows; with one shop set, 1 shop and its 40,000 sales.
 
 ## Polar
 
-- Webhook endpoint: `<API address>/webhooks/polar`, events `subscription.active`, `subscription.canceled`, `subscription.revoked` (`canceled` is accepted and changes nothing, ADR 0008).
-- Token scopes: `checkouts:write`, `customer_sessions:write`. The earlier read-only token is revoked.
+- Webhook endpoint: `https://jaay-api.vercel.app/webhooks/polar`, format Raw, API version `2026-10` (the version of `@polar-sh/sdk` the API imports), events `subscription.active`, `subscription.canceled`, `subscription.revoked` (`canceled` is accepted and changes nothing, ADR 0008).
+- Token scopes: `products:read` (the API reads the product's price), `checkouts:write`, `customer_sessions:write`.
+- To revoke a subscription from the dashboard: Sales, Subscriptions, then cancel it immediately.
 
 ## Real check in the sandbox
 
 | Step | Expected | Result | Delay |
 |---|---|---|---|
-| Subscribe with the test card 4242 4242 4242 4242 | Crédit client turns on in two browsers of the same shop | _to fill_ | _to fill_ |
-| Third browser, another shop | nothing changes | _to fill_ | - |
-| Cancel in Polar's customer portal | the module stays on | _to fill_ | - |
-| Revoke from Polar's dashboard | the module turns off live | _to fill_ | _to fill_ |
+| Subscribe with the test card 4242 4242 4242 4242 | Crédit client turns on in two browsers of the same shop | passed, on in both without a reload | about 1 s from Polar's event to the database |
+| Third browser, another shop | nothing changes | passed, no other shop changed | - |
+| Cancel in Polar's customer portal | the module stays on | passed, `subscription.canceled` received, nothing changed | - |
+| Revoke from Polar's dashboard | the module turns off live | passed, off without a reload | about 1.8 s from Polar's event to the database |
+
+Done on 2026-12-12, in production with Polar's sandbox. Four webhooks arrived, each stored once; revoking immediately sends both `canceled` and `revoked`. The delay from the database to the screen was seen, not measured.
