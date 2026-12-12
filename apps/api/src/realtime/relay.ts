@@ -11,8 +11,9 @@ export class Relay {
   private connecting?: Promise<void>;
   private wanted = false;
 
+  /** The config, or a function giving it: read when the relay first connects, not at startup. */
   constructor(
-    private readonly config: pg.ClientConfig,
+    private readonly config: pg.ClientConfig | (() => pg.ClientConfig),
     private readonly onMessage: (payload: string) => void
   ) {}
 
@@ -38,7 +39,7 @@ export class Relay {
   }
 
   private async connect(): Promise<void> {
-    const client = new pg.Client(this.config);
+    const client = new pg.Client(typeof this.config === 'function' ? this.config() : this.config);
     client.on('notification', (n) => n.channel === CHANNEL && n.payload && this.onMessage(n.payload));
     // A dropped connection (compute restart, network): reconnect while clients remain.
     client.on('error', () => {});
