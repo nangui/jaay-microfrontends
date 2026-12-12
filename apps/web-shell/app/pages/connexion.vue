@@ -14,7 +14,7 @@ async function submit() {
     const { data, response } = await api.POST('/auth/login', { body: { ...form } });
     if (!data) {
       error.value = response.status === 429
-        ? 'Trop de tentatives. Attendez 15 minutes avant de réessayer.'
+        ? 'Trop de tentatives de connexion. Par sécurité, la connexion est bloquée pendant 15 minutes au plus, même avec le bon mot de passe. Réessayez plus tard ou depuis un autre réseau.'
         : 'Téléphone, e-mail ou mot de passe incorrect.';
       return;
     }
