@@ -1,0 +1,1 @@
+{ "compilerOptions": { "module": "ESNext", "target": "ES2022", "moduleResolution": "Bundler", "allowJs": true }, "include": ["src"] }

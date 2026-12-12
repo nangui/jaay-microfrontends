@@ -1,0 +1,28 @@
+{
+  "name": "@jaay/web-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node serve.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@jaay/contract": "workspace:*",
+    "@jaay/web-kit": "workspace:*",
+    "@softarc/native-federation": "4.12.0",
+    "@softarc/native-federation-esbuild": "4.5.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/user-event": "14.6.15",
+    "@testing-library/vue": "8.1.0",
+    "@vue/compiler-sfc": "catalog:",
+    "happy-dom": "21.0.4",
+    "openapi-fetch": "0.17.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

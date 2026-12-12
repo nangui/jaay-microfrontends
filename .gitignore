@@ -19,3 +19,27 @@ spikes/**/.output/
 
 # Harness eval run results
 evals/harness/runs/
+
+# Playwright outputs
+test-results/
+playwright-report/
+spikes/**/dist/
+spikes/**/node_modules/
+spikes/**/public/federation/
+spikes/**/host/dist
+spikes/**/ios/Pods/
+spikes/**/.gradle/
+spikes/**/android/.kotlin/
+spikes/**/ios/build/
+spikes/**/build/
+spikes/**/local.properties
+spikes/**/.kotlin/
+
+# App build outputs
+apps/*/dist/
+apps/api/public/
+apps/web-*/.nuxt/
+apps/web-*/.output/
+apps/web-*/public/federation/
+apps/web-*/dist
+e2e/report/

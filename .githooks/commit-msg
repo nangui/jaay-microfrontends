@@ -1,0 +1,3 @@
+#!/bin/sh
+# Commit size guard. Installed by: node tools/guards/install.mjs
+exec node "$(git rev-parse --show-toplevel)/tools/guards/commit-msg.mjs" "$1"
