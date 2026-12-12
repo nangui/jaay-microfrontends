@@ -6,10 +6,10 @@ How the foundation runs in production, and the real check done in Polar's sandbo
 
 | Vercel project | Root directory | Serves | Production address |
 |---|---|---|---|
-| `jaay-api` | `apps/api` | NestJS API, function in `fra1` | _to fill_ |
-| `jaay-web` | `apps/web-shell` | Nuxt host, static SPA | `https://jaay-web.vercel.app` (_to confirm_) |
-| `jaay-web-modules` | `apps/web-modules` | shop remote, static | _to fill_ |
-| `jaay-web-admin` | `apps/web-admin` | back-office remote, static | _to fill_ |
+| `jaay-api` | `apps/api` | NestJS API, function in `fra1` | `https://jaay-api.vercel.app` |
+| `jaay-web` | `apps/web-shell` | Nuxt host, static SPA | `https://jaay-web-eight.vercel.app` (`jaay-web.vercel.app` was taken) |
+| `jaay-web-modules` | `apps/web-modules` | shop remote, static | `https://jaay-web-modules.vercel.app` |
+| `jaay-web-admin` | `apps/web-admin` | back-office remote, static | `https://jaay-web-admin.vercel.app` |
 
 ## Variables
 

@@ -10,7 +10,7 @@ The web side is a Nuxt host (`apps/web-shell`) that loads two Native Federation 
 
 - **Four Vercel projects, one per app**: `jaay-api`, `jaay-web`, `jaay-web-modules`, `jaay-web-admin`. Each one's root directory is its app folder, and each deploys when its own folder changes.
 - **Remotes are static sites.** Each remote's `vercel.json` builds with `pnpm build` and serves `dist/`.
-- **CORS limited to the host.** Every remote response carries `Access-Control-Allow-Origin: https://jaay-web.vercel.app`, the production host. The API does the same through `WEB_URL`.
+- **CORS limited to the host.** Every remote response carries `Access-Control-Allow-Origin: https://jaay-web-eight.vercel.app`, the production host. The API does the same through `WEB_URL`.
 - **Caching.** `remoteEntry.json` and `importmap.json` are revalidated on every load, so a new remote deployment reaches the next page load. The module files have hashed names and are cached for a year.
 - **Production is the only environment wired end to end.** A preview of the host would have another origin, which the remotes and the API refuse. Changes are checked in CI first: unit tests, then the three journeys on Chromium, Firefox and WebKit against local servers.
 
