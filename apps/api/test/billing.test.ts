@@ -6,7 +6,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { signToken } from '../src/auth/token.js';
-import { POLAR, type PolarGateway } from '../src/billing/polar.js';
+import { POLAR, SandboxPolar, type PolarGateway } from '../src/billing/polar.js';
 import { createDb, createPool } from '../src/db/client.js';
 import { MODULE_EVENTS, type ModuleEvents } from '../src/modules/module-events.js';
 import { expectContract } from './contract.js';
@@ -214,5 +214,29 @@ describe('checkout and portal', () => {
     const res = await authed('POST', '/shops/me/billing/portal', shop.token);
     expect(res.statusCode).toBe(200);
     await expectContract(res, 'createBillingPortal');
+  });
+
+  test('a shop Polar does not know as a customer gets 404 no_billing, not a 500', async () => {
+    const shop = await newShop();
+    const spy = vi.spyOn(app.get<PolarGateway>(POLAR), 'createPortal').mockResolvedValue(null);
+    const res = await authed('POST', '/shops/me/billing/portal', shop.token);
+    spy.mockRestore();
+    expect(res.statusCode).toBe(404);
+    expect(res.json().error.code).toBe('no_billing');
+    await expectContract(res, 'createBillingPortal');
+  });
+
+  test('Polar\'s "Customer does not exist" means no portal; its other errors still fail', async () => {
+    const polar = new SandboxPolar();
+    const sessions = (polar as unknown as { polar: { customerSessions: { create: () => Promise<unknown> } } }).polar.customerSessions;
+    const unknownCustomer = Object.assign(new Error('Polar API returned an error: 422'), {
+      statusCode: 422,
+      error: { error: 'PolarRequestValidationError', detail: [{ loc: ['body', 'external_customer_id'], msg: 'Customer does not exist.' }] },
+    });
+    sessions.create = vi.fn().mockRejectedValue(unknownCustomer);
+    await expect(polar.createPortal('shop', 'https://web.test/espace')).resolves.toBeNull();
+    const down = Object.assign(new Error('Polar API returned an error: 503'), { statusCode: 503 });
+    sessions.create = vi.fn().mockRejectedValue(down);
+    await expect(polar.createPortal('shop', 'https://web.test/espace')).rejects.toBe(down);
   });
 });

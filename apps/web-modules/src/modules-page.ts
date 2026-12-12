@@ -203,7 +203,7 @@ export default defineComponent({
         h('div', canEdit.value ? { id: 'jm-panel', role: 'tabpanel', 'aria-labelledby': `jm-tab-${tab.value}` } : {}, [
           tab.value === 'modules' ? modulesPanel() : null,
           tab.value === 'team' ? h(TeamPanel, { api: props.api }) : null,
-          tab.value === 'billing' ? h(BillingPanel, { api: props.api, modules: modules.value ?? [], navigate: props.navigate }) : null,
+          tab.value === 'billing' ? h(BillingPanel, { api: props.api, modules: modules.value ?? [], navigate: props.navigate, showModules: () => (tab.value = 'modules') }) : null,
         ]),
       ]);
   },

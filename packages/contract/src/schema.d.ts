@@ -127,7 +127,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Manager only. Returns the Polar customer portal URL. */
+        /** @description Manager only. Returns the Polar customer portal URL. 404 `no_billing` when the shop has never bought on Polar, so has no portal. */
         post: operations["createBillingPortal"];
         delete?: never;
         options?: never;
@@ -293,7 +293,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid" | "unauthorized" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "internal";
+                code: "invalid" | "unauthorized" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "internal";
                 message: string;
             };
         };
@@ -559,6 +559,7 @@ export interface operations {
             200: components["responses"]["Url"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
     listShopUsers: {

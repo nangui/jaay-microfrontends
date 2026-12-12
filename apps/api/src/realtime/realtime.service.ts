@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import { WebSocket, WebSocketServer } from 'ws';
 import { verifyToken } from '../auth/token.js';
 import { API_OPTIONS, type ApiOptions } from '../api-options.js';
-import { DB, type Db } from '../db/client.js';
+import { databaseUrl, DB, type Db } from '../db/client.js';
 import type { Tx } from '../db/tenant.js';
 import type { ModuleEvents, RealtimeMessage } from '../modules/module-events.js';
 import { ModulesService } from '../modules/modules.service.js';
@@ -39,7 +39,7 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
     @Inject(DB) private readonly db: Db,
     @Inject(API_OPTIONS) private readonly options: ApiOptions
   ) {
-    const relayConfig = options.relay ?? { connectionString: process.env.DATABASE_URL_APP_UNPOOLED };
+    const relayConfig = options.relay ?? (() => ({ connectionString: databaseUrl('DATABASE_URL_APP_UNPOOLED') }));
     this.relay = new Relay(relayConfig, (payload) => this.deliver(payload));
     this.presence = new Presence(db, this.instanceId);
   }

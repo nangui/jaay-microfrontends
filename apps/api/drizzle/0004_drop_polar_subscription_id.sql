@@ -1,0 +1,1 @@
+ALTER TABLE "shop_modules" DROP COLUMN "polar_subscription_id";

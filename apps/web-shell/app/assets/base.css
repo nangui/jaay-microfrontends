@@ -25,6 +25,7 @@ h1, h2, h3, h4, .display { font-family: var(--font-display); font-weight: 700; l
 .btn.primary { background: var(--ink); color: var(--paper); box-shadow: 0 6px 16px -6px rgb(29 27 22 / .6); }
 .btn.primary[disabled] { opacity: .6; cursor: progress; }
 .btn.inline { display: inline-flex; width: auto; }
+.btn.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--rule); }
 
 label { display: grid; gap: 6px; font-size: var(--t-xs); font-weight: 600; color: var(--muted); }
 .field { width: 100%; background: var(--card); border: 1px solid rgb(29 27 22 / .1); border-radius: var(--r-sm); padding: 0 14px; min-height: 48px;

@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, expect, test, vi } from 'vitest';
 import { appConfig } from './support/pg.js';
 
 const app = new pg.Pool(appConfig());
@@ -39,4 +39,23 @@ test('a pooled connection cut by the server (restart, idle timeout) does not cra
   await new Promise((r) => setTimeout(r, 100));
   expect((await pool.query('select 1 as ok')).rows).toEqual([{ ok: 1 }]);
   await Promise.all([pool.end(), owner.end()]);
+});
+
+test('without its database URLs the API stops with a clear message instead of trying localhost', async () => {
+  const { createPool, databaseUrl } = await import('../src/db/client.js');
+  vi.stubEnv('DATABASE_URL_APP', '');
+  vi.stubEnv('DATABASE_URL_APP_UNPOOLED', '');
+  try {
+    expect(() => createPool()).toThrow(/DATABASE_URL_APP must be set/);
+    expect(() => databaseUrl('DATABASE_URL_APP_UNPOOLED')).toThrow(/DATABASE_URL_APP_UNPOOLED must be set/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test('shop_modules keeps no Polar subscription id: the webhooks key on shop and module', async () => {
+  const { rows } = await app.query(
+    "select column_name from information_schema.columns where table_name = 'shop_modules' and column_name = 'polar_subscription_id'"
+  );
+  expect(rows).toEqual([]);
 });

@@ -29,6 +29,13 @@
       "when": 1797012823053,
       "tag": "0003_demo_shops",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797111053954,
+      "tag": "0004_drop_polar_subscription_id",
+      "breakpoints": true
     }
   ]
 }

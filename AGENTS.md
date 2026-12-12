@@ -10,12 +10,17 @@ Public lab: one small multi-tenant shop SaaS (stock, till, customer credit) buil
 
 ## Current state
 
-Framing done on day 2 (2026-12-11). Foundation phase: plan `docs/superpowers/plans/2026-12-11-socle-j8-j11.md`, one task per commit on the `socle` branch. Throwaway spikes stay under `spikes/`.
+Foundation deployed on 2026-12-12: API, web host and both remotes on Vercel, Neon Postgres, Polar sandbox (`docs/deploy.md`). Remaining in the current plan: the final reviews of task 14. Work goes one task per commit on the `socle` branch, merged to `main` by the owner. Throwaway spikes stay under `spikes/`.
 
-## Commands (available from plan tasks 3–4)
+## Commands
 
-- Run guard tests: `node --test 'tools/guards/*.test.mjs'`
 - Install git hooks once per clone: `node tools/guards/install.mjs`
+- Local Postgres for the API tests: `docker compose --env-file .env.local up -d` (port 5433)
+- Tests of one app: `pnpm --filter ./apps/<app> test`; typecheck a web app: `pnpm --filter ./apps/<app> typecheck`, the API: `pnpm --filter ./apps/api exec tsc --noEmit`
+- Contract: `pnpm test:contract`; regenerate its types: `pnpm --filter @jaay/contract generate`
+- Guards: `pnpm test:guards`
+- Web end-to-end: `pnpm build:web`, then `pnpm test:e2e:web`
+- Database migration after a schema change: `pnpm --filter ./apps/api exec drizzle-kit generate --name <what>`
 
 ## Absolute rules
 

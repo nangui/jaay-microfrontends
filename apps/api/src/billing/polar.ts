@@ -19,8 +19,8 @@ export interface CheckoutRequest {
 export interface PolarGateway {
   /** Returns the URL of Polar's hosted checkout. */
   createCheckout(request: CheckoutRequest): Promise<string>;
-  /** Returns the URL of the shop's Polar customer portal. */
-  createPortal(shopId: string, returnUrl: string): Promise<string>;
+  /** Returns the URL of the shop's Polar customer portal, or null if Polar has no customer for the shop. */
+  createPortal(shopId: string, returnUrl: string): Promise<string | null>;
   /** The monthly amount of the product's fixed price, or null. */
   monthlyCharge(productId: string): Promise<Charge | null>;
 }
@@ -46,9 +46,16 @@ export class SandboxPolar implements PolarGateway {
     return checkout.url;
   }
 
-  async createPortal(shopId: string, returnUrl: string): Promise<string> {
-    const session = await this.polar.customerSessions.create({ external_customer_id: shopId, return_url: returnUrl });
-    return session.customer_portal_url;
+  async createPortal(shopId: string, returnUrl: string): Promise<string | null> {
+    try {
+      const session = await this.polar.customerSessions.create({ external_customer_id: shopId, return_url: returnUrl });
+      return session.customer_portal_url;
+    } catch (err) {
+      // A shop that never bought is not a Polar customer: Polar refuses the session with a 422 on
+      // external_customer_id. Any other failure is a real error.
+      if (unknownCustomer(err)) return null;
+      throw err;
+    }
   }
 
   async monthlyCharge(productId: string): Promise<Charge | null> {
@@ -60,6 +67,11 @@ export class SandboxPolar implements PolarGateway {
     this.prices.set(productId, { charge, until: Date.now() + PRICE_TTL_MS });
     return charge;
   }
+}
+
+function unknownCustomer(err: unknown): boolean {
+  const { statusCode, error } = (err ?? {}) as { statusCode?: number; error?: { detail?: { loc?: unknown[] }[] } };
+  return statusCode === 422 && (error?.detail ?? []).some((d) => d.loc?.includes('external_customer_id'));
 }
 
 /** POLAR_MODE must be set: an API that silently skipped payments would be worse than one that fails. */

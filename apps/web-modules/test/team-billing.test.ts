@@ -43,3 +43,21 @@ test('the Billing tab opens the Polar portal', async () => {
   await user.click(screen.getByRole('button', { name: 'Ouvrir le portail Polar' }));
   await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://sandbox.polar.sh/portal/xyz'));
 });
+
+test('a shop that never bought is told so and sent to the modules, not asked to retry', async () => {
+  const user = userEvent.setup();
+  const navigate = vi.fn();
+  const { api } = fakeApi({ 'POST /shops/me/billing/portal': () => [404, { error: { code: 'no_billing', message: 'x' } }] });
+  render(ModulesPage, { props: { api, realtime: fakeRealtime(), session: session(), navigate } });
+  await user.click(await screen.findByRole('tab', { name: 'Facturation' }));
+  await user.click(screen.getByRole('button', { name: 'Ouvrir le portail Polar' }));
+
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toBe('Aucune facture pour l’instant. Le portail Polar sera disponible après votre premier achat.')
+  );
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ouvrir le portail Polar' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Voir les modules' }));
+  expect(screen.getByRole('tab', { name: 'Modules' }).getAttribute('aria-selected')).toBe('true');
+  expect(navigate).not.toHaveBeenCalled();
+});
