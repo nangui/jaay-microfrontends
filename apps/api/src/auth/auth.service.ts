@@ -6,6 +6,7 @@ import { DB, type Db } from '../db/client.js';
 import { modules, shopModules, shops, users } from '../db/schema.js';
 import { withPlatform, withShop, type Tx } from '../db/tenant.js';
 import { ApiError } from '../http/api-error.js';
+import { Attempts, LIMITS } from './attempts.js';
 import { normalizeLogin } from './login.js';
 import { hashPassword, verifyPassword } from './password.js';
 import type { AuthContext } from './roles.js';
@@ -45,9 +46,17 @@ let dummyHash: Promise<string> | undefined;
 
 @Injectable()
 export class AuthService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly attempts: Attempts
+  ) {}
 
-  async signup(body: Record<string, unknown>) {
+  async signup(body: Record<string, unknown>, ip: string | null = null) {
+    if (ip) {
+      const keys: [string, typeof LIMITS.signupIp][] = [[`signup-ip:${ip}`, LIMITS.signupIp]];
+      await this.attempts.refuseIfBlocked(keys);
+      await this.attempts.count(keys);
+    }
     const shopName = text(body?.shopName, 2, 80);
     const { login, password } = credentials(body);
     if (!shopName || !login || !password) {
@@ -99,13 +108,22 @@ export class AuthService {
     });
   }
 
-  async login(body: Record<string, unknown>) {
-    const login = typeof body?.login === 'string' ? normalizeLogin(body.login) : null;
-    const password = typeof body?.password === 'string' ? body.password : '';
+  async login(body: Record<string, unknown>, ip: string | null = null) {
+    const login = typeof body?.login === 'string' && body.login.length <= 120 ? normalizeLogin(body.login) : null;
+    // No password is longer than signup allows: refuse a longer one before hashing it
+    const password = typeof body?.password === 'string' && body.password.length <= 200 ? body.password : null;
+    const keys: [string, typeof LIMITS.login][] = [];
+    if (login) keys.push([`login:${login}`, LIMITS.login]);
+    if (ip) keys.push([`login-ip:${ip}`, LIMITS.loginIp]);
+    await this.attempts.refuseIfBlocked(keys);
     // A login is looked up before any shop is known, so across shops; only this one row is read.
-    const found = login ? await withPlatform(this.db, (tx) => this.findUser(tx, eq(users.login, login))) : undefined;
-    const ok = await verifyPassword(password, found?.passwordHash ?? (await (dummyHash ??= hashPassword(randomUUID()))));
-    if (!found || !ok) throw new ApiError(401, 'bad_credentials', 'Wrong e-mail, phone or password');
+    const found = login && password ? await withPlatform(this.db, (tx) => this.findUser(tx, eq(users.login, login))) : undefined;
+    const ok = password !== null && (await verifyPassword(password, found?.passwordHash ?? (await (dummyHash ??= hashPassword(randomUUID())))));
+    if (!found || !ok) {
+      await this.attempts.count(keys);
+      throw new ApiError(401, 'bad_credentials', 'Wrong e-mail, phone or password');
+    }
+    await this.attempts.clear(`login:${login}`);
     return this.session(found.user);
   }
 

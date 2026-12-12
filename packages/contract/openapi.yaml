@@ -28,6 +28,7 @@ paths:
   /auth/signup:
     post:
       operationId: signup
+      description: 429 `too_many_attempts` after too many signups from one address within an hour.
       security: []
       requestBody:
         required: true
@@ -44,9 +45,11 @@ paths:
         '201': { $ref: '#/components/responses/Session' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /auth/login:
     post:
       operationId: login
+      description: 429 `too_many_attempts` after too many wrong passwords for one account, or from one address, within 15 minutes; a good password then waits for the window to end.
       security: []
       requestBody:
         required: true
@@ -61,6 +64,7 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Session' }
         '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /me:
     get:
       operationId: getMe
@@ -276,7 +280,7 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: { type: string, enum: [invalid, unauthorized, bad_credentials, forbidden, read_only, module_inactive, not_found, login_taken, already_active, bad_signature, no_billing, internal] }
+            code: { type: string, enum: [invalid, unauthorized, bad_credentials, forbidden, read_only, module_inactive, not_found, login_taken, already_active, bad_signature, no_billing, too_many_attempts, internal] }
             message: { type: string }
     Login: { type: string, minLength: 3, maxLength: 120, description: E-mail or phone number. }
     User:

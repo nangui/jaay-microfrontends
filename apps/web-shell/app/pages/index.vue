@@ -24,6 +24,7 @@ async function submit() {
       return navigateTo(home(data));
     }
     if (response.status === 409) taken.value = true;
+    else if (response.status === 429) error.value = 'Trop d’inscriptions depuis ce réseau. Réessayez dans une heure.';
     else error.value = 'Vérifiez les champs : un nom de commerce, un téléphone ou un e-mail valide, et un mot de passe d’au moins 8 caractères.';
   } catch {
     error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';

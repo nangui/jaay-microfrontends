@@ -13,8 +13,8 @@ test('the API connects as a role that cannot bypass row level security', async (
 });
 
 // The app role gets every new table by default privileges (0001_rls.sql): any table without
-// forced RLS is open to every shop. Only these two hold no shop data.
-const SHARED_TABLES = ['modules', 'webhook_events'];
+// forced RLS is open to every shop. Only these hold no shop data.
+const SHARED_TABLES = ['auth_attempts', 'modules', 'webhook_events'];
 
 /** Public tables the app role can read or write that do not force row level security. */
 async function tablesWithoutRls(pool: pg.Pool): Promise<string[]> {

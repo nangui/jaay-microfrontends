@@ -4,7 +4,7 @@ import { ERROR_REPORTER, type ErrorReporter } from '../observability/sentry.js';
 
 export type ErrorCode =
   | 'invalid' | 'unauthorized' | 'bad_credentials' | 'forbidden' | 'read_only' | 'module_inactive'
-  | 'not_found' | 'login_taken' | 'already_active' | 'bad_signature' | 'no_billing' | 'internal';
+  | 'not_found' | 'login_taken' | 'already_active' | 'bad_signature' | 'no_billing' | 'too_many_attempts' | 'internal';
 
 /** An error the contract names: answered as { error: { code, message } }. */
 export class ApiError extends HttpException {

@@ -11,9 +11,11 @@ async function submit() {
   error.value = '';
   sending.value = true;
   try {
-    const { data } = await api.POST('/auth/login', { body: { ...form } });
+    const { data, response } = await api.POST('/auth/login', { body: { ...form } });
     if (!data) {
-      error.value = 'Téléphone, e-mail ou mot de passe incorrect.';
+      error.value = response.status === 429
+        ? 'Trop de tentatives. Attendez 15 minutes avant de réessayer.'
+        : 'Téléphone, e-mail ou mot de passe incorrect.';
       return;
     }
     signIn(data);
