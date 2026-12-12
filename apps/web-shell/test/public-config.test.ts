@@ -28,3 +28,10 @@ test('a Vercel build fails when a URL is missing or not https, instead of callin
   expect(() => publicConfig({ ...prod, NUXT_PUBLIC_API_URL: '' })).toThrow(/NUXT_PUBLIC_API_URL/);
   expect(() => publicConfig({ ...prod, NUXT_PUBLIC_REMOTE_ADMIN: 'http://admin.jaay.example/remoteEntry.json' })).toThrow(/NUXT_PUBLIC_REMOTE_ADMIN/);
 });
+
+test('a remote address is its manifest, so one without remoteEntry.json fails the build', () => {
+  expect(() => publicConfig({ ...prod, NUXT_PUBLIC_REMOTE_MODULES: 'https://modules.jaay.example' })).toThrow(
+    /NUXT_PUBLIC_REMOTE_MODULES.*remoteEntry\.json/
+  );
+  expect(() => publicConfig({ NUXT_PUBLIC_REMOTE_ADMIN: 'http://localhost:4202/' })).toThrow(/NUXT_PUBLIC_REMOTE_ADMIN/);
+});
