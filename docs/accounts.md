@@ -8,7 +8,7 @@ The lab's external services, their region and what is set up there. No secrets h
 | Vercel | functions in Frankfurt (`fra1`) | Hobby | projects created with each app | - |
 | Neon | Frankfurt (`aws-eu-central-1`) | Free, through the Vercel integration | database `jaay-db`, Postgres 18, encrypted connections required | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` |
 | Sentry | EU (`de.sentry.io`) | free | organization `nangui`, project `jaay-api` (NestJS) | `SENTRY_DSN` |
-| Polar | - | sandbox | test organization `nangui`, read-only token (`products:read`) | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` |
+| Polar | - | sandbox | test organization `nangui`, token with `products:read`, `checkouts:write`, `customer_sessions:write`; webhook to `jaay-api` | `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` |
 | Firebase | - | Spark (free) | project `jaay-454c1`, Cloud Messaging (FCM) only, no Analytics or Gemini | `FCM_SERVICE_ACCOUNT_JSON` |
 
 ## Checks on 2026-12-11
@@ -21,10 +21,10 @@ The lab's external services, their region and what is set up there. No secrets h
 
 - **Vercel Hobby** allows a single region for functions. By default Vercel runs them in Washington (`iad1`): each project sets `"regions": ["fra1"]` in its `vercel.json`.
 - **The first deployment** of a new Vercel project goes to production, with a public `.vercel.app` address.
-- **Neon**: `DATABASE_URL` goes through the pooler (the API); `DATABASE_URL_UNPOOLED` is for migrations and setting up Row Level Security. The database gets linked to the API's Vercel project in the foundation plan.
+- **Neon**: the owner role's `DATABASE_URL_UNPOOLED` runs migrations, from the machine only. The API connects as `jaay_app` (`DATABASE_URL_APP*`); the Neon integration is not linked to its Vercel project (`docs/deploy.md`).
 - **Sentry**: one project per app (the API first, then each mobile app and the back office). The SDK and a real error test come with the API.
 - **Firebase**: nothing to collect yet. The app config files (`google-services.json`, `GoogleService-Info.plist`) come with each mobile app; the API service account (`FCM_SERVICE_ACCOUNT_JSON`) when the API sends notifications.
-- **Polar**: sandbox tokens don't work in production, and the other way round. A token with more scopes (checkouts, subscriptions) will be created when the API needs it.
+- **Polar**: sandbox tokens don't work in production, and the other way round. Token scopes and the webhook: `docs/deploy.md`.
 
 ## Guards CI
 

@@ -1,6 +1,6 @@
 # 0009 · Web hosting: one Vercel project per app, remotes open to the host only
 
-*2026-12-11 · Proposed · foundation, task 14*
+*2026-12-11 · Accepted 2026-12-12 · foundation, task 14*
 
 ## Context
 
@@ -8,7 +8,7 @@ The web side is a Nuxt host (`apps/web-shell`) that loads two Native Federation 
 
 ## Decision
 
-- **Four Vercel projects, one per app**: `jaay-api`, `jaay-web`, `jaay-web-modules`, `jaay-web-admin`. Each one's root directory is its app folder, and each deploys when its own folder changes.
+- **Four Vercel projects, one per app**: `jaay-api`, `jaay-web`, `jaay-web-modules`, `jaay-web-admin`. Each one's root directory is its app folder.
 - **Remotes are static sites.** Each remote's `vercel.json` builds with `pnpm build` and serves `dist/`.
 - **CORS limited to the host.** Every remote response carries `Access-Control-Allow-Origin: https://jaay-web-eight.vercel.app`, the production host. The API does the same through `WEB_URL`.
 - **Caching.** `remoteEntry.json` and `importmap.json` are revalidated on every load, so a new remote deployment reaches the next page load. The module files have hashed names and are cached for a year.
@@ -19,6 +19,7 @@ The web side is a Nuxt host (`apps/web-shell`) that loads two Native Federation 
 - A remote can be redeployed without rebuilding the host, as long as its exposed names do not change. Renaming an exposed module needs the host and the remote to ship together.
 - The host's production address is written in two remote files and one API variable. Changing it means changing all three.
 - A Vercel preview of the host loads, but cannot use the remotes or the API.
+- Vercel builds every project on each push to `main`: skipping unaffected projects is not set up.
 
 ## Alternatives considered
 
