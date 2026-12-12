@@ -240,3 +240,20 @@ describe('checkout and portal', () => {
     await expect(polar.createPortal('shop', 'https://web.test/espace')).rejects.toBe(down);
   });
 });
+
+describe('Polar configuration', () => {
+  test('in sandbox mode, a missing webhook secret or token stops the start instead of failing on the first payment', async () => {
+    const { polarFromEnv } = await import('../src/billing/polar.js');
+    vi.stubEnv('POLAR_MODE', 'sandbox');
+    vi.stubEnv('POLAR_ACCESS_TOKEN', 'polar_oat_test');
+    try {
+      vi.stubEnv('POLAR_WEBHOOK_SECRET', '');
+      await expect(polarFromEnv()).rejects.toThrow(/POLAR_WEBHOOK_SECRET must be set/);
+      vi.stubEnv('POLAR_WEBHOOK_SECRET', 'whsec');
+      vi.stubEnv('POLAR_ACCESS_TOKEN', '');
+      await expect(polarFromEnv()).rejects.toThrow(/POLAR_ACCESS_TOKEN must be set/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
