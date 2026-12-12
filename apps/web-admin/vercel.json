@@ -5,7 +5,7 @@
   "headers": [
     {
       "source": "/(.*)",
-      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "https://jaay-web.vercel.app" }]
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "https://jaay-web-eight.vercel.app" }]
     },
     {
       "source": "/(remoteEntry|importmap).json",
