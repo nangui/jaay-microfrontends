@@ -163,6 +163,8 @@ To grow a bundle on purpose, raise `budget.json` in the same commit as the chang
 
 Budget raised on 2026-12-13: web-admin `AdminPage-*.js` 7,655 B gzip before, 7,710 B after, budget 7,705 B to 8,096 B (after + 5 %), because the views now take injected services and the exposed page only provides them (Task 9 quater).
 
+Budget raised on 2026-12-13: web-shell largest `_nuxt/*.js` chunk (the entry) 31,207 B gzip before, 32,635 B after, budget 32,298 B to 34,267 B (after + 5 %), because the services plugin builds the API client at start-up, so the client now ships in the entry; the host's total is unchanged at 135.8 KiB (Task 9 quater).
+
 ## Mobile
 
 Measured later (J19).

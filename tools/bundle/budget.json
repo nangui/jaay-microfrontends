@@ -3,7 +3,7 @@
     "total": 145338,
     "files": {
       "federation/vue.*.js": 54414,
-      "_nuxt/*.js": 32298,
+      "_nuxt/*.js": 34267,
       "_nuxt/entry.*.css": 2802
     }
   },
