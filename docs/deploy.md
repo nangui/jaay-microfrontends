@@ -53,6 +53,21 @@ Result on 2026-12-12: 4 migrations applied, RLS forced on `shops`, `users`, `sal
 
 Later migrations go to `main` with the same command, before the merge that needs them: `0004` (drops `shop_modules.polar_subscription_id`) and `0005` (the `auth_attempts` table that limits login and signup attempts). On 2026-12-13, `main` has 6 migrations. Then `0006` (sessions), and `0007` and `0008` (the catalog's `products` table with forced RLS, `shops.time_zone`), followed by the seed, which gives each demo shop ten products: 9 migrations. Then `0009` and `0010` (till: `sale_items` with forced RLS, and `payment`, `customer_id`, `idempotency_key` on `sales`): 11 migrations. Then `0011` to `0013` (credit: `customers` and `credit_entries` with forced RLS, `created_by` on sales and entries), followed by the seed, which gives Boutique Ndiaye two customers: 14 migrations.
 
+### Reset the demo ledger
+
+The seed gives Boutique Ndiaye its customers only when it has none. Since 2026-12-13 they owe 17,500 FCFA, as before the demo's sale: Fatou Diop 12,500; Moussa Sarr 10,000 bought, 5,000 repaid. A database seeded earlier keeps the old ledger (Moussa Sarr also owes the demo's 8,550). To reset it on `main`, the owner does, after the merge:
+
+1. In Neon's SQL editor, on `main`, as the owner role, delete the shop's customers; their entries go with them:
+   ```sql
+   BEGIN;
+   SET LOCAL app.platform = 'on';
+   DELETE FROM customers WHERE shop_id IN (SELECT id FROM shops WHERE demo AND name = 'Boutique Ndiaye');
+   COMMIT;
+   ```
+   If the delete fails on `sales_customer_fk`, sales were put on credit for the demo shop: run `ROLLBACK` and look at them before going further.
+2. Run the seed again as in step 4 of the list above, with the same `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD`: each run sets the platform accounts' passwords.
+3. Check: `SELECT c.name, sum(CASE WHEN e.kind = 'purchase' THEN e.amount_fcfa ELSE -e.amount_fcfa END) FROM customers c JOIN shops s ON s.id = c.shop_id JOIN credit_entries e ON e.customer_id = c.id WHERE s.demo GROUP BY c.name;` gives Fatou Diop 12500 and Moussa Sarr 5000.
+
 ## Polar
 
 - Webhook endpoint: `https://jaay-api.vercel.app/webhooks/polar`, format Raw, API version `2026-10` (the version of `@polar-sh/sdk` the API imports), events `subscription.active`, `subscription.canceled`, `subscription.revoked` (`canceled` is accepted and changes nothing, ADR 0008).
