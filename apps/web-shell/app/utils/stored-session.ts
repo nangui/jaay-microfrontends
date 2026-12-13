@@ -25,7 +25,9 @@ interface RenewDeps {
 }
 
 /**
- * Trades the stored refresh token for a new session and stores it; null when refused. Tabs share
+ * Trades the stored refresh token for a new session and stores it; null when the API refuses it
+ * (401: the session is over). Any other failure (network, 5xx) throws and keeps the stored
+ * session, so a later renewal can try again. Tabs share
  * the stored session, so they renew one at a time (Web Locks): a tab that waited finds the session
  * another tab has just renewed and takes it, instead of replaying a spent refresh token, which
  * would revoke the whole sign-in. `held` is the access token that was refused.
@@ -40,9 +42,10 @@ export function renewSession(baseUrl: string, held: string | null, deps: RenewDe
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ refreshToken: stored.refreshToken }),
     });
-    if (!res.ok) return null;
-    const session = readSession(await res.text());
-    if (session) deps.storage.setItem(SESSION_KEY, JSON.stringify(session));
+    if (res.status === 401) return null;
+    const session = res.ok ? readSession(await res.text()) : null;
+    if (!session) throw new Error(`session renewal failed: ${res.status}`);
+    deps.storage.setItem(SESSION_KEY, JSON.stringify(session));
     return session;
   };
   return deps.locks ? deps.locks.request('jaay.session.renew', run) : run();

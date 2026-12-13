@@ -19,7 +19,7 @@ export function useSession() {
     localStorage.removeItem(SESSION_KEY);
   }
 
-  /** A new access token from the refresh token; false when the session is over. */
+  /** A new access token from the refresh token; false when the session is over, throws when it could not tell. */
   async function renew(baseUrl: string): Promise<boolean> {
     const deps = { storage: localStorage, fetch: (url: string, init?: RequestInit) => fetch(url, init), locks: navigator.locks };
     const renewed = await renewSession(baseUrl, session.value?.token ?? null, deps);

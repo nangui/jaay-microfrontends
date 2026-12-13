@@ -30,7 +30,7 @@ const user = { id: 'u', role: 'manager', shopId: null, shopName: null, login: 'a
 const expired = () => json(401, { error: { code: 'token_expired', message: 'x' } });
 
 /** An API whose access token is 'old' until renew() makes it 'new'. */
-function renewable(renewResult = true) {
+function renewable(renewResult: boolean | Error = true) {
   let token = 'old';
   const seen: { auth: string | null; body: string }[] = [];
   const fetch = vi.fn(async (req: Request) => {
@@ -39,6 +39,7 @@ function renewable(renewResult = true) {
   });
   const renew = vi.fn(async () => {
     await new Promise((r) => setTimeout(r, 10));
+    if (renewResult instanceof Error) throw renewResult;
     if (renewResult) token = 'new';
     return renewResult;
   });
@@ -75,4 +76,12 @@ test('when the renewal fails, the session ends and the request is not sent again
   expect(error?.error.code).toBe('token_expired');
   expect(fetch).toHaveBeenCalledOnce();
   expect(onUnauthorized).toHaveBeenCalledOnce();
+});
+
+test('a renewal that could not reach the API keeps the session: the request just fails', async () => {
+  const { api, fetch, onUnauthorized } = renewable(new Error('API unreachable'));
+  const results = await Promise.all([api.GET('/me'), api.GET('/me')]);
+  expect(results.map((r) => r.error?.error.code)).toEqual(['token_expired', 'token_expired']);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(onUnauthorized).not.toHaveBeenCalled();
 });

@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { DB, type Db } from '../db/client.js';
 import { sessions } from '../db/schema.js';
+import { asPlatform, type Tx } from '../db/tenant.js';
 
 const REFRESH_TTL_MS = 30 * 24 * 3600 * 1000;
 
@@ -24,8 +25,13 @@ export class Sessions {
     return this.insert(this.db, userId, randomUUID());
   }
 
-  /** The next token of the family, or null when the token is unknown, expired, revoked or already used. */
-  async rotate(token: string): Promise<{ userId: string; refreshToken: string } | null> {
+  /**
+   * The next token of the family, or null when the token is unknown, expired, revoked or already
+   * used. `load` reads what the caller needs about the user in the same transaction, which sees
+   * every shop: null (no such user) refuses the rotation, and a throw rolls it back, so the token
+   * sent still works.
+   */
+  async rotate<T>(token: string, load: (tx: Tx, userId: string) => Promise<T | null>): Promise<{ loaded: T; refreshToken: string } | null> {
     // The revocation must commit even though the call fails: decided inside, thrown outside.
     return this.db.transaction(async (tx) => {
       // FOR UPDATE: two refreshes with the same token queue here; the second sees it used.
@@ -36,8 +42,11 @@ export class Sessions {
         return null;
       }
       if (row.expiresAt.getTime() <= Date.now()) return null;
+      await asPlatform(tx);
+      const loaded = await load(tx, row.userId);
+      if (loaded === null) return null;
       await tx.update(sessions).set({ usedAt: sql`now()` }).where(eq(sessions.id, row.id));
-      return { userId: row.userId, refreshToken: await this.insert(tx, row.userId, row.familyId) };
+      return { loaded, refreshToken: await this.insert(tx, row.userId, row.familyId) };
     });
   }
 

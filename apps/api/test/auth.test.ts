@@ -7,6 +7,7 @@ import { SignJWT } from 'jose';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
+import { AuthService } from '../src/auth/auth.service.js';
 import { createApp } from '../src/app.factory.js';
 import { normalizeLogin } from '../src/auth/login.js';
 import { hashPassword, verifyPassword } from '../src/auth/password.js';
@@ -212,6 +213,19 @@ describe('renewable sessions', () => {
     expect(results.map((r) => r.statusCode).sort()).toEqual([200, 401]);
     const winner = results.find((r) => r.statusCode === 200)!.json();
     expect((await refresh(winner.refreshToken)).statusCode).toBe(401);
+  });
+
+  test('a refresh that fails halfway keeps the session: the same refresh token works again', async () => {
+    const first = await newSession();
+    const lookup = vi.spyOn(AuthService.prototype as unknown as { findUser: () => Promise<unknown> }, 'findUser');
+    lookup.mockRejectedValueOnce(new Error('database went away'));
+    try {
+      expect((await refresh(first.refreshToken)).statusCode).toBe(500);
+    } finally {
+      lookup.mockRestore();
+    }
+    expect((await familyRows(first.user.id)).rows.every((r) => r.revoked_at === null)).toBe(true);
+    expect((await refresh(first.refreshToken)).statusCode).toBe(200);
   });
 
   test('an unknown, malformed or expired refresh token is 401 bad_refresh', async () => {

@@ -19,8 +19,9 @@ class FakeSocket implements SocketLike {
 const state = { v: 1, type: 'modules.changed', shopId: 's', modules: [], emittedAt: '2026-12-11T10:00:00Z' };
 let client: RealtimeClient;
 let token: string;
-let renewResult: boolean;
+let renewResult: boolean | Error;
 const renew = vi.fn(async () => {
+  if (renewResult instanceof Error) throw renewResult;
   if (renewResult) token = 'tok-2';
   return renewResult;
 });
@@ -104,6 +105,17 @@ test('an expired token that cannot be renewed ends the session, without reconnec
   await vi.advanceTimersByTimeAsync(60_000);
   expect(FakeSocket.all).toHaveLength(1);
   expect(onUnauthorized).toHaveBeenCalledOnce();
+});
+
+test('an expired token whose renewal could not reach the API keeps the session and retries after the usual wait', async () => {
+  renewResult = new Error('API unreachable');
+  client.start();
+  FakeSocket.all[0].drop(4440);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(FakeSocket.all).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(FakeSocket.all).toHaveLength(2);
+  expect(onUnauthorized).not.toHaveBeenCalled();
 });
 
 test('stop closes the socket and does not reconnect', () => {

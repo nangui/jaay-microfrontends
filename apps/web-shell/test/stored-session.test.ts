@@ -40,6 +40,17 @@ test('a refused renewal, or no stored session, gives null', async () => {
   expect(await renewSession('http://api.test', 't', { storage: storage(null), fetch: vi.fn() })).toBeNull();
 });
 
+test('a renewal that fails for another reason than 401 throws and keeps the stored session', async () => {
+  for (const fetch of [
+    async () => new Response('{}', { status: 500 }),
+    async () => { throw new TypeError('Failed to fetch'); },
+  ]) {
+    const store = storage(good);
+    await expect(renewSession('http://api.test', 't', { storage: store, fetch })).rejects.toThrow();
+    expect(readSession(store.getItem(SESSION_KEY))).toEqual(good);
+  }
+});
+
 test('tabs renew one at a time through a Web Lock', async () => {
   const request = vi.fn((_name: string, fn: () => Promise<unknown>) => fn());
   const fetch = async () => new Response(JSON.stringify(renewed), { status: 200 });

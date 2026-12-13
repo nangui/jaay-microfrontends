@@ -132,10 +132,17 @@ export class AuthService {
   /** A new access token and the next refresh token; 401 bad_refresh otherwise (see Sessions.rotate). */
   async refresh(body: Record<string, unknown>) {
     const token = typeof body?.refreshToken === 'string' && body.refreshToken.length <= 100 ? body.refreshToken : null;
-    const rotated = token ? await this.sessions.rotate(token) : null;
-    const found = rotated ? await withPlatform(this.db, (tx) => this.findUser(tx, eq(users.id, rotated.userId))) : undefined;
-    if (!rotated || !found) throw new ApiError(401, 'bad_refresh', 'Sign in again');
-    return { ...(await issueAccess({ sub: found.user.id, role: found.user.role, shopId: found.user.shopId })), refreshToken: rotated.refreshToken, user: found.user };
+    // The user is read and the access token signed inside the rotation: a failure there undoes it.
+    const rotated = token
+      ? await this.sessions.rotate(token, async (tx, userId) => {
+          const found = await this.findUser(tx, eq(users.id, userId));
+          if (!found) return null;
+          const { user } = found;
+          return { user, access: await issueAccess({ sub: user.id, role: user.role, shopId: user.shopId }) };
+        })
+      : null;
+    if (!rotated) throw new ApiError(401, 'bad_refresh', 'Sign in again');
+    return { ...rotated.loaded.access, refreshToken: rotated.refreshToken, user: rotated.loaded.user };
   }
 
   async logout(body: Record<string, unknown>): Promise<void> {

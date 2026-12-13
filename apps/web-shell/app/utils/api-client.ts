@@ -4,7 +4,7 @@ import type { paths } from '@jaay/contract/schema';
 export interface ApiOptions {
   baseUrl: string;
   getToken: () => string | null;
-  /** Trades the refresh token for a new access token; false when the session is over. */
+  /** Trades the refresh token for a new access token; false when the session is over, throws when it could not tell. */
   renew: () => Promise<boolean>;
   /** A signed-in request answered 401 and the session could not be renewed: it is over. */
   onUnauthorized: () => void;
@@ -17,12 +17,13 @@ const errorCode = (response: Response): Promise<unknown> =>
 /**
  * API client typed by the contract (packages/contract). An expired access token (401
  * token_expired) is renewed once, by a single refresh shared by every request waiting on it,
- * and the request is sent again.
+ * and the request is sent again. A renewal that fails without an answer (network, 5xx) keeps the
+ * session: the request fails as it came.
  */
 export function createApi({ baseUrl, getToken, renew, onUnauthorized, fetch = (r) => globalThis.fetch(r) }: ApiOptions) {
   const client = createClient<paths>({ baseUrl, fetch });
   let renewing: Promise<boolean> | null = null;
-  const renewOnce = () => (renewing ??= renew().catch(() => false).finally(() => (renewing = null)));
+  const renewOnce = () => (renewing ??= renew().finally(() => (renewing = null)));
   // A copy of each request, made before its body is read, in case it must be sent again.
   const copies = new Map<string, Request>();
 
@@ -43,7 +44,12 @@ export function createApi({ baseUrl, getToken, renew, onUnauthorized, fetch = (r
         return response;
       }
       // Renewed meanwhile by another request: only send it again.
-      const renewed = request.headers.get('authorization') !== `Bearer ${getToken()}` || (await renewOnce());
+      let renewed: boolean;
+      try {
+        renewed = request.headers.get('authorization') !== `Bearer ${getToken()}` || (await renewOnce());
+      } catch {
+        return response;
+      }
       if (!renewed) {
         onUnauthorized();
         return response;
