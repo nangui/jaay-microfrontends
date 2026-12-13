@@ -50,6 +50,20 @@
       "when": 1797161912096,
       "tag": "0006_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797176079774,
+      "tag": "0007_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797176084493,
+      "tag": "0008_catalog_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigserial, boolean, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigserial, boolean, check, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 // Row level security and the app role's grants are in drizzle/0001_rls.sql.
 
@@ -13,6 +13,8 @@ export const shops = pgTable('shops', {
   name: text('name').notNull(),
   // Seeded showcase shops: the only ones the public demo account can see.
   demo: boolean('demo').notNull().default(false),
+  // IANA zone the shop's days are counted in (sales of the day).
+  timeZone: text('time_zone').notNull().default('Africa/Dakar'),
   createdAt: createdAt(),
 });
 
@@ -92,6 +94,27 @@ export const sales = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('sales_created_id').on(t.createdAt.desc(), t.id.desc()), index('sales_shop_created').on(t.shopId, t.createdAt)]
+);
+
+export const products = pgTable(
+  'products',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    shopId: uuid('shop_id').notNull().references(() => shops.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    priceFcfa: integer('price_fcfa').notNull(),
+    stock: integer('stock').notNull().default(0),
+    // Restock once stock <= alert_at.
+    alertAt: integer('alert_at').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('products_shop').on(t.shopId),
+    // The last guard: whatever the API does, a stock never goes below zero.
+    check('products_stock_not_negative', sql`${t.stock} >= 0`),
+    check('products_price_not_negative', sql`${t.priceFcfa} >= 0`),
+    check('products_alert_not_negative', sql`${t.alertAt} >= 0`),
+  ]
 );
 
 export const wsPresence = pgTable(

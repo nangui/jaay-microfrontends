@@ -5,7 +5,7 @@ import { appConfig, ownerConfig, TEST_DB } from './support/pg.js';
 const app = new pg.Pool(appConfig());
 afterAll(() => app.end());
 
-const SHOP_TABLES = ['shops', 'users', 'shop_modules', 'sales', 'ws_presence'];
+const SHOP_TABLES = ['shops', 'users', 'shop_modules', 'sales', 'ws_presence', 'products'];
 
 test('the API connects as a role that cannot bypass row level security', async () => {
   const { rows } = await app.query('select current_user as name, rolbypassrls, rolsuper from pg_roles where rolname = current_user');

@@ -60,7 +60,7 @@ const fixtureFiles = () => readdirSync(fixtures).filter((f) => f.endsWith('.json
 
 test('the shared examples cover the schemas the mobile apps decode', () => {
   const names = fixtureFiles().map((f) => f.replace(/\.json$/, ''));
-  for (const name of ['Session', 'User', 'ShopModule', 'RealtimeMessage']) assert.ok(names.includes(name), `no fixtures/${name}.json`);
+  for (const name of ['Session', 'User', 'ShopModule', 'RealtimeMessage', 'Product']) assert.ok(names.includes(name), `no fixtures/${name}.json`);
 });
 
 test('every example is named after a schema and is valid against it', () => {

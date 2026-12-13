@@ -51,7 +51,7 @@ Node reads `.env.local` and cuts an unquoted value at `#`. Put a value that cont
 
 Result on 2026-12-12: 4 migrations applied, RLS forced on `shops`, `users`, `sales`, `shop_modules` and `ws_presence`. The seed wrote 3 shops, 120,000 sales and the two platform accounts. As `jaay_app`, without a shop in context, every shop table returns 0 rows; with one shop set, 1 shop and its 40,000 sales.
 
-Later migrations go to `main` with the same command, before the merge that needs them: `0004` (drops `shop_modules.polar_subscription_id`) and `0005` (the `auth_attempts` table that limits login and signup attempts). On 2026-12-13, `main` has 6 migrations.
+Later migrations go to `main` with the same command, before the merge that needs them: `0004` (drops `shop_modules.polar_subscription_id`) and `0005` (the `auth_attempts` table that limits login and signup attempts). On 2026-12-13, `main` has 6 migrations. Then `0006` (sessions), and `0007` and `0008` (the catalog's `products` table with forced RLS, `shops.time_zone`), followed by the seed, which gives each demo shop ten products: 9 migrations.
 
 ## Polar
 

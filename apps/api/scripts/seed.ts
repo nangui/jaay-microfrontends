@@ -1,10 +1,10 @@
-// Demo data: three shops with 120,000 sales, a super-admin and a read-only demo account.
+// Demo data: three shops with 120,000 sales and ten products each, a super-admin and a read-only demo account.
 // Runs as the app role in platform mode, so row level security stays on. Safe to run twice.
 import { pathToFileURL } from 'node:url';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { hashPassword } from '../src/auth/password.js';
 import { createDb, createPool, type Db } from '../src/db/client.js';
-import { modules, shopModules, shops, users } from '../src/db/schema.js';
+import { modules, products, shopModules, shops, users } from '../src/db/schema.js';
 import { withPlatform } from '../src/db/tenant.js';
 
 export interface SeedOptions {
@@ -15,6 +15,20 @@ export interface SeedOptions {
 }
 
 const SHOPS = ['Boutique Ndiaye', 'Épicerie Sarr', 'Pharmacie du Marché'];
+
+/** Ten products per demo shop, two of them at or below their alert threshold. */
+const PRODUCTS: [name: string, priceFcfa: number, stock: number, alertAt: number][] = [
+  ['Riz parfumé 5 kg', 4500, 3, 5],
+  ['Huile 1 L', 1300, 24, 6],
+  ['Sucre 1 kg', 800, 40, 10],
+  ['Lait en poudre 400 g', 2500, 2, 4],
+  ['Thé vert 100 g', 600, 35, 8],
+  ['Café Touba 250 g', 1500, 18, 5],
+  ['Savon de Marseille', 400, 60, 12],
+  ['Eau minérale 1,5 L', 350, 48, 12],
+  ['Bouillon cube (boîte)', 1000, 15, 4],
+  ['Pain de mie', 900, 10, 3],
+];
 
 /** Platform passwords: longer than the 8 characters signup asks of shops. */
 const MIN_PLATFORM_PASSWORD = 12;
@@ -46,6 +60,13 @@ export async function seed(db: Db, options: SeedOptions): Promise<void> {
         insert into sales (shop_id, total_fcfa, created_at)
         select ${shop.id}::uuid, 500 + floor(random() * 49500)::int, now() - random() * interval '90 days'
         from generate_series(1, ${options.salesPerShop})`);
+    }
+    // Every demo shop without a catalog gets one, including those seeded before products existed.
+    const demoShops = await tx.select({ id: shops.id }).from(shops).where(and(inArray(shops.name, SHOPS), eq(shops.demo, true)));
+    for (const shop of demoShops) {
+      const [stocked] = await tx.select({ id: products.id }).from(products).where(eq(products.shopId, shop.id)).limit(1);
+      if (stocked) continue;
+      await tx.insert(products).values(PRODUCTS.map(([name, priceFcfa, stock, alertAt]) => ({ shopId: shop.id, name, priceFcfa, stock, alertAt })));
     }
     // Running the seed again sets the passwords given (rotation), only on platform accounts.
     await tx
