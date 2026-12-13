@@ -9,6 +9,6 @@ export class CreditController {
   // Customer accounts arrive with the mobile apps; this route proves the module gate.
   @Get('accounts')
   accounts() {
-    return { accounts: [] };
+    return { accounts: [], totalFcfa: 0 };
   }
 }

@@ -192,11 +192,72 @@ paths:
   /credit/accounts:
     get:
       operationId: listCreditAccounts
-      description: Refused with `module_inactive` while the credit module is not active for the shop.
+      description: Manager and cashier. Refused with `module_inactive` while the credit module is not active for the shop.
       responses:
-        '200': { description: Customer credit accounts., content: { application/json: { schema: { type: object, required: [accounts], properties: { accounts: { type: array, items: { type: object } } } } } } }
+        '200':
+          description: "The shop's customers, largest balance first, and what they owe in all."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts, totalFcfa]
+                properties:
+                  accounts: { type: array, items: { $ref: '#/components/schemas/CreditAccount' } }
+                  totalFcfa: { type: integer, minimum: 0, description: Sum of every balance. }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /credit/customers:
+    post:
+      operationId: createCustomer
+      description: Manager and cashier. Refused with `module_inactive` while the credit module is not active.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { $ref: '#/components/schemas/CustomerName' }
+                phone: { type: [string, 'null'], maxLength: 30, description: Trimmed; blank means none. }
+      responses:
+        '201': { description: 'Created, with nothing owed.', content: { application/json: { schema: { $ref: '#/components/schemas/CreditAccount' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /credit/customers/{customerId}/entries:
+    get:
+      operationId: listCreditEntries
+      description: Manager and cashier. A customer of another shop is 404 `not_found`. Refused with `module_inactive` while the credit module is not active.
+      parameters: [{ $ref: '#/components/parameters/CustomerId' }]
+      responses:
+        '200': { description: "The customer's entries, most recent first.", content: { application/json: { schema: { type: object, required: [entries], properties: { entries: { type: array, items: { $ref: '#/components/schemas/CreditEntry' } } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /credit/customers/{customerId}/repayments:
+    post:
+      operationId: createRepayment
+      description: |
+        Manager and cashier. Refused with `module_inactive` while the credit module is not active.
+        More than the balance is 422 `exceeds_balance`. A customer of another shop is 404 `not_found`.
+        The same `Idempotency-Key` sent again records nothing more and answers the first entry with 200.
+      parameters: [{ $ref: '#/components/parameters/CustomerId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountFcfa]
+              properties: { amountFcfa: { type: integer, minimum: 1, maximum: 1000000000 } }
+      responses:
+        '200': { description: 'The repayment already recorded with this key.', content: { application/json: { schema: { $ref: '#/components/schemas/CreditEntry' } } } }
+        '201': { description: Recorded., content: { application/json: { schema: { $ref: '#/components/schemas/CreditEntry' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /catalog/products:
     get:
       operationId: listProducts
@@ -276,6 +337,10 @@ paths:
         answer is 409 `out_of_stock` naming the product, and nothing is recorded. A product of
         another shop is 404 `not_found`. The same `Idempotency-Key` sent again (a retry after a
         network error) records nothing more and answers the first sale with 200.
+        With `payment: credit`, `customerId` is required (and refused with `cash`): the sale and the
+        customer's `purchase` entry are recorded together. The credit module must be active when the
+        sale is recorded, else 403 `module_inactive` and nothing is recorded; a customer of another
+        shop is 404 `not_found`.
       parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
       requestBody:
         required: true
@@ -296,7 +361,8 @@ paths:
                     properties:
                       productId: { type: string, format: uuid }
                       quantity: { type: integer, minimum: 1, maximum: 10000 }
-                payment: { type: string, enum: [cash] }
+                payment: { type: string, enum: [cash, credit] }
+                customerId: { type: string, format: uuid, description: 'The customer who owes the sale: with `credit` only.' }
       responses:
         '200': { description: 'The sale already recorded with this key.', content: { application/json: { schema: { $ref: '#/components/schemas/Sale' } } } }
         '201': { description: Recorded., content: { application/json: { schema: { $ref: '#/components/schemas/Sale' } } } }
@@ -418,6 +484,7 @@ components:
     ModuleKey: { name: key, in: path, required: true, schema: { type: string, enum: [till, catalog, credit] } }
     ShopId: { name: shopId, in: path, required: true, schema: { type: string, format: uuid } }
     ProductId: { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+    CustomerId: { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
     IdempotencyKey: { name: Idempotency-Key, in: header, required: true, description: 'Chosen by the client for one cart, kept until it succeeds.', schema: { type: string, format: uuid } }
     Cursor: { name: cursor, in: query, schema: { type: string } }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
@@ -436,7 +503,7 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: { type: string, enum: [invalid, unauthorized, token_expired, bad_refresh, bad_credentials, forbidden, read_only, module_inactive, not_found, login_taken, already_active, bad_signature, no_billing, too_many_attempts, out_of_stock, internal] }
+            code: { type: string, enum: [invalid, unauthorized, token_expired, bad_refresh, bad_credentials, forbidden, read_only, module_inactive, not_found, login_taken, already_active, bad_signature, no_billing, too_many_attempts, out_of_stock, exceeds_balance, internal] }
             message: { type: string }
             productId: { type: string, format: uuid, description: 'With `out_of_stock`: the product short of stock.' }
     Login: { type: string, minLength: 3, maxLength: 120, description: E-mail or phone number. }
@@ -502,6 +569,25 @@ components:
         totalFcfa: { type: integer, minimum: 0, description: "FCFA total of today's sales, in the shop's time zone." }
         count: { type: integer, minimum: 0 }
         yesterdayTotalFcfa: { type: integer, minimum: 0 }
+    CustomerName: { type: string, minLength: 1, maxLength: 80, description: Trimmed; blank is refused. }
+    CreditAccount:
+      type: object
+      required: [customerId, name, phone, balanceFcfa, lastEntryAt]
+      properties:
+        customerId: { type: string, format: uuid }
+        name: { $ref: '#/components/schemas/CustomerName' }
+        phone: { type: [string, 'null'] }
+        balanceFcfa: { type: integer, minimum: 0, description: 'What the customer owes: purchases minus repayments.' }
+        lastEntryAt: { type: [string, 'null'], format: date-time }
+    CreditEntry:
+      type: object
+      required: [id, kind, amountFcfa, saleId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [purchase, repayment] }
+        amountFcfa: { $ref: '#/components/schemas/NonNegativeInt' }
+        saleId: { type: [string, 'null'], pattern: '^[0-9]+$', description: 'The sale on credit, for a purchase.' }
+        createdAt: { type: string, format: date-time }
     RealtimeMessage:
       type: object
       required: [v, type, shopId, modules, emittedAt]
