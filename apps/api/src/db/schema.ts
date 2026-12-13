@@ -74,6 +74,8 @@ export const sessions = pgTable(
     familyId: uuid('family_id').notNull(),
     tokenHash: text('token_hash').notNull().unique(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    // Set at sign-in, copied on rotation: no token of the family outlives it.
+    familyExpiresAt: timestamp('family_expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     usedAt: timestamp('used_at', { withTimezone: true }),
     createdAt: createdAt(),

@@ -12,7 +12,8 @@ const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 /**
  * Refresh tokens: 32 random bytes, base64url, stored as SHA-256 only. Each use hands out a new
  * token of the same family and marks the old one used; a used token sent again means two holders
- * (theft, most likely), so the whole family is revoked. Not rate-limited: a token is 256 random
+ * (theft, most likely), so the whole family is revoked. A family ends 30 days after sign-in,
+ * however often it rotates. Not rate-limited: a token is 256 random
  * bits, so guessing one is out of reach.
  */
 @Injectable()
@@ -22,7 +23,7 @@ export class Sessions {
   /** A new family, at sign-in. Also forgets this user's expired tokens. */
   async issue(userId: string): Promise<string> {
     await this.db.delete(sessions).where(and(eq(sessions.userId, userId), lt(sessions.expiresAt, sql`now()`)));
-    return this.insert(this.db, userId, randomUUID());
+    return this.insert(this.db, userId, randomUUID(), new Date(Date.now() + REFRESH_TTL_MS));
   }
 
   /**
@@ -41,12 +42,12 @@ export class Sessions {
         await this.revokeFamily(row.familyId, tx);
         return null;
       }
-      if (row.expiresAt.getTime() <= Date.now()) return null;
+      if (Math.min(row.expiresAt.getTime(), row.familyExpiresAt.getTime()) <= Date.now()) return null;
       await asPlatform(tx);
       const loaded = await load(tx, row.userId);
       if (loaded === null) return null;
       await tx.update(sessions).set({ usedAt: sql`now()` }).where(eq(sessions.id, row.id));
-      return { loaded, refreshToken: await this.insert(tx, row.userId, row.familyId) };
+      return { loaded, refreshToken: await this.insert(tx, row.userId, row.familyId, row.familyExpiresAt) };
     });
   }
 
@@ -60,9 +61,10 @@ export class Sessions {
     await tx.update(sessions).set({ revokedAt: sql`now()` }).where(and(eq(sessions.familyId, familyId), isNull(sessions.revokedAt)));
   }
 
-  private async insert(tx: Pick<Db, 'insert'>, userId: string, familyId: string): Promise<string> {
+  private async insert(tx: Pick<Db, 'insert'>, userId: string, familyId: string, familyExpiresAt: Date): Promise<string> {
     const token = randomBytes(32).toString('base64url');
-    await tx.insert(sessions).values({ userId, familyId, tokenHash: hash(token), expiresAt: new Date(Date.now() + REFRESH_TTL_MS) });
+    const expiresAt = new Date(Math.min(Date.now() + REFRESH_TTL_MS, familyExpiresAt.getTime()));
+    await tx.insert(sessions).values({ userId, familyId, tokenHash: hash(token), expiresAt, familyExpiresAt });
     return token;
   }
 }

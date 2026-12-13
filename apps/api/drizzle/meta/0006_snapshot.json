@@ -1,5 +1,5 @@
 {
-  "id": "d174a4cb-df60-4ea9-9a82-0d20231177ce",
+  "id": "028917b3-2fd7-4472-9989-c47cbeef0031",
   "prevId": "70c49dc0-d96e-4abd-927a-c453741a9c2f",
   "version": "7",
   "dialect": "postgresql",
@@ -204,6 +204,12 @@
         },
         "expires_at": {
           "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "family_expires_at": {
+          "name": "family_expires_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true

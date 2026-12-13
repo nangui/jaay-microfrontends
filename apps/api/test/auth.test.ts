@@ -228,6 +228,22 @@ describe('renewable sessions', () => {
     expect((await refresh(first.refreshToken)).statusCode).toBe(200);
   });
 
+  test('a session ends 30 days after sign-in, whatever its rotations', async () => {
+    const first = await newSession();
+    const second = (await refresh(first.refreshToken)).json();
+    const { rows } = await owner.query('select expires_at, family_expires_at from sessions where user_id = $1 order by created_at', [first.user.id]);
+    const cap = rows[0].family_expires_at.getTime();
+    expect(cap).toBeGreaterThan(Date.now() + 30 * 24 * 3600 * 1000 - 60_000);
+    expect(cap).toBeLessThanOrEqual(Date.now() + 30 * 24 * 3600 * 1000);
+    expect(rows.map((r) => r.family_expires_at.getTime())).toEqual([cap, cap]);
+    expect(rows[1].expires_at.getTime()).toBe(cap);
+
+    await owner.query("update sessions set family_expires_at = now() - interval '1 second' where user_id = $1", [first.user.id]);
+    const res = await refresh(second.refreshToken);
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('bad_refresh');
+  });
+
   test('an unknown, malformed or expired refresh token is 401 bad_refresh', async () => {
     const { refreshToken, user } = await newSession();
     await owner.query("update sessions set expires_at = now() - interval '1 second' where user_id = $1", [user.id]);

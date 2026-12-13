@@ -4,6 +4,7 @@ CREATE TABLE "sessions" (
 	"family_id" uuid NOT NULL,
 	"token_hash" text NOT NULL,
 	"expires_at" timestamp with time zone NOT NULL,
+	"family_expires_at" timestamp with time zone NOT NULL,
 	"revoked_at" timestamp with time zone,
 	"used_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
