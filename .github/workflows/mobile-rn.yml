@@ -4,9 +4,9 @@ name: mobile-rn
 
 on:
   push:
-    paths: ['apps/mobile-rn/**', 'packages/contract/openapi.yaml', '.github/workflows/mobile-rn.yml']
+    paths: ['apps/mobile-rn/**', 'packages/contract/openapi.yaml', 'packages/contract/fixtures/**', '.github/workflows/mobile-rn.yml']
   pull_request:
-    paths: ['apps/mobile-rn/**', 'packages/contract/openapi.yaml', '.github/workflows/mobile-rn.yml']
+    paths: ['apps/mobile-rn/**', 'packages/contract/openapi.yaml', 'packages/contract/fixtures/**', '.github/workflows/mobile-rn.yml']
 
 permissions:
   contents: read
