@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
-import type { Api, User } from './types.js';
+import { useTeamService } from './services/inject.js';
+import type { ServiceError } from '@jaay/web-kit/result.js';
+import type { User } from './types.js';
 
 const ROLE: Record<User['role'], string> = { manager: 'gérant·e', cashier: 'caissier·ère', super_admin: 'super-admin', demo: 'démo' };
-const ERRORS: Record<number, string> = {
-  409: 'Ce téléphone ou cet e-mail a déjà un compte.',
-  422: 'Vérifiez le téléphone ou l’e-mail, et un mot de passe d’au moins 8 caractères.',
-  403: 'Seul le compte gérant peut ajouter un compte caisse.',
+const ONLY_MANAGER = 'Seul le compte gérant peut ajouter un compte caisse.';
+const ERRORS: Partial<Record<ServiceError, string>> = {
+  login_taken: 'Ce téléphone ou cet e-mail a déjà un compte.',
+  invalid: 'Vérifiez le téléphone ou l’e-mail, et un mot de passe d’au moins 8 caractères.',
+  forbidden: ONLY_MANAGER,
+  read_only: ONLY_MANAGER,
+  network: 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.',
 };
 
 /** The shop's team, and a form to add a cashier account. */
-const props = defineProps<{ api: Api }>();
+const service = useTeamService();
 const users = ref<User[] | null>(null);
 const form = reactive({ login: '', password: '' });
 const error = ref('');
@@ -18,27 +23,21 @@ const notice = ref('');
 const sending = ref(false);
 
 onMounted(async () => {
-  const { data } = await props.api.GET('/shops/me/users').catch(() => ({ data: undefined }));
-  users.value = data?.users ?? [];
-  if (!data) error.value = 'L’équipe n’a pas pu être chargée.';
+  const result = await service.list();
+  users.value = result.ok ? result.data : [];
+  if (!result.ok) error.value = 'L’équipe n’a pas pu être chargée.';
 });
 
 async function submit(e: Event) {
   e.preventDefault();
   error.value = notice.value = '';
   sending.value = true;
-  try {
-    const { data, response } = await props.api.POST('/shops/me/users', { body: { ...form } });
-    if (data) {
-      users.value = [...(users.value ?? []), data];
-      notice.value = `Compte caisse créé pour ${data.login}.`;
-      form.login = form.password = '';
-    } else error.value = ERRORS[response.status] ?? 'Le compte n’a pas pu être créé. Réessayez.';
-  } catch {
-    error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
-  } finally {
-    sending.value = false;
-  }
+  const result = await service.addCashier({ ...form });
+  sending.value = false;
+  if (!result.ok) return void (error.value = ERRORS[result.error] ?? 'Le compte n’a pas pu être créé. Réessayez.');
+  users.value = [...(users.value ?? []), result.data];
+  notice.value = `Compte caisse créé pour ${result.data.login}.`;
+  form.login = form.password = '';
 }
 
 const valueOf = (e: Event) => (e.target as HTMLInputElement).value;

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { formatCharge, priceLine } from '@jaay/web-kit/format.js';
-import type { Api, Navigate, ShopModule } from './types.js';
+import { useBillingService } from './services/inject.js';
+import type { Navigate, ShopModule } from './types.js';
 
 /** Subscriptions in progress; invoices, card and cancellation are on Polar's customer portal. */
-const props = defineProps<{ api: Api; modules: ShopModule[]; navigate: Navigate; showModules: () => void }>();
+const props = defineProps<{ modules: ShopModule[]; navigate: Navigate; showModules: () => void }>();
+const service = useBillingService();
 const error = ref('');
 const opening = ref(false);
 // A shop that never bought has no portal: that is not an error, and retrying will not help.
@@ -14,14 +16,11 @@ const paid = computed(() => props.modules.filter((m) => m.active && m.source ===
 async function open() {
   error.value = '';
   opening.value = true;
-  try {
-    const { data, error: refused } = await props.api.POST('/shops/me/billing/portal');
-    if (data) return props.navigate(data.url);
-    if (refused?.error.code === 'no_billing') noBilling.value = true;
-    else error.value = 'Le portail n’a pas pu s’ouvrir. Réessayez.';
-  } catch {
-    error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
-  }
+  const result = await service.portal();
+  if (result.ok) return props.navigate(result.data);
+  if (result.error === 'no_billing') noBilling.value = true;
+  else if (result.error === 'network') error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
+  else error.value = 'Le portail n’a pas pu s’ouvrir. Réessayez.';
   opening.value = false;
 }
 </script>
