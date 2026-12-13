@@ -4,11 +4,16 @@ import { ERROR_REPORTER, type ErrorReporter } from '../observability/sentry.js';
 
 export type ErrorCode =
   | 'invalid' | 'unauthorized' | 'token_expired' | 'bad_refresh' | 'bad_credentials' | 'forbidden' | 'read_only' | 'module_inactive'
-  | 'not_found' | 'login_taken' | 'already_active' | 'bad_signature' | 'no_billing' | 'too_many_attempts' | 'internal';
+  | 'not_found' | 'login_taken' | 'already_active' | 'bad_signature' | 'no_billing' | 'too_many_attempts' | 'out_of_stock' | 'internal';
 
-/** An error the contract names: answered as { error: { code, message } }. */
+/** Fields the contract allows next to code and message (Error schema). */
+export interface ErrorDetails {
+  productId?: string;
+}
+
+/** An error the contract names: answered as { error: { code, message, ...details } }. */
 export class ApiError extends HttpException {
-  constructor(status: number, readonly code: ErrorCode, message: string) {
+  constructor(status: number, readonly code: ErrorCode, message: string, readonly details: ErrorDetails = {}) {
     super(message, status);
   }
 }
@@ -58,10 +63,10 @@ export class ApiErrorFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     let status = 500;
-    let error = { code: 'internal' as ErrorCode, message: 'Internal error' };
+    let error: { code: ErrorCode; message: string } & ErrorDetails = { code: 'internal', message: 'Internal error' };
     if (exception instanceof ApiError) {
       status = exception.getStatus();
-      error = { code: exception.code, message: exception.message };
+      error = { code: exception.code, message: exception.message, ...exception.details };
     } else if (exception instanceof HttpException && BY_STATUS[exception.getStatus()]) {
       status = exception.getStatus();
       error = { code: BY_STATUS[status], message: exception.message };

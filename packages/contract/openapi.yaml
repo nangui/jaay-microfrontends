@@ -266,6 +266,53 @@ paths:
                 properties: { count: { type: integer, minimum: 0, description: Products whose stock is at or below their alert threshold. } }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /till/sales:
+    post:
+      operationId: createSale
+      description: |
+        Manager and cashier. Refused with `module_inactive` while the till module is not active.
+        Prices come from the catalog, never from the client; the API computes the total. The stock
+        of every line goes down in the same transaction as the sale: if one line lacks stock, the
+        answer is 409 `out_of_stock` naming the product, and nothing is recorded. A product of
+        another shop is 404 `not_found`. The same `Idempotency-Key` sent again (a retry after a
+        network error) records nothing more and answers the first sale with 200.
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, payment]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  description: A product listed twice counts once, quantities added.
+                  items:
+                    type: object
+                    required: [productId, quantity]
+                    properties:
+                      productId: { type: string, format: uuid }
+                      quantity: { type: integer, minimum: 1, maximum: 10000 }
+                payment: { type: string, enum: [cash] }
+      responses:
+        '200': { description: 'The sale already recorded with this key.', content: { application/json: { schema: { $ref: '#/components/schemas/Sale' } } } }
+        '201': { description: Recorded., content: { application/json: { schema: { $ref: '#/components/schemas/Sale' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /till/today:
+    get:
+      operationId: getTillToday
+      description: Manager and cashier. Days are counted in the shop's time zone. Refused with `module_inactive` while the till module is not active.
+      responses:
+        '200': { description: "Today's and yesterday's sales.", content: { application/json: { schema: { $ref: '#/components/schemas/TillDay' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /admin/shops:
     get:
       operationId: listAdminShops
@@ -371,6 +418,7 @@ components:
     ModuleKey: { name: key, in: path, required: true, schema: { type: string, enum: [till, catalog, credit] } }
     ShopId: { name: shopId, in: path, required: true, schema: { type: string, format: uuid } }
     ProductId: { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: true, description: 'Chosen by the client for one cart, kept until it succeeds.', schema: { type: string, format: uuid } }
     Cursor: { name: cursor, in: query, schema: { type: string } }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
   responses:
@@ -388,8 +436,9 @@ components:
           type: object
           required: [code, message]
           properties:
-            code: { type: string, enum: [invalid, unauthorized, token_expired, bad_refresh, bad_credentials, forbidden, read_only, module_inactive, not_found, login_taken, already_active, bad_signature, no_billing, too_many_attempts, internal] }
+            code: { type: string, enum: [invalid, unauthorized, token_expired, bad_refresh, bad_credentials, forbidden, read_only, module_inactive, not_found, login_taken, already_active, bad_signature, no_billing, too_many_attempts, out_of_stock, internal] }
             message: { type: string }
+            productId: { type: string, format: uuid, description: 'With `out_of_stock`: the product short of stock.' }
     Login: { type: string, minLength: 3, maxLength: 120, description: E-mail or phone number. }
     User:
       type: object
@@ -437,6 +486,22 @@ components:
         priceFcfa: { $ref: '#/components/schemas/NonNegativeInt' }
         stock: { $ref: '#/components/schemas/NonNegativeInt' }
         alertAt: { allOf: [{ $ref: '#/components/schemas/NonNegativeInt' }], description: 'The product needs restocking once `stock <= alertAt`.' }
+    Sale:
+      type: object
+      required: [id, totalFcfa, payment, customerId, createdAt]
+      properties:
+        id: { type: string, pattern: '^[0-9]+$' }
+        totalFcfa: { $ref: '#/components/schemas/NonNegativeInt' }
+        payment: { type: string, enum: [cash, credit] }
+        customerId: { type: [string, 'null'], format: uuid, description: The customer of a sale on credit. }
+        createdAt: { type: string, format: date-time }
+    TillDay:
+      type: object
+      required: [totalFcfa, count, yesterdayTotalFcfa]
+      properties:
+        totalFcfa: { type: integer, minimum: 0, description: "FCFA total of today's sales, in the shop's time zone." }
+        count: { type: integer, minimum: 0 }
+        yesterdayTotalFcfa: { type: integer, minimum: 0 }
     RealtimeMessage:
       type: object
       required: [v, type, shopId, modules, emittedAt]

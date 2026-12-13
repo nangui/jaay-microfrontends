@@ -282,6 +282,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/till/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Manager and cashier. Refused with `module_inactive` while the till module is not active.
+         *     Prices come from the catalog, never from the client; the API computes the total. The stock
+         *     of every line goes down in the same transaction as the sale: if one line lacks stock, the
+         *     answer is 409 `out_of_stock` naming the product, and nothing is recorded. A product of
+         *     another shop is 404 `not_found`. The same `Idempotency-Key` sent again (a retry after a
+         *     network error) records nothing more and answers the first sale with 200.
+         */
+        post: operations["createSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/till/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Manager and cashier. Days are counted in the shop's time zone. Refused with `module_inactive` while the till module is not active. */
+        get: operations["getTillToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/shops": {
         parameters: {
             query?: never;
@@ -389,8 +430,13 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid" | "unauthorized" | "token_expired" | "bad_refresh" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "too_many_attempts" | "internal";
+                code: "invalid" | "unauthorized" | "token_expired" | "bad_refresh" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "too_many_attempts" | "out_of_stock" | "internal";
                 message: string;
+                /**
+                 * Format: uuid
+                 * @description With `out_of_stock`: the product short of stock.
+                 */
+                productId?: string;
             };
         };
         /** @description E-mail or phone number. */
@@ -446,6 +492,25 @@ export interface components {
             stock: components["schemas"]["NonNegativeInt"];
             /** @description The product needs restocking once `stock <= alertAt`. */
             alertAt: components["schemas"]["NonNegativeInt"];
+        };
+        Sale: {
+            id: string;
+            totalFcfa: components["schemas"]["NonNegativeInt"];
+            /** @enum {string} */
+            payment: "cash" | "credit";
+            /**
+             * Format: uuid
+             * @description The customer of a sale on credit.
+             */
+            customerId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TillDay: {
+            /** @description FCFA total of today's sales, in the shop's time zone. */
+            totalFcfa: number;
+            count: number;
+            yesterdayTotalFcfa: number;
         };
         RealtimeMessage: {
             /**
@@ -521,6 +586,8 @@ export interface components {
         ModuleKey: "till" | "catalog" | "credit";
         ShopId: string;
         ProductId: string;
+        /** @description Chosen by the client for one cart, kept until it succeeds. */
+        IdempotencyKey: string;
         Cursor: string;
         Limit: number;
     };
@@ -947,6 +1014,78 @@ export interface operations {
                         /** @description Products whose stock is at or below their alert threshold. */
                         count: number;
                     };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    createSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chosen by the client for one cart, kept until it succeeds. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description A product listed twice counts once, quantities added. */
+                    items: {
+                        /** Format: uuid */
+                        productId: string;
+                        quantity: number;
+                    }[];
+                    /** @enum {string} */
+                    payment: "cash";
+                };
+            };
+        };
+        responses: {
+            /** @description The sale already recorded with this key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description Recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getTillToday: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Today's and yesterday's sales. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TillDay"];
                 };
             };
             401: components["responses"]["Error"];

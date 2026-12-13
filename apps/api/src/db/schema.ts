@@ -1,10 +1,11 @@
 import { sql } from 'drizzle-orm';
-import { bigserial, boolean, check, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, check, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 // Row level security and the app role's grants are in drizzle/0001_rls.sql.
 
 export const userRole = pgEnum('user_role', ['super_admin', 'demo', 'manager', 'cashier']);
 export const moduleSource = pgEnum('module_source', ['included', 'subscription', 'admin']);
+export const salePayment = pgEnum('sale_payment', ['cash', 'credit']);
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
@@ -91,9 +92,19 @@ export const sales = pgTable(
     id: bigserial('id', { mode: 'bigint' }).primaryKey(),
     shopId: uuid('shop_id').notNull().references(() => shops.id, { onDelete: 'cascade' }),
     totalFcfa: integer('total_fcfa').notNull(),
+    payment: salePayment('payment').notNull().default('cash'),
+    // The customer of a sale on credit; its table and foreign key come with the credit module.
+    customerId: uuid('customer_id'),
+    // Chosen by the till for one cart and sent again on a retry: the sale is recorded once.
+    // Null for sales recorded before the till (seeded history).
+    idempotencyKey: uuid('idempotency_key'),
     createdAt: createdAt(),
   },
-  (t) => [index('sales_created_id').on(t.createdAt.desc(), t.id.desc()), index('sales_shop_created').on(t.shopId, t.createdAt)]
+  (t) => [
+    index('sales_created_id').on(t.createdAt.desc(), t.id.desc()),
+    index('sales_shop_created').on(t.shopId, t.createdAt),
+    uniqueIndex('sales_shop_idempotency_key').on(t.shopId, t.idempotencyKey),
+  ]
 );
 
 export const products = pgTable(
@@ -114,6 +125,24 @@ export const products = pgTable(
     check('products_stock_not_negative', sql`${t.stock} >= 0`),
     check('products_price_not_negative', sql`${t.priceFcfa} >= 0`),
     check('products_alert_not_negative', sql`${t.alertAt} >= 0`),
+  ]
+);
+
+/** The lines of a till sale, at the price read from the catalog when it was sold. */
+export const saleItems = pgTable(
+  'sale_items',
+  {
+    saleId: bigint('sale_id', { mode: 'bigint' }).notNull().references(() => sales.id, { onDelete: 'cascade' }),
+    // Copied from the sale, for row level security.
+    shopId: uuid('shop_id').notNull().references(() => shops.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id').notNull().references(() => products.id),
+    quantity: integer('quantity').notNull(),
+    unitPriceFcfa: integer('unit_price_fcfa').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.saleId, t.productId] }),
+    check('sale_items_quantity_positive', sql`${t.quantity} >= 1`),
+    check('sale_items_price_not_negative', sql`${t.unitPriceFcfa} >= 0`),
   ]
 );
 
