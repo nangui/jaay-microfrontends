@@ -3,17 +3,40 @@ import { webhooks } from '@polar-sh/sdk/2026-10';
 import { eq } from 'drizzle-orm';
 import { Public } from '../auth/roles.js';
 import { DB, type Db } from '../db/client.js';
-import { webhookEvents } from '../db/schema.js';
-import { isUuid } from '../db/tenant.js';
+import { modules, webhookEvents } from '../db/schema.js';
+import { isUuid, type Tx } from '../db/tenant.js';
 import { ApiError } from '../http/api-error.js';
 import { ModulesService } from '../modules/modules.service.js';
 
 /** Events that change access. canceled keeps access until the period ends, then revoked arrives. */
 const ACCESS: Record<string, boolean> = { 'subscription.active': true, 'subscription.revoked': false };
 
+/**
+ * What is read from an event. For subscriptions, data is the SDK's Subscription (product_id,
+ * customer.external_id, metadata), but the SDK checks the signature, not the fields: any may lack.
+ */
+interface PolarEvent {
+  type: string;
+  timestamp?: string;
+  data?: { product_id?: unknown; customer?: { external_id?: unknown } | null; metadata?: Record<string, unknown> };
+}
+
+interface AccessChange {
+  shopId: string;
+  moduleKey: string;
+  active: boolean;
+  at: Date;
+}
+
 interface RawRequest {
   rawBody?: Buffer;
   headers: Record<string, string | string[] | undefined>;
+}
+
+/** Records a webhook-id; false if it already was. A concurrent duplicate waits here for the first to end. */
+async function record(db: Db | Tx, webhookId: string): Promise<boolean> {
+  const rows = await db.insert(webhookEvents).values({ webhookId }).onConflictDoNothing().returning({ id: webhookEvents.webhookId });
+  return rows.length === 1;
 }
 
 @Controller('webhooks/polar')
@@ -33,9 +56,9 @@ export class WebhookController {
     const headers = Object.fromEntries(
       Object.entries(req.headers).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : []))
     ) as Record<string, string>;
-    let event: { type: string; timestamp?: string; data?: { metadata?: Record<string, unknown> } };
+    let event: PolarEvent;
     try {
-      event = (await webhooks.validateEvent(req.rawBody ?? '', headers, process.env.POLAR_WEBHOOK_SECRET ?? '')) as typeof event;
+      event = (await webhooks.validateEvent(req.rawBody ?? '', headers, process.env.POLAR_WEBHOOK_SECRET ?? '')) as PolarEvent;
     } catch (err) {
       if (err instanceof webhooks.PolarWebhookVerificationError) throw new ApiError(403, 'bad_signature', 'Signature does not match');
       if (err instanceof webhooks.PolarWebhookUnknownTypeError) return;
@@ -45,24 +68,38 @@ export class WebhookController {
 
     // Polar may deliver an event more than once: the webhook-id is applied once.
     const webhookId = headers['webhook-id'];
-    const [seen] = await this.db.select().from(webhookEvents).where(eq(webhookEvents.webhookId, webhookId));
-    if (seen) return;
-
-    const active = ACCESS[event.type];
-    const { shopId, moduleKey } = event.data?.metadata ?? {};
-    // The SDK checks the signature, not the fields: a signed event can still lack them.
-    const at = new Date(event.timestamp ?? Number.NaN);
-    if (active !== undefined) {
-      if (typeof shopId === 'string' && isUuid(shopId) && typeof moduleKey === 'string' && !Number.isNaN(at.getTime())) {
-        // An event older than the one that set the current state is ignored by setActive.
-        await this.modules.setActive(shopId, moduleKey, active, 'subscription', at).catch((err) => {
-          if (err instanceof ApiError && err.getStatus() === 404) return this.logger.warn(`${event.type}: ${err.message}`);
-          throw err;
-        });
-      } else {
-        this.logger.warn(`${event.type} without a timestamp or shopId and moduleKey metadata, ignored`);
-      }
+    const change = await this.accessChange(event, webhookId);
+    if (!change) {
+      await record(this.db, webhookId);
+      return;
     }
-    await this.db.insert(webhookEvents).values({ webhookId }).onConflictDoNothing();
+    // The webhook-id is recorded in the change's transaction: a change that fails records
+    // nothing, so Polar's retry applies it. An event older than the current state is ignored.
+    const { shopId, moduleKey, active, at } = change;
+    await this.modules.setActive(shopId, moduleKey, active, 'subscription', at, (tx) => record(tx, webhookId)).catch(async (err) => {
+      if (!(err instanceof ApiError && err.getStatus() === 404)) throw err;
+      this.logger.warn(`${event.type} ${webhookId}: ${err.message}, ignored`);
+      await record(this.db, webhookId);
+    });
+  }
+
+  /**
+   * The change an event asks for, or null. The metadata is what our checkout set, so the event
+   * acts only if Polar's own fields agree: the module's product, and the shop as the customer.
+   * Warnings name the event and webhook-id only.
+   */
+  private async accessChange(event: PolarEvent, webhookId: string): Promise<AccessChange | null> {
+    const active = ACCESS[event.type];
+    if (active === undefined) return null;
+    const ignore = (why: string) => (this.logger.warn(`${event.type} ${webhookId} ${why}, ignored`), null);
+    const { shopId, moduleKey } = event.data?.metadata ?? {};
+    const at = new Date(event.timestamp ?? Number.NaN);
+    if (typeof shopId !== 'string' || !isUuid(shopId) || typeof moduleKey !== 'string' || Number.isNaN(at.getTime())) {
+      return ignore('without a timestamp or shopId and moduleKey metadata');
+    }
+    const [module] = await this.db.select({ productId: modules.polarProductId }).from(modules).where(eq(modules.key, moduleKey));
+    if (!module?.productId || event.data?.product_id !== module.productId) return ignore('is not for its module\'s product');
+    if (event.data?.customer?.external_id !== shopId) return ignore('is not for its shop as the customer');
+    return { shopId, moduleKey, active, at };
   }
 }

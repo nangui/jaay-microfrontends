@@ -1,5 +1,6 @@
 import 'reflect-metadata';
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import type { Logger } from '@nestjs/common';
 import { NodeAdapter, type NestNodeApplication } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import pg from 'pg';
@@ -7,10 +8,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vit
 import { AppModule } from '../src/app.module.js';
 import { signToken } from '../src/auth/token.js';
 import { POLAR, SandboxPolar, type PolarGateway } from '../src/billing/polar.js';
+import { WebhookController } from '../src/billing/webhook.controller.js';
 import { createDb, createPool } from '../src/db/client.js';
 import { MODULE_EVENTS, type ModuleEvents } from '../src/modules/module-events.js';
 import { expectContract } from './contract.js';
 import { appConfig, ownerConfig, TEST_DB } from './support/pg.js';
+import { CREDIT_PRODUCT, deliver as deliverTo, subscription } from './support/polar.js';
 
 const pool = createPool(appConfig());
 const owner = new pg.Pool(ownerConfig(TEST_DB));
@@ -18,7 +21,7 @@ const published: Parameters<ModuleEvents['publish']>[0][] = [];
 let app: NestNodeApplication;
 
 beforeAll(async () => {
-  await owner.query("update modules set polar_product_id = 'prod_test_credit' where key = 'credit'");
+  await owner.query("update modules set polar_product_id = $1 where key = 'credit'", [CREDIT_PRODUCT]);
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(createDb(pool))] })
     .overrideProvider(MODULE_EVENTS)
     .useValue({ publish: async (msg) => void published.push(msg) } satisfies ModuleEvents)
@@ -44,23 +47,9 @@ async function newShop() {
 const authed = (method: 'GET' | 'POST', url: string, token: string) =>
   app.inject({ method, url, headers: { authorization: `Bearer ${token}` } });
 
-/** A Polar delivery, signed like Standard Webhooks with the test secret. */
-function deliver(event: object | string, { id = randomUUID(), secret = process.env.POLAR_WEBHOOK_SECRET! } = {}) {
-  const body = typeof event === 'string' ? event : JSON.stringify(event);
-  const ts = Math.floor(Date.now() / 1000);
-  const signature = createHmac('sha256', secret).update(`${id}.${ts}.${body}`).digest('base64');
-  return app.inject({
-    method: 'POST',
-    url: '/webhooks/polar',
-    payload: body,
-    headers: { 'content-type': 'application/json', 'webhook-id': id, 'webhook-timestamp': String(ts), 'webhook-signature': `v1,${signature}` },
-  });
-}
-const subscription = (type: string, shopId: string, timestamp: string) => ({
-  type,
-  timestamp,
-  data: { id: `sub_${shopId}`, status: 'active', metadata: { shopId, moduleKey: 'credit' } },
-});
+const deliver = (event: object | string, options?: { id?: string; secret?: string }) => deliverTo(app, event, options);
+const recorded = async (webhookId: string) =>
+  (await owner.query('select 1 from webhook_events where webhook_id = $1', [webhookId])).rowCount === 1;
 async function creditOf(token: string) {
   const res = await authed('GET', '/shops/me/modules', token);
   return res.json().modules.find((m: { key: string }) => m.key === 'credit');
@@ -155,6 +144,49 @@ describe('webhooks', () => {
     expect(bad.statusCode).toBe(400);
     expect(bad.json().error.code).toBe('invalid');
     await expectContract(bad, 'receivePolarWebhook');
+  });
+
+  // The metadata is only what the checkout was given: product and customer must agree with it.
+  type Event = ReturnType<typeof subscription>;
+  test.each<[string, (e: Event, otherShop: string) => void]>([
+    ['the product of another module', (e) => void (e.data.product_id = 'prod_test_other')],
+    ['no product', (e) => void (e.data.product_id = undefined)],
+    ['the customer of another shop', (e, otherShop) => void (e.data.customer.external_id = otherShop)],
+    ['a customer without external id', (e) => void (e.data.customer.external_id = null)],
+  ])('an event with %s is recorded and ignored, with a warning that names no shop', async (_, spoil) => {
+    const [shop, other] = await Promise.all([newShop(), newShop()]);
+    const event = subscription('subscription.active', shop.shopId, new Date().toISOString());
+    spoil(event, other.shopId);
+    const { logger } = app.get(WebhookController) as unknown as { logger: Logger };
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+    const id = randomUUID();
+    const res = await deliver(event, { id });
+    const logged = warn.mock.calls.map((c) => String(c[0])).join('\n');
+    warn.mockRestore();
+    expect(res.statusCode).toBe(202);
+    expect((await creditOf(shop.token)).active).toBe(false);
+    expect((await creditOf(other.token)).active).toBe(false);
+    expect(published).toHaveLength(0);
+    expect(await recorded(id)).toBe(true);
+    expect(logged).toContain('subscription.active');
+    expect(logged).toContain(id);
+    expect(logged).not.toContain(shop.shopId);
+    expect(logged).not.toContain(other.shopId);
+  });
+
+  test('a change that fails records nothing, so Polar\'s retry applies it', async () => {
+    const shop = await newShop();
+    const events = app.get<ModuleEvents>(MODULE_EVENTS);
+    const down = vi.spyOn(events, 'publish').mockRejectedValueOnce(new Error('relay down'));
+    const id = randomUUID();
+    const event = subscription('subscription.active', shop.shopId, new Date().toISOString());
+    expect((await deliver(event, { id })).statusCode).toBe(500);
+    down.mockRestore();
+    expect(await recorded(id)).toBe(false);
+    expect((await creditOf(shop.token)).active).toBe(false);
+    expect((await deliver(event, { id })).statusCode).toBe(202);
+    expect(await recorded(id)).toBe(true);
+    expect((await creditOf(shop.token)).active).toBe(true);
   });
 });
 

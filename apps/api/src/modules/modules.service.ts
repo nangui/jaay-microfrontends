@@ -42,10 +42,20 @@ export class ModulesService {
    * Polar event by its own time, any other by now) and a change older than the last one recorded
    * is ignored, even when it would change nothing: a late, older event must not win later.
    * Subscriptions never switch an included module. Publishes only when something changed.
+   * once, if given, runs first in the same transaction: false means the change was already made
+   * (a duplicate) and nothing happens; a change that fails undoes what once wrote.
    */
-  async setActive(shopId: string, key: string, active: boolean, source: Source, eventAt?: Date): Promise<ShopModule[]> {
+  async setActive(
+    shopId: string,
+    key: string,
+    active: boolean,
+    source: Source,
+    eventAt?: Date,
+    once?: (tx: Tx) => Promise<boolean>
+  ): Promise<ShopModule[]> {
     const charges = await this.charges();
     return withShop(this.db, shopId, async (tx) => {
+      if (once && !(await once(tx))) return this.read(tx, shopId, charges);
       await this.lockShop(tx, shopId, true);
       const before = await this.read(tx, shopId, charges);
       const current = before.find((m) => m.key === key);

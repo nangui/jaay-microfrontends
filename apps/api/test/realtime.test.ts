@@ -14,6 +14,7 @@ import { RealtimeService } from '../src/realtime/realtime.service.js';
 import { Relay } from '../src/realtime/relay.js';
 import { expectContract } from './contract.js';
 import { appConfig, ownerConfig, TEST_DB } from './support/pg.js';
+import { CREDIT_PRODUCT, deliver, subscription } from './support/polar.js';
 
 // Two API instances on the same database, as two Vercel instances would be.
 const pool = createPool(appConfig());
@@ -147,6 +148,39 @@ describe('realtime', () => {
       await owner.query("update modules set polar_product_id = $1 where key = 'credit'", [product]);
       client.ws.close();
     }
+  });
+
+  describe('the same Polar delivery twice at once', () => {
+    beforeAll(async () => void (await owner.query("update modules set polar_product_id = $1 where key = 'credit'", [CREDIT_PRODUCT])));
+    const rows = async (id: string) => (await owner.query('select 1 from webhook_events where webhook_id = $1', [id])).rowCount;
+
+    test('identical, on two instances: one change, one realtime message, recorded once', async () => {
+      const shop = await newShop(one, 'Boutique Doublon');
+      const client = await signedIn(one, shop.token);
+      const id = randomUUID();
+      const event = subscription('subscription.active', shop.shopId, new Date().toISOString());
+      const res = await Promise.all([deliver(one, event, { id }), deliver(two, event, { id })]);
+      expect(res.map((r) => r.statusCode)).toEqual([202, 202]);
+      await sleep(1000);
+      expect(client.messages.slice(1).map(credit)).toMatchObject([{ active: true }]);
+      expect(await rows(id)).toBe(1);
+      client.ws.close();
+    });
+
+    test('one webhook-id, whatever its content, applies once', async () => {
+      const [a, b] = await Promise.all([newShop(one, 'Boutique Course A'), newShop(one, 'Boutique Course B')]);
+      const clients = await Promise.all([signedIn(one, a.token), signedIn(two, b.token)]);
+      const id = randomUUID();
+      const at = new Date().toISOString();
+      await Promise.all([
+        deliver(one, subscription('subscription.active', a.shopId, at), { id }),
+        deliver(two, subscription('subscription.active', b.shopId, at), { id }),
+      ]);
+      await sleep(1000);
+      expect(clients.flatMap((c) => c.messages.slice(1))).toHaveLength(1);
+      expect(await rows(id)).toBe(1);
+      for (const c of clients) c.ws.close();
+    });
   });
 
   test('after its LISTEN connection drops, an instance resends the current state, changes made meanwhile included', async () => {
