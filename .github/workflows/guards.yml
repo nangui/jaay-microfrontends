@@ -24,6 +24,13 @@ jobs:
       - name: Guard tests
         run: node --test 'tools/guards/*.test.mjs'
 
+      # The mobile themes are generated from tokens.json and committed (pnpm tokens:mobile).
+      - name: Mobile tokens up to date
+        run: |
+          node --test 'tools/tokens/*.test.mjs'
+          node tools/tokens/generate-mobile.mjs
+          git diff --exit-code -- apps/mobile-rn/host/src/theme/tokens.ts apps/mobile-flutter/packages/core/lib/tokens.g.dart apps/mobile-kmp/shared/src/commonMain/kotlin/dev/jaay/theme/Tokens.kt
+
       - name: Secrets and size, per commit
         env:
           BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}

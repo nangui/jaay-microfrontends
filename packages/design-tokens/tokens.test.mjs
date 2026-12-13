@@ -62,6 +62,13 @@ test('the three font families are the doc\'s', () => {
   }
 });
 
+test('tokens.json carries only the font weights of the doc', () => {
+  assert.match(doc, /`font-display` \| Fraunces 700 \|/);
+  assert.match(doc, /`font-body` \| IBM Plex Sans 400\/600 \|/);
+  assert.match(doc, /`font-num` \| IBM Plex Mono 500 /);
+  assert.deepEqual(json.fontWeight, { display: 700, body: 400, 'body-strong': 600, num: 500 });
+});
+
 test('no presentation-only token leaks into the shared files', () => {
   for (const name of ['canvas', 'frame-a', 'frame-b', 'r-screen', 'r-frame']) {
     assert.equal(cssVar(name), undefined, `--${name}`);
