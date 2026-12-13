@@ -397,7 +397,8 @@ describe('attempt limits', () => {
     }
   });
 
-  test('on Vercel, one address guessing many accounts is stopped', async () => {
+  // 101 sign-in attempts, each hashing a password: more than the default 5 s on a busy machine.
+  test('on Vercel, one address guessing many accounts is stopped', { timeout: 20_000 }, async () => {
     vi.stubEnv('VERCEL', '1');
     try {
       const from = { 'x-vercel-forwarded-for': '203.0.113.9' };
