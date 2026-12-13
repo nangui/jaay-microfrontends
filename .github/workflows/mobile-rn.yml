@@ -1,0 +1,47 @@
+# React Native host: types, unit tests and the JavaScript bundles for both platforms, without a simulator.
+# The app lives outside the pnpm workspace (ADR 0004): it installs from its own lockfile.
+name: mobile-rn
+
+on:
+  push:
+    paths: ['apps/mobile-rn/**', 'packages/contract/openapi.yaml', '.github/workflows/mobile-rn.yml']
+  pull_request:
+    paths: ['apps/mobile-rn/**', 'packages/contract/openapi.yaml', '.github/workflows/mobile-rn.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile-rn/host
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install
+        run: |
+          corepack enable
+          pnpm install --ignore-workspace --frozen-lockfile
+
+      - name: API types up to date
+        run: |
+          pnpm generate:api
+          git diff --exit-code src/api/schema.d.ts
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test --ci
+
+      - name: JavaScript bundles
+        run: |
+          pnpm bundle:ios
+          pnpm bundle:android
