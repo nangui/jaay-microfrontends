@@ -88,7 +88,7 @@ describe('realtime', () => {
     const first = client.next();
     client.ws.send(JSON.stringify({ type: 'auth', token: shop.token }));
     const msg = await first;
-    expect(msg).toMatchObject({ type: 'modules.changed', shopId: shop.shopId });
+    expect(msg).toMatchObject({ v: 1, type: 'modules.changed', shopId: shop.shopId });
     expect(msg.modules.map((m) => m.key)).toEqual(['till', 'catalog', 'credit']);
     client.ws.close();
   });

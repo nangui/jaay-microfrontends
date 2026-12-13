@@ -1,0 +1,10 @@
+{
+  "token": "example-access-token",
+  "user": {
+    "id": "3f6b1c2a-8e4d-4a7b-9c5e-1d2f3a4b5c6d",
+    "role": "manager",
+    "shopId": "7d4f2c1e-9b3a-4e8d-a6f5-2c1b0e9d8a7f",
+    "shopName": "Boutique Awa Diop",
+    "login": "awa.diop@example.sn"
+  }
+}

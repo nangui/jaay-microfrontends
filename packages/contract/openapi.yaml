@@ -6,12 +6,21 @@ info:
     Shop management SaaS (stock, till, customer credit). The shop always comes from the token,
     never from a parameter sent by the client.
 
-    Realtime: WebSocket at `/ws`. The client sends `{ "type": "auth", "token": "<jwt>" }` within
-    5 s, or the server closes with code 4401. The web shop space adds `"client": "web"`, so it is
-    not counted in `connectedPhones`. The server then sends a `RealtimeMessage` with the
-    shop's full module state, and again on every change.
+    ## Realtime
+
+    - WebSocket at `/ws`. Within 5 s the client sends `{ "type": "auth", "token": "<jwt>" }`.
+      The web shop space adds `"client": "web"`, so it is not counted in `connectedPhones`.
+    - The server then sends a `RealtimeMessage` with the shop's full module state, and again on
+      every change. Every message carries its format version `v`.
+    - Close codes: `4401` unauthorized (bad token, no auth message within 5 s, or the token
+      expired), `4403` the account has no shop.
+    - Vercel closes a connection after at most 300 s. The client reconnects, authenticates again
+      and receives the full state again.
 servers:
+  - url: https://jaay-api.vercel.app
+    description: production
   - url: http://localhost:3000
+    description: local
 security:
   - bearer: []
 paths:
@@ -316,8 +325,9 @@ components:
         source: { type: string, enum: [included, subscription, admin] }
     RealtimeMessage:
       type: object
-      required: [type, shopId, modules, emittedAt]
+      required: [v, type, shopId, modules, emittedAt]
       properties:
+        v: { const: 1, description: Message format version. }
         type: { const: modules.changed }
         shopId: { type: string, format: uuid }
         modules: { type: array, items: { $ref: '#/components/schemas/ShopModule' } }

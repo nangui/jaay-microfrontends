@@ -22,7 +22,7 @@ export function session(role: 'manager' | 'cashier' = 'manager'): Session {
 }
 
 export function changed(modules: ShopModule[]): RealtimeMessage {
-  return { type: 'modules.changed', shopId: SHOP, modules, emittedAt: new Date().toISOString() };
+  return { v: 1, type: 'modules.changed', shopId: SHOP, modules, emittedAt: new Date().toISOString() };
 }
 
 export interface Call { method: string; path: string; body: unknown }

@@ -237,6 +237,12 @@ importers:
       '@seriousme/openapi-schema-validator':
         specifier: 2.12.0
         version: 2.12.0
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
+      ajv-formats:
+        specifier: 3.0.1
+        version: 3.0.1(ajv@8.20.0)
       openapi-typescript:
         specifier: 7.13.0
         version: 7.13.0(typescript@5.9.3)

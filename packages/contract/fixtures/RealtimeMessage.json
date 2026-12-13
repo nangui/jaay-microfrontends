@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "type": "modules.changed",
+  "shopId": "7d4f2c1e-9b3a-4e8d-a6f5-2c1b0e9d8a7f",
+  "modules": [
+    { "key": "till", "name": "Caisse", "included": true, "active": true, "position": 1, "priceFcfa": null, "charged": null, "source": "included" },
+    { "key": "catalog", "name": "Catalogue & stock", "included": true, "active": true, "position": 2, "priceFcfa": null, "charged": null, "source": "included" },
+    { "key": "credit", "name": "Crédit client", "included": false, "active": true, "position": 3, "priceFcfa": 5000, "charged": { "amount": 762, "currency": "eur" }, "source": "subscription" }
+  ],
+  "emittedAt": "2026-12-13T09:30:00.000Z"
+}

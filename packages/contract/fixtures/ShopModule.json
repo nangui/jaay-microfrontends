@@ -1,0 +1,10 @@
+{
+  "key": "credit",
+  "name": "Crédit client",
+  "included": false,
+  "active": true,
+  "position": 3,
+  "priceFcfa": 5000,
+  "charged": { "amount": 762, "currency": "eur" },
+  "source": "subscription"
+}

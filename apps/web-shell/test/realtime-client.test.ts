@@ -16,7 +16,7 @@ class FakeSocket implements SocketLike {
   drop(code = 1006) { this.onclose?.({ code }); }
 }
 
-const state = { type: 'modules.changed', shopId: 's', modules: [], emittedAt: '2026-12-11T10:00:00Z' };
+const state = { v: 1, type: 'modules.changed', shopId: 's', modules: [], emittedAt: '2026-12-11T10:00:00Z' };
 let client: RealtimeClient;
 
 beforeEach(() => {

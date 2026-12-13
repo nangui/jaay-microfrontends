@@ -107,7 +107,7 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
     await this.relay.start();
     await this.savePresence();
     const modules = await this.moduleRef.get(ModulesService, { strict: false }).list(shopId);
-    this.send(ws, { type: 'modules.changed', shopId, modules, emittedAt: new Date().toISOString() });
+    this.send(ws, { v: 1, type: 'modules.changed', shopId, modules, emittedAt: new Date().toISOString() });
   }
 
   private async leave(shopId: string, ws: WebSocket): Promise<void> {

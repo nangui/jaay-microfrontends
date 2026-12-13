@@ -334,6 +334,11 @@ export interface components {
             source: "included" | "subscription" | "admin";
         };
         RealtimeMessage: {
+            /**
+             * @description Message format version.
+             * @constant
+             */
+            v: 1;
             /** @constant */
             type: "modules.changed";
             /** Format: uuid */
