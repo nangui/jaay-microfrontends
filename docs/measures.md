@@ -161,6 +161,8 @@ node --test 'tools/bundle/*.test.mjs'       # includes a copy of the build with 
 
 To grow a bundle on purpose, raise `budget.json` in the same commit as the change and give the reason in the commit message. When a fix makes a bundle smaller, lower the budget with it.
 
+Budget raised on 2026-12-13: web-admin `AdminPage-*.js` 7,655 B gzip before, 7,710 B after, budget 7,705 B to 8,096 B (after + 5 %), because the views now take injected services and the exposed page only provides them (Task 9 quater).
+
 ## Mobile
 
 Measured later (J19).

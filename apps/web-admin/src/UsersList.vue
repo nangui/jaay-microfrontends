@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref, shallowRef } from 'vue';
-import type { Api, User } from './types.js';
+import { useAdminService } from './services/inject.js';
+import type { User } from './types.js';
 
 const ROLE: Record<User['role'], string> = { manager: 'gérant·e', cashier: 'caissier·ère', super_admin: 'super-admin', demo: 'démo' };
 
 /** Every user, 100 at a time by nextCursor. */
-const props = defineProps<{ api: Api }>();
+const service = useAdminService();
 const users = shallowRef<User[]>([]);
 const next = ref<string | null | undefined>(undefined);
 const loading = ref(false);
@@ -14,12 +15,11 @@ const error = ref('');
 async function more() {
   loading.value = true;
   error.value = '';
-  const query = next.value ? { cursor: next.value } : {};
-  const { data } = await props.api.GET('/admin/users', { params: { query } }).catch(() => ({ data: undefined }));
+  const result = await service.users(next.value ?? null);
   loading.value = false;
-  if (!data) return void (error.value = 'Les utilisateurs n’ont pas pu être chargés.');
-  users.value = [...users.value, ...data.items];
-  next.value = data.nextCursor;
+  if (!result.ok) return void (error.value = 'Les utilisateurs n’ont pas pu être chargés.');
+  users.value = [...users.value, ...result.data.items];
+  next.value = result.data.nextCursor;
 }
 onMounted(more);
 </script>

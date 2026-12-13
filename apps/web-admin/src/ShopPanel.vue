@@ -2,14 +2,16 @@
 import { ref, watch } from 'vue';
 import AppPreview from '@jaay/web-kit/AppPreview.vue';
 import AppIcon from '@jaay/web-kit/AppIcon.vue';
-import type { AdminShop, Api, ShopModule } from './types.js';
+import { useAdminService } from './services/inject.js';
+import type { AdminShop, ShopModule } from './types.js';
 
 /**
  * One shop's modules with on/off switches (also the kill switch in an incident) and a read-only
  * preview of its app. The back-office has no live connection: it shows the state after its own change.
  */
-const props = defineProps<{ api: Api; shop: AdminShop; readOnly: boolean }>();
+const props = defineProps<{ shop: AdminShop; readOnly: boolean }>();
 const emit = defineEmits<{ changed: [shopId: string, key: string, active: boolean] }>();
+const service = useAdminService();
 const modules = ref<ShopModule[] | null>(null);
 const saving = ref<string | null>(null);
 const error = ref('');
@@ -20,9 +22,9 @@ async function load(id: string) {
   modules.value = null;
   error.value = notice.value = '';
   fresh.value = null;
-  const { data } = await props.api.GET('/admin/shops/{shopId}/modules', { params: { path: { shopId: id } } }).catch(() => ({ data: undefined }));
+  const result = await service.shopModules(id);
   if (props.shop.id !== id) return;
-  if (data) modules.value = data.modules;
+  if (result.ok) modules.value = result.data;
   else error.value = 'Les modules de ce commerce n’ont pas pu être chargés.';
 }
 watch(() => props.shop.id, load, { immediate: true });
@@ -34,9 +36,8 @@ async function toggle(m: ShopModule) {
   saving.value = m.key;
   error.value = '';
   notice.value = 'Enregistrement…';
-  const { data } = await props.api
-    .PATCH('/admin/shops/{shopId}/modules/{key}', { params: { path: { shopId: shop.id, key: m.key } }, body: { active: !m.active } })
-    .catch(() => ({ data: undefined }));
+  const result = await service.setModule(shop.id, m.key, !m.active);
+  const data = result.ok ? result.data : undefined;
   saving.value = null;
   if (data) emit('changed', shop.id, m.key, data.active);
   if (props.shop.id !== shop.id) return;
