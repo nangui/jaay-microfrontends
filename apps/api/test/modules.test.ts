@@ -220,6 +220,23 @@ describe('seed', () => {
     expect(rows.every((r) => r.alerts >= 1)).toBe(true);
   });
 
+  test("Boutique Ndiaye gets the mockup's two customers on credit once, also on a database seeded before the ledger", async () => {
+    const { seed } = await import('../scripts/seed.js');
+    const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' };
+    await seed(db, options);
+    await owner.query("delete from customers where shop_id in (select id from shops where demo and name = 'Boutique Ndiaye')");
+    await seed(db, options);
+    await seed(db, options);
+    const { rows } = await owner.query(`
+      select s.name as shop, c.name, sum(case when e.kind = 'purchase' then e.amount_fcfa else -e.amount_fcfa end)::int as owed
+      from customers c join shops s on s.id = c.shop_id join credit_entries e on e.customer_id = c.id
+      where s.demo group by s.name, c.name order by c.name`);
+    expect(rows).toEqual([
+      { shop: 'Boutique Ndiaye', name: 'Fatou Diop', owed: 12_500 },
+      { shop: 'Boutique Ndiaye', name: 'Moussa Sarr', owed: 13_550 },
+    ]);
+  });
+
   test('a shop named like a demo shop is not one: the seed finds its shops by the demo flag', async () => {
     const { seed } = await import('../scripts/seed.js');
     // A database seeded before the demo flag existed: same names, demo still false.

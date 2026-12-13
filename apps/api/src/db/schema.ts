@@ -1,11 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, boolean, check, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, check, foreignKey, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 // Row level security and the app role's grants are in drizzle/0001_rls.sql.
 
 export const userRole = pgEnum('user_role', ['super_admin', 'demo', 'manager', 'cashier']);
 export const moduleSource = pgEnum('module_source', ['included', 'subscription', 'admin']);
 export const salePayment = pgEnum('sale_payment', ['cash', 'credit']);
+export const creditEntryKind = pgEnum('credit_entry_kind', ['purchase', 'repayment']);
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
@@ -93,17 +94,24 @@ export const sales = pgTable(
     shopId: uuid('shop_id').notNull().references(() => shops.id, { onDelete: 'cascade' }),
     totalFcfa: integer('total_fcfa').notNull(),
     payment: salePayment('payment').notNull().default('cash'),
-    // The customer of a sale on credit; its table and foreign key come with the credit module.
+    // The customer of a sale on credit, of the same shop (foreign key below).
     customerId: uuid('customer_id'),
     // Chosen by the till for one cart and sent again on a retry: the sale is recorded once.
     // Null for sales recorded before the till (seeded history).
     idempotencyKey: uuid('idempotency_key'),
+    // Who recorded it: null for seeded history and once that user is deleted.
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => [
+    // Target of the (sale, shop) foreign key of credit entries.
+    unique('sales_id_shop').on(t.id, t.shopId),
     index('sales_created_id').on(t.createdAt.desc(), t.id.desc()),
     index('sales_shop_created').on(t.shopId, t.createdAt),
     uniqueIndex('sales_shop_idempotency_key').on(t.shopId, t.idempotencyKey),
+    // With the shop in the key, a sale can only name a customer of its own shop. A null
+    // customer (every cash sale) is not checked.
+    foreignKey({ name: 'sales_customer_fk', columns: [t.customerId, t.shopId], foreignColumns: [customers.id, customers.shopId] }),
   ]
 );
 
@@ -143,6 +151,50 @@ export const saleItems = pgTable(
     primaryKey({ columns: [t.saleId, t.productId] }),
     check('sale_items_quantity_positive', sql`${t.quantity} >= 1`),
     check('sale_items_price_not_negative', sql`${t.unitPriceFcfa} >= 0`),
+  ]
+);
+
+/** A shop's customers who buy on credit. What one owes is the sum of their credit entries. */
+export const customers = pgTable(
+  'customers',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    shopId: uuid('shop_id').notNull().references(() => shops.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    phone: text('phone'),
+    createdAt: createdAt(),
+  },
+  // Target of the (customer, shop) foreign keys of sales and credit entries.
+  (t) => [unique('customers_id_shop').on(t.id, t.shopId)]
+);
+
+/** The ledger: a purchase on credit adds to what the customer owes, a repayment takes from it. */
+export const creditEntries = pgTable(
+  'credit_entries',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    shopId: uuid('shop_id').notNull().references(() => shops.id, { onDelete: 'cascade' }),
+    customerId: uuid('customer_id').notNull(),
+    kind: creditEntryKind('kind').notNull(),
+    amountFcfa: integer('amount_fcfa').notNull(),
+    // The sale on credit behind a purchase, of the same shop (foreign key below); null for a
+    // repayment and for seeded history.
+    saleId: bigint('sale_id', { mode: 'bigint' }),
+    // Chosen by the phone for one repayment and sent again on a retry.
+    idempotencyKey: uuid('idempotency_key'),
+    // Who recorded it: null for seeded history and once that user is deleted.
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ name: 'credit_entries_customer_fk', columns: [t.customerId, t.shopId], foreignColumns: [customers.id, customers.shopId] }).onDelete('cascade'),
+    foreignKey({ name: 'credit_entries_sale_fk', columns: [t.saleId, t.shopId], foreignColumns: [sales.id, sales.shopId] }),
+    check('credit_entries_sale_only_for_purchase', sql`${t.kind} = 'purchase' or ${t.saleId} is null`),
+    index('credit_entries_customer_created').on(t.customerId, t.createdAt),
+    // A sale is put on the ledger once, whatever the retries.
+    uniqueIndex('credit_entries_sale').on(t.saleId),
+    uniqueIndex('credit_entries_shop_idempotency_key').on(t.shopId, t.idempotencyKey),
+    check('credit_entries_amount_not_negative', sql`${t.amountFcfa} >= 0`),
   ]
 );
 

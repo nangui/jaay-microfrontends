@@ -14,6 +14,7 @@ import { WebhookController } from './billing/webhook.controller.js';
 import { PagesController } from './admin/pages.controller.js';
 import { CatalogController } from './catalog/catalog.controller.js';
 import { CreditController } from './credit/credit.controller.js';
+import { CreditService } from './credit/credit.service.js';
 import { TillController } from './till/till.controller.js';
 import { API_OPTIONS, type ApiOptions } from './api-options.js';
 import { MODULE_EVENTS } from './modules/module-events.js';
@@ -50,6 +51,7 @@ export class AppModule implements NestModule {
         AuthService,
         Sessions,
         ModulesService,
+        CreditService,
         ChargeCache,
       ],
     };

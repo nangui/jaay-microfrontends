@@ -216,10 +216,67 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Refused with `module_inactive` while the credit module is not active for the shop. */
+        /** @description Manager and cashier. Refused with `module_inactive` while the credit module is not active for the shop. */
         get: operations["listCreditAccounts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credit/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Manager and cashier. Refused with `module_inactive` while the credit module is not active. */
+        post: operations["createCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credit/customers/{customerId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Manager and cashier. A customer of another shop is 404 `not_found`. Refused with `module_inactive` while the credit module is not active. */
+        get: operations["listCreditEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credit/customers/{customerId}/repayments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Manager and cashier. Refused with `module_inactive` while the credit module is not active.
+         *     More than the balance is 422 `exceeds_balance`. A customer of another shop is 404 `not_found`.
+         *     The same `Idempotency-Key` sent again records nothing more and answers the first entry with 200,
+         *     even after the credit module was turned off. Sent again with another customer or amount, it
+         *     is 422 `idempotency_mismatch`.
+         */
+        post: operations["createRepayment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -297,7 +354,12 @@ export interface paths {
          *     of every line goes down in the same transaction as the sale: if one line lacks stock, the
          *     answer is 409 `out_of_stock` naming the product, and nothing is recorded. A product of
          *     another shop is 404 `not_found`. The same `Idempotency-Key` sent again (a retry after a
-         *     network error) records nothing more and answers the first sale with 200.
+         *     network error) records nothing more and answers the first sale with 200; sent again with
+         *     another cart (lines merged by product), payment or customer, it is 422 `idempotency_mismatch`.
+         *     With `payment: credit`, `customerId` is required (and refused with `cash`): the sale and the
+         *     customer's `purchase` entry are recorded together. The credit module must be active when the
+         *     sale is recorded, else 403 `module_inactive` and nothing is recorded; a customer of another
+         *     shop is 404 `not_found`.
          */
         post: operations["createSale"];
         delete?: never;
@@ -430,7 +492,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid" | "unauthorized" | "token_expired" | "bad_refresh" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "too_many_attempts" | "out_of_stock" | "internal";
+                code: "invalid" | "unauthorized" | "token_expired" | "bad_refresh" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "too_many_attempts" | "out_of_stock" | "exceeds_balance" | "idempotency_mismatch" | "internal";
                 message: string;
                 /**
                  * Format: uuid
@@ -512,6 +574,34 @@ export interface components {
             count: number;
             yesterdayTotalFcfa: number;
         };
+        /** @description Trimmed; blank is refused. */
+        CustomerName: string;
+        CreditAccount: {
+            /** Format: uuid */
+            customerId: string;
+            name: components["schemas"]["CustomerName"];
+            phone: string | null;
+            /** @description What the customer owes: purchases minus repayments. */
+            balanceFcfa: number;
+            /** Format: date-time */
+            lastEntryAt: string | null;
+        };
+        CreditEntry: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "purchase" | "repayment";
+            amountFcfa: components["schemas"]["NonNegativeInt"];
+            /** @description The sale on credit, for a purchase. */
+            saleId: string | null;
+            /**
+             * Format: uuid
+             * @description The user who recorded it; null for seeded history or a deleted user.
+             */
+            createdBy: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
         RealtimeMessage: {
             /**
              * @description Message format version.
@@ -586,6 +676,7 @@ export interface components {
         ModuleKey: "till" | "catalog" | "credit";
         ShopId: string;
         ProductId: string;
+        CustomerId: string;
         /** @description Chosen by the client for one cart, kept until it succeeds. */
         IdempotencyKey: string;
         Cursor: string;
@@ -887,19 +978,123 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Customer credit accounts. */
+            /** @description The shop's customers, largest balance first, and what they owe in all. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        accounts: Record<string, never>[];
+                        accounts: components["schemas"]["CreditAccount"][];
+                        /** @description Sum of every balance. */
+                        totalFcfa: number;
                     };
                 };
             };
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+        };
+    };
+    createCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: components["schemas"]["CustomerName"];
+                    /** @description Trimmed; blank means none. */
+                    phone?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Created, with nothing owed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditAccount"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    listCreditEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The customer's entries, most recent first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["CreditEntry"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    createRepayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Chosen by the client for one cart, kept until it succeeds. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                customerId: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amountFcfa: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The repayment already recorded with this key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditEntry"];
+                };
+            };
+            /** @description Recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditEntry"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listProducts: {
@@ -1040,7 +1235,12 @@ export interface operations {
                         quantity: number;
                     }[];
                     /** @enum {string} */
-                    payment: "cash";
+                    payment: "cash" | "credit";
+                    /**
+                     * Format: uuid
+                     * @description The customer who owes the sale: with `credit` only.
+                     */
+                    customerId?: string;
                 };
             };
         };
