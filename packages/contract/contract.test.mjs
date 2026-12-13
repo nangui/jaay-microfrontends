@@ -60,7 +60,7 @@ const fixtureFiles = () => readdirSync(fixtures).filter((f) => f.endsWith('.json
 
 test('the shared examples cover the schemas the mobile apps decode', () => {
   const names = fixtureFiles().map((f) => f.replace(/\.json$/, ''));
-  for (const name of ['Session', 'User', 'ShopModule', 'RealtimeMessage', 'Product']) assert.ok(names.includes(name), `no fixtures/${name}.json`);
+  for (const name of ['Session', 'User', 'ShopModule', 'RealtimeMessage', 'Product', 'Sale', 'TillDay']) assert.ok(names.includes(name), `no fixtures/${name}.json`);
 });
 
 test('every example is named after a schema and is valid against it', () => {
@@ -78,4 +78,11 @@ test('a realtime message without its version is refused', () => {
   const message = { type: 'modules.changed', shopId: '7d4f2c1e-9b3a-4e8d-a6f5-2c1b0e9d8a7f', modules: [], emittedAt: '2026-12-13T09:30:00Z' };
   assert.equal(validate(message), false);
   assert.equal(validate({ ...message, v: 1 }), true);
+});
+
+test('an out_of_stock error names the product short of stock', () => {
+  const validate = schema('Error');
+  const error = { code: 'out_of_stock', message: 'Not enough stock' };
+  assert.equal(validate({ error: { ...error, productId: '3b9e6f2a-1c4d-4e7f-8a2b-5d6c7e8f9a0b' } }), true);
+  assert.equal(validate({ error: { ...error, productId: 'riz' } }), false);
 });
