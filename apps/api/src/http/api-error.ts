@@ -4,7 +4,8 @@ import { ERROR_REPORTER, type ErrorReporter } from '../observability/sentry.js';
 
 export type ErrorCode =
   | 'invalid' | 'unauthorized' | 'token_expired' | 'bad_refresh' | 'bad_credentials' | 'forbidden' | 'read_only' | 'module_inactive'
-  | 'not_found' | 'login_taken' | 'already_active' | 'bad_signature' | 'no_billing' | 'too_many_attempts' | 'out_of_stock' | 'exceeds_balance' | 'internal';
+  | 'not_found' | 'login_taken' | 'already_active' | 'bad_signature' | 'no_billing' | 'too_many_attempts' | 'out_of_stock' | 'exceeds_balance' | 'idempotency_mismatch'
+  | 'internal';
 
 /** Fields the contract allows next to code and message (Error schema). */
 export interface ErrorDetails {
@@ -17,6 +18,9 @@ export class ApiError extends HttpException {
     super(message, status);
   }
 }
+
+/** A key sent again with a request other than the one it recorded: a client bug, never replayed. */
+export const idempotencyMismatch = () => new ApiError(422, 'idempotency_mismatch', 'This Idempotency-Key was used for another request');
 
 const BY_STATUS: Record<number, ErrorCode> = {
   400: 'invalid', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 413: 'invalid', 415: 'invalid', 422: 'invalid',

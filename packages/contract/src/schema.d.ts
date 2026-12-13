@@ -272,7 +272,9 @@ export interface paths {
         /**
          * @description Manager and cashier. Refused with `module_inactive` while the credit module is not active.
          *     More than the balance is 422 `exceeds_balance`. A customer of another shop is 404 `not_found`.
-         *     The same `Idempotency-Key` sent again records nothing more and answers the first entry with 200.
+         *     The same `Idempotency-Key` sent again records nothing more and answers the first entry with 200,
+         *     even after the credit module was turned off. Sent again with another customer or amount, it
+         *     is 422 `idempotency_mismatch`.
          */
         post: operations["createRepayment"];
         delete?: never;
@@ -352,7 +354,8 @@ export interface paths {
          *     of every line goes down in the same transaction as the sale: if one line lacks stock, the
          *     answer is 409 `out_of_stock` naming the product, and nothing is recorded. A product of
          *     another shop is 404 `not_found`. The same `Idempotency-Key` sent again (a retry after a
-         *     network error) records nothing more and answers the first sale with 200.
+         *     network error) records nothing more and answers the first sale with 200; sent again with
+         *     another cart (lines merged by product), payment or customer, it is 422 `idempotency_mismatch`.
          *     With `payment: credit`, `customerId` is required (and refused with `cash`): the sale and the
          *     customer's `purchase` entry are recorded together. The credit module must be active when the
          *     sale is recorded, else 403 `module_inactive` and nothing is recorded; a customer of another
@@ -489,7 +492,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid" | "unauthorized" | "token_expired" | "bad_refresh" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "too_many_attempts" | "out_of_stock" | "exceeds_balance" | "internal";
+                code: "invalid" | "unauthorized" | "token_expired" | "bad_refresh" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "too_many_attempts" | "out_of_stock" | "exceeds_balance" | "idempotency_mismatch" | "internal";
                 message: string;
                 /**
                  * Format: uuid

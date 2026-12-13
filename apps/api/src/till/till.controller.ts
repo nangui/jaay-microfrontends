@@ -6,7 +6,7 @@ import { DB, type Db } from '../db/client.js';
 import { products, saleItems, sales } from '../db/schema.js';
 import { isUuid, withShop, type Tx } from '../db/tenant.js';
 import { CreditService } from '../credit/credit.service.js';
-import { ApiError } from '../http/api-error.js';
+import { ApiError, idempotencyMismatch } from '../http/api-error.js';
 import { RequiresModule } from '../modules/requires-module.guard.js';
 
 const MAX_LINES = 100;
@@ -82,6 +82,11 @@ export class TillController {
       .returning(saleColumns);
     if (!header) {
       const [sale] = await tx.select(saleColumns).from(sales).where(and(eq(sales.shopId, shopId), eq(sales.idempotencyKey, key)));
+      // The recorded lines are one per product, as parseCart merges them.
+      const recorded = await tx.select({ productId: saleItems.productId, quantity: saleItems.quantity }).from(saleItems).where(eq(saleItems.saleId, sale.id));
+      const cart = new Map(lines);
+      const sameCart = recorded.length === cart.size && recorded.every((r) => cart.get(r.productId) === r.quantity);
+      if (!sameCart || sale.payment !== (customerId ? 'credit' : 'cash') || sale.customerId !== customerId) throw idempotencyMismatch();
       return { sale, created: false };
     }
     // A retry above answers the sale it recorded, even if credit was turned off since.

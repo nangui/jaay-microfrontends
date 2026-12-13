@@ -10,6 +10,7 @@ import { createDb, createPool } from '../src/db/client.js';
 import { MODULE_EVENTS } from '../src/modules/module-events.js';
 import { expectContract } from './contract.js';
 import { appConfig, ownerConfig, TEST_DB } from './support/pg.js';
+import { together, waitingOn } from './support/together.js';
 
 const owner = new pg.Pool(ownerConfig(TEST_DB));
 const pool = createPool(appConfig());
@@ -31,7 +32,7 @@ afterAll(async () => {
   await owner.end();
 });
 
-const call = (method: 'GET' | 'POST' | 'PATCH', url: string, token: string, payload?: object, headers: Record<string, string> = {}) =>
+const call = (method: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, token: string, payload?: object, headers: Record<string, string> = {}) =>
   app.inject({ method, url, payload, headers: { authorization: `Bearer ${token}`, ...headers } });
 const setCredit = (shopId: string, active: boolean) => call('PATCH', `/admin/shops/${shopId}/modules/credit`, admin, { active });
 const repay = (token: string, customerId: string, amountFcfa: unknown, key: string = randomUUID()) =>
@@ -53,6 +54,7 @@ async function customer(token: string, name: string, phone?: string): Promise<st
 /** A purchase written straight to the ledger, as a sale on credit does. */
 const purchase = (shopId: string, customerId: string, amountFcfa: number, at = 'now()') =>
   owner.query(`insert into credit_entries (shop_id, customer_id, kind, amount_fcfa, created_at) values ($1, $2, 'purchase', $3, ${at})`, [shopId, customerId, amountFcfa]);
+const lockCustomer = (id: string): [string, unknown[]] => ['select 1 from customers where id = $1 for update', [id]];
 const entriesOf = async (customerId: string) =>
   (await owner.query('select count(*)::int as n from credit_entries where customer_id = $1', [customerId])).rows[0].n as number;
 
@@ -146,26 +148,60 @@ describe('the ledger', () => {
     const shop = await newShop('Boutique Deux Caisses');
     const fatou = await customer(shop.manager, 'Fatou Diop');
     await purchase(shop.shopId, fatou, 5_000);
-    // Hold the customer row until both repayments wait on it, then let go.
-    const blocker = await owner.connect();
-    try {
-      await blocker.query('begin');
-      await blocker.query('select 1 from customers where id = $1 for update', [fatou]);
-      const both = Promise.all([repay(shop.cashier, fatou, 3_000), repay(shop.manager, fatou, 3_000)]);
-      let met = false;
-      for (let i = 0; i < 300 && !met; i++) {
-        const { rows } = await owner.query("select count(*)::int as n from pg_stat_activity where datname = $1 and wait_event_type = 'Lock'", [TEST_DB]);
-        met = rows[0].n >= 2;
-        if (!met) await new Promise((r) => setTimeout(r, 10));
-      }
-      await blocker.query('commit');
-      expect(met, 'the repayments never met inside the database').toBe(true);
-      const answers = await both;
-      expect(answers.map((r) => r.statusCode).sort()).toEqual([201, 422]);
-    } finally {
-      blocker.release();
-    }
+    const answers = await together(owner, lockCustomer(fatou), 2, () => [repay(shop.cashier, fatou, 3_000), repay(shop.manager, fatou, 3_000)]);
+    expect(answers.map((r) => r.statusCode).sort()).toEqual([201, 422]);
     expect((await call('GET', '/credit/accounts', shop.manager)).json().accounts[0].balanceFcfa).toBe(2_000);
+  });
+
+  test('a repayment and a module change at the same time both finish: every writer locks in one order', async () => {
+    for (const change of ['toggle', 'reorder'] as const) {
+      const shop = await newShop(`Boutique Verrou ${change}`);
+      const fatou = await customer(shop.manager, 'Fatou Diop');
+      await purchase(shop.shopId, fatou, 5_000);
+      // The repayment first, held on its customer; then the admin toggle or the manager's reorder.
+      const answers = await together(owner, lockCustomer(fatou), 2, async () => {
+        const repaid = repay(shop.cashier, fatou, 1_000);
+        expect(await waitingOn(owner, 1)).toBe(true);
+        const changed = change === 'toggle' ? setCredit(shop.shopId, false) : call('PUT', '/shops/me/modules/order', shop.manager, { keys: ['credit', 'till', 'catalog'] });
+        return [repaid, changed];
+      });
+      expect(answers.map((r) => r.statusCode), change).toEqual([201, 200]);
+      expect(await entriesOf(fatou)).toBe(2);
+    }
+  });
+
+  test('a repayment sent again after credit was turned off answers the recorded entry; nothing changes', async () => {
+    const shop = await newShop('Boutique Rejeu Coupé');
+    const fatou = await customer(shop.manager, 'Fatou Diop');
+    await purchase(shop.shopId, fatou, 5_000);
+    const key = randomUUID();
+    const first = await repay(shop.cashier, fatou, 2_000, key);
+    expect(first.statusCode).toBe(201);
+    expect((await setCredit(shop.shopId, false)).statusCode).toBe(200);
+    const again = await repay(shop.cashier, fatou, 2_000, key);
+    expect(again.statusCode).toBe(200);
+    await expectContract(again, 'createRepayment');
+    expect(again.json()).toEqual(first.json());
+    expect(await entriesOf(fatou)).toBe(2);
+    expect((await setCredit(shop.shopId, true)).statusCode).toBe(200);
+    expect((await call('GET', '/credit/accounts', shop.manager)).json().totalFcfa).toBe(3_000);
+  });
+
+  test('a key sent again with another amount or customer is 422 idempotency_mismatch, nothing written', async () => {
+    const shop = await newShop('Boutique Clé Autre');
+    const [fatou, awa] = [await customer(shop.manager, 'Fatou Diop'), await customer(shop.manager, 'Awa Ba')];
+    await purchase(shop.shopId, fatou, 5_000);
+    await purchase(shop.shopId, awa, 5_000);
+    const key = randomUUID();
+    expect((await repay(shop.cashier, fatou, 2_000, key)).statusCode).toBe(201);
+    for (const [who, amount] of [[fatou, 1_000], [awa, 2_000]] as const) {
+      const res = await repay(shop.cashier, who, amount, key);
+      expect(res.statusCode).toBe(422);
+      await expectContract(res, 'createRepayment');
+      expect(res.json().error.code).toBe('idempotency_mismatch');
+    }
+    expect((await repay(shop.cashier, fatou, 2_000, key)).statusCode).toBe(200);
+    expect([await entriesOf(fatou), await entriesOf(awa)]).toEqual([2, 1]);
   });
 
   test("another shop's customer is 404 everywhere and never listed", async () => {
@@ -247,6 +283,29 @@ describe('sales on credit', () => {
     expect(again.json()).toEqual(first.json());
     expect(await written(shop)).toEqual({ sales: 1, entries: 1, owed: [5000] });
     expect(await stockOf(lait)).toBe(8);
+  });
+
+  test('a sale key sent again with another cart, payment or customer is 422 idempotency_mismatch', async () => {
+    const shop = await newShop('Boutique Panier Autre');
+    const [fatou, awa] = [await customer(shop.manager, 'Fatou Diop'), await customer(shop.manager, 'Awa Ba')];
+    const [lait, pain] = [await product(shop.manager, 2500, 10), await product(shop.manager, 900, 10)];
+    const key = randomUUID();
+    expect((await onCredit(shop.cashier, fatou, [[lait, 2], [pain, 1]], key)).statusCode).toBe(201);
+    for (const [who, lines, payment] of [
+      [fatou, [[lait, 1], [pain, 1]], 'credit'],
+      [fatou, [[lait, 2]], 'credit'],
+      [awa, [[lait, 2], [pain, 1]], 'credit'],
+      [undefined, [[lait, 2], [pain, 1]], 'cash'],
+    ] as const) {
+      const res = await onCredit(shop.cashier, who, lines as unknown as [string, number][], key, payment);
+      expect(res.statusCode, JSON.stringify([who, lines, payment])).toBe(422);
+      await expectContract(res, 'createSale');
+      expect(res.json().error.code).toBe('idempotency_mismatch');
+    }
+    // The same cart, lines in another order and a product split in two, is the same sale.
+    expect((await onCredit(shop.cashier, fatou, [[pain, 1], [lait, 1], [lait, 1]], key)).statusCode).toBe(200);
+    expect(await written(shop)).toEqual({ sales: 1, entries: 1, owed: [5900, 0] });
+    expect([await stockOf(lait), await stockOf(pain)]).toEqual([8, 9]);
   });
 
   test('credit turned off between two requests: 403 module_inactive, nothing written, stock untouched', async () => {

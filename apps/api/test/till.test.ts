@@ -10,6 +10,7 @@ import { createDb, createPool } from '../src/db/client.js';
 import { MODULE_EVENTS } from '../src/modules/module-events.js';
 import { expectContract } from './contract.js';
 import { appConfig, ownerConfig, TEST_DB } from './support/pg.js';
+import { together } from './support/together.js';
 
 const owner = new pg.Pool(ownerConfig(TEST_DB));
 
@@ -53,29 +54,7 @@ const stockOf = async (id: string) => (await owner.query('select stock from prod
 const countOf = async (table: 'sales' | 'sale_items', shopId: string) =>
   (await owner.query(`select count(*)::int as n from ${table} where shop_id = $1`, [shopId])).rows[0].n as number;
 
-/**
- * Requests sent at once still reach the database a few milliseconds apart. This holds a product
- * row locked until `waiting` of them wait on a lock inside their transactions, then lets go.
- */
-async function together<T>(productId: string, waiting: number, requests: () => Promise<T>[]): Promise<T[]> {
-  const blocker = await owner.connect();
-  try {
-    await blocker.query('begin');
-    await blocker.query('select 1 from products where id = $1 for update', [productId]);
-    const all = Promise.all(requests());
-    let met = false;
-    for (let i = 0; i < 300 && !met; i++) {
-      const { rows } = await owner.query("select count(*)::int as n from pg_stat_activity where datname = $1 and wait_event_type = 'Lock'", [TEST_DB]);
-      met = rows[0].n >= waiting;
-      if (!met) await new Promise((r) => setTimeout(r, 10));
-    }
-    await blocker.query('commit');
-    expect(met, 'the requests never met inside the database').toBe(true);
-    return await all;
-  } finally {
-    blocker.release();
-  }
-}
+const lockProduct = (id: string): [string, unknown[]] => ['select 1 from products where id = $1 for update', [id]];
 
 describe('selling', () => {
   test('the API prices the cart from the catalog, ignores prices sent by the client and takes the stock', async () => {
@@ -117,7 +96,7 @@ describe('selling', () => {
     const shop = await newShop('Boutique Rafale');
     const cafe = await product(shop.manager, 1500, 10);
     const key = randomUUID();
-    const answers = await together(cafe, 5, () => Array.from({ length: 5 }, () => sell(shop.cashier, cart([cafe, 1]), key)));
+    const answers = await together(owner, lockProduct(cafe), 5, () => Array.from({ length: 5 }, () => sell(shop.cashier, cart([cafe, 1]), key)));
     expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 200, 200, 200, 201]);
     expect(new Set(answers.map((r) => r.json().id)).size).toBe(1);
     expect(await stockOf(cafe)).toBe(9);
@@ -138,7 +117,7 @@ describe('selling', () => {
     for (let round = 0; round < 5; round++) {
       const shop = await newShop(`Boutique Dernière ${round}`);
       const [lait, pain] = [await product(shop.manager, 2500, 1), await product(shop.manager, 900, 10)];
-      const answers = await together(lait, 2, () => [sell(shop.cashier, cart([pain, 1], [lait, 1])), sell(shop.manager, cart([pain, 1], [lait, 1]))]);
+      const answers = await together(owner, lockProduct(lait), 2, () => [sell(shop.cashier, cart([pain, 1], [lait, 1])), sell(shop.manager, cart([pain, 1], [lait, 1]))]);
       expect(answers.map((r) => r.statusCode).sort()).toEqual([201, 409]);
       const refused = answers.find((r) => r.statusCode === 409)!;
       await expectContract(refused, 'createSale');

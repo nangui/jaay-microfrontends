@@ -49,8 +49,12 @@ export class ModulesService {
    * is on, and a share lock on its row keeps it on until the write commits. A module turned off
    * meanwhile waits for the write, or, turned off first, refuses it: the route guard alone reads
    * the state before the write's transaction opens.
+   * Every writer locks in one order, shops, shop_modules, customers, products, so none deadlock:
+   * the key share lock on the shop is the one its rows' foreign keys take later anyway, and it
+   * waits for a module change (setActive, reorder) holding the shop for update.
    */
   async lockActive(tx: Tx, shopId: string, key: string): Promise<void> {
+    await tx.select({ id: shops.id }).from(shops).where(eq(shops.id, shopId)).for('key share');
     const [row] = await tx
       .select({ active: shopModules.active })
       .from(shopModules)

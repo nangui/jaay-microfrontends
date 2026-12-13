@@ -13,10 +13,12 @@ const customerId = (id: string) => {
   return id.toLowerCase();
 };
 
-/** The till's cashier works the ledger too: adds a customer, takes a repayment. */
+/**
+ * The till's cashier works the ledger too: adds a customer, takes a repayment. Each route needs
+ * the credit module; a repayment checks it inside its transaction, after a retry is answered.
+ */
 @Controller('credit')
 @Roles('manager', 'cashier')
-@RequiresModule('credit')
 export class CreditController {
   constructor(
     private readonly credit: CreditService,
@@ -24,12 +26,14 @@ export class CreditController {
   ) {}
 
   @Get('accounts')
+  @RequiresModule('credit')
   accounts(@Auth() auth: AuthContext) {
     return this.credit.accounts(auth.shopId!);
   }
 
   @Post('customers')
   @Writes()
+  @RequiresModule('credit')
   createCustomer(@Auth() auth: AuthContext, @Body() body: Record<string, unknown>) {
     const name = typeof body?.name === 'string' ? body.name.trim() : '';
     if (name.length < 1 || name.length > 80) throw invalid('A name is 1 to 80 characters');
@@ -41,11 +45,15 @@ export class CreditController {
   }
 
   @Get('customers/:id/entries')
+  @RequiresModule('credit')
   entries(@Auth() auth: AuthContext, @Param('id') id: string) {
     return this.credit.entries(auth.shopId!, customerId(id));
   }
 
-  /** 201 for a new repayment, 200 for one already recorded with this key. */
+  /**
+   * 201 for a new repayment, 200 for one already recorded with this key, even with credit off
+   * since (as a sale on credit): no route guard, CreditService.repay checks the module itself.
+   */
   @Post('customers/:id/repayments')
   @Writes()
   async repay(@Auth() auth: AuthContext, @Param('id') id: string, @Headers('idempotency-key') key: unknown, @Body() body: Record<string, unknown>, @Res() res: unknown) {

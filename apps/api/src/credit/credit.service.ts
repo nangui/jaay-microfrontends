@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { DB, type Db } from '../db/client.js';
 import { creditEntries, customers } from '../db/schema.js';
 import { withShop, type Tx } from '../db/tenant.js';
-import { ApiError } from '../http/api-error.js';
+import { ApiError, idempotencyMismatch } from '../http/api-error.js';
 import { ModulesService } from '../modules/modules.service.js';
 
 export interface CreditAccount {
@@ -76,22 +76,37 @@ export class CreditService {
     });
   }
 
-  /** A repayment, at most the balance. The same key again answers the first entry (created: false). */
+  /**
+   * A repayment, at most the balance. The same key again answers the first entry (created: false),
+   * even after credit was turned off; with another customer or amount it is idempotency_mismatch.
+   */
   async repay(shopId: string, customerId: string, key: string, amountFcfa: number) {
     return withShop(this.db, shopId, async (tx) => {
+      const replay = async () => {
+        const [found] = await tx
+          .select({ ...entryColumns, customerId: creditEntries.customerId })
+          .from(creditEntries)
+          .where(and(eq(creditEntries.shopId, shopId), eq(creditEntries.idempotencyKey, key)));
+        if (!found) return null;
+        const { customerId: recordedFor, ...entry } = found;
+        if (recordedFor !== customerId || entry.amountFcfa !== amountFcfa) throw idempotencyMismatch();
+        return { entry: toEntry(entry), created: false };
+      };
+      const already = await replay();
+      if (already) return already;
       await this.modules.lockActive(tx, shopId, 'credit');
       const balance = await this.lockBalance(tx, shopId, customerId);
-      const replay = () => tx.select(entryColumns).from(creditEntries).where(and(eq(creditEntries.shopId, shopId), eq(creditEntries.idempotencyKey, key)));
-      const [already] = await replay();
-      if (already) return { entry: toEntry(already), created: false };
+      // A retry sent at the same time waited on the customer above: the first one is recorded now.
+      const meanwhile = await replay();
+      if (meanwhile) return meanwhile;
       if (amountFcfa > balance) throw new ApiError(422, 'exceeds_balance', 'A repayment is at most what the customer owes');
       const [entry] = await tx
         .insert(creditEntries)
         .values({ shopId, customerId, kind: 'repayment', amountFcfa, idempotencyKey: key })
         .onConflictDoNothing({ target: [creditEntries.shopId, creditEntries.idempotencyKey] })
         .returning(entryColumns);
-      // The same key taken meanwhile by a repayment to another customer: that one is the answer.
-      if (!entry) return { entry: toEntry((await replay())[0]), created: false };
+      // The same key taken meanwhile by a repayment to another customer: a mismatch.
+      if (!entry) return (await replay())!;
       return { entry: toEntry(entry), created: true };
     });
   }
