@@ -5,6 +5,7 @@ import { Auth, Roles, Writes, type AuthContext } from '../auth/roles.js';
 import { DB, type Db } from '../db/client.js';
 import { products, saleItems, sales } from '../db/schema.js';
 import { isUuid, withShop, type Tx } from '../db/tenant.js';
+import { CreditService } from '../credit/credit.service.js';
 import { ApiError } from '../http/api-error.js';
 import { RequiresModule } from '../modules/requires-module.guard.js';
 
@@ -23,8 +24,7 @@ const toSale = (row: SaleRow) => ({ ...row, id: String(row.id), createdAt: row.c
  * by product: two carts sharing products lock their rows in the same order, so never deadlock.
  */
 function parseCart(body: Record<string, unknown> | undefined): [string, number][] {
-  if (body?.payment !== 'cash') throw invalid("payment is 'cash'");
-  const items = body.items;
+  const items = body?.items;
   if (!Array.isArray(items) || items.length < 1 || items.length > MAX_LINES) throw invalid(`items holds 1 to ${MAX_LINES} lines`);
   const lines = new Map<string, number>();
   for (const item of items as { productId?: unknown; quantity?: unknown }[]) {
@@ -39,13 +39,22 @@ function parseCart(body: Record<string, unknown> | undefined): [string, number][
   return [...lines].sort(([a], [b]) => a.localeCompare(b));
 }
 
+/** Who owes the sale: a customer with 'credit', nobody with 'cash'. */
+function parseCustomer(body: Record<string, unknown> | undefined): string | null {
+  const { payment, customerId } = body ?? {};
+  if (payment === 'cash' && customerId === undefined) return null;
+  if (payment === 'credit' && typeof customerId === 'string' && isUuid(customerId)) return customerId.toLowerCase();
+  throw invalid("payment is 'cash', or 'credit' with the customerId who owes the sale");
+}
+
 @Controller('till')
 @Roles('manager', 'cashier')
 @RequiresModule('till')
 export class TillController {
   constructor(
     @Inject(DB) private readonly db: Db,
-    private readonly adapterHost: HttpAdapterHost
+    private readonly adapterHost: HttpAdapterHost,
+    private readonly credit: CreditService
   ) {}
 
   /** 201 for a new sale, 200 for one already recorded with this key: the status is chosen here. */
@@ -53,13 +62,17 @@ export class TillController {
   @Writes()
   async sell(@Auth() auth: AuthContext, @Headers('idempotency-key') key: unknown, @Body() body: Record<string, unknown>, @Res() res: unknown) {
     if (typeof key !== 'string' || !isUuid(key)) throw invalid('An Idempotency-Key header holding a UUID is required');
+    const customerId = parseCustomer(body);
     const lines = parseCart(body);
-    const { sale, created } = await withShop(this.db, auth.shopId!, (tx) => this.record(tx, auth.shopId!, key, lines));
+    const { sale, created } = await withShop(this.db, auth.shopId!, (tx) => this.record(tx, auth.shopId!, key, lines, customerId));
     this.adapterHost.httpAdapter.reply(res, toSale(sale), created ? 201 : 200);
   }
 
-  /** One transaction: the sale, its lines and every stock change are written together or not at all. */
-  private async record(tx: Tx, shopId: string, key: string, lines: [string, number][]): Promise<{ sale: SaleRow; created: boolean }> {
+  /**
+   * One transaction: the sale, its lines, every stock change and, on credit, the customer's debt
+   * are written together or not at all.
+   */
+  private async record(tx: Tx, shopId: string, key: string, lines: [string, number][], customerId: string | null): Promise<{ sale: SaleRow; created: boolean }> {
     // The unique (shop, key) index makes a concurrent retry wait here for the first one to end:
     // committed, the retry finds its sale; rolled back, the retry records the sale itself.
     const [header] = await tx
@@ -71,6 +84,8 @@ export class TillController {
       const [sale] = await tx.select(saleColumns).from(sales).where(and(eq(sales.shopId, shopId), eq(sales.idempotencyKey, key)));
       return { sale, created: false };
     }
+    // A retry above answers the sale it recorded, even if credit was turned off since.
+    if (customerId) await this.credit.lockForSale(tx, shopId, customerId);
 
     let total = 0;
     const items: (typeof saleItems.$inferInsert)[] = [];
@@ -92,7 +107,9 @@ export class TillController {
     }
     if (total > MAX_TOTAL) throw invalid(`A sale totals at most ${MAX_TOTAL} FCFA`);
     await tx.insert(saleItems).values(items);
-    const [sale] = await tx.update(sales).set({ totalFcfa: total }).where(eq(sales.id, header.id)).returning(saleColumns);
+    const payment = customerId ? 'credit' : 'cash';
+    const [sale] = await tx.update(sales).set({ totalFcfa: total, payment, customerId }).where(eq(sales.id, header.id)).returning(saleColumns);
+    if (customerId) await this.credit.addPurchase(tx, shopId, customerId, header.id, total);
     return { sale, created: true };
   }
 

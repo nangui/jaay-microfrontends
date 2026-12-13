@@ -1,10 +1,11 @@
-// Demo data: three shops with 120,000 sales and ten products each, a super-admin and a read-only demo account.
+// Demo data: three shops with 120,000 sales and ten products each, two customers on credit at
+// Boutique Ndiaye, a super-admin and a read-only demo account.
 // Runs as the app role in platform mode, so row level security stays on. Safe to run twice.
 import { pathToFileURL } from 'node:url';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { hashPassword } from '../src/auth/password.js';
 import { createDb, createPool, type Db } from '../src/db/client.js';
-import { modules, products, shopModules, shops, users } from '../src/db/schema.js';
+import { creditEntries, customers, modules, products, shopModules, shops, users } from '../src/db/schema.js';
 import { withPlatform } from '../src/db/tenant.js';
 
 export interface SeedOptions {
@@ -28,6 +29,13 @@ const PRODUCTS: [name: string, priceFcfa: number, stock: number, alertAt: number
   ['Eau minérale 1,5 L', 350, 48, 12],
   ['Bouillon cube (boîte)', 1000, 15, 4],
   ['Pain de mie', 900, 10, 3],
+];
+
+/** The ledger of the mockup (docs/design/maquettes.html): what each customer owes, entry by entry, days ago. */
+const LEDGER_SHOP = 'Boutique Ndiaye';
+const LEDGER: [name: string, entries: [kind: 'purchase' | 'repayment', amountFcfa: number, daysAgo: number][]][] = [
+  ['Fatou Diop', [['purchase', 12_500, 3]]],
+  ['Moussa Sarr', [['purchase', 10_000, 20], ['repayment', 5_000, 6], ['purchase', 8_550, 0]]],
 ];
 
 /** Platform passwords: longer than the 8 characters signup asks of shops. */
@@ -67,6 +75,17 @@ export async function seed(db: Db, options: SeedOptions): Promise<void> {
       const [stocked] = await tx.select({ id: products.id }).from(products).where(eq(products.shopId, shop.id)).limit(1);
       if (stocked) continue;
       await tx.insert(products).values(PRODUCTS.map(([name, priceFcfa, stock, alertAt]) => ({ shopId: shop.id, name, priceFcfa, stock, alertAt })));
+    }
+    // The demo ledger, once: a shop that already has customers keeps them as they are.
+    const [ledgerShop] = await tx.select({ id: shops.id }).from(shops).where(and(eq(shops.name, LEDGER_SHOP), eq(shops.demo, true)));
+    const [hasCustomers] = ledgerShop ? await tx.select({ id: customers.id }).from(customers).where(eq(customers.shopId, ledgerShop.id)).limit(1) : [];
+    if (ledgerShop && !hasCustomers) {
+      for (const [name, entries] of LEDGER) {
+        const [c] = await tx.insert(customers).values({ shopId: ledgerShop.id, name }).returning({ id: customers.id });
+        await tx.insert(creditEntries).values(
+          entries.map(([kind, amountFcfa, daysAgo]) => ({ shopId: ledgerShop.id, customerId: c.id, kind, amountFcfa, createdAt: sql`now() - ${daysAgo} * interval '1 day'` }))
+        );
+      }
     }
     // Running the seed again sets the passwords given (rotation), only on platform accounts.
     await tx

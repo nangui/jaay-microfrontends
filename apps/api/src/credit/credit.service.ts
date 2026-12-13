@@ -97,6 +97,20 @@ export class CreditService {
   }
 
   /**
+   * For a sale on credit, inside the sale's transaction, before anything else of it is written:
+   * the module must be on (and stays on until the sale commits) and the customer of this shop.
+   */
+  async lockForSale(tx: Tx, shopId: string, customerId: string): Promise<void> {
+    await this.modules.lockActive(tx, shopId, 'credit');
+    await this.lockBalance(tx, shopId, customerId);
+  }
+
+  /** The sale's debt, in the sale's transaction: written with it or not at all, once per sale. */
+  async addPurchase(tx: Tx, shopId: string, customerId: string, saleId: bigint, amountFcfa: number): Promise<void> {
+    await tx.insert(creditEntries).values({ shopId, customerId, kind: 'purchase', amountFcfa, saleId });
+  }
+
+  /**
    * Locks the customer until the transaction ends, so two writes to one ledger take turns, and
    * reads what they owe. 404 for a customer of another shop.
    */

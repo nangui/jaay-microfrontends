@@ -205,3 +205,119 @@ describe('the ledger', () => {
     expect((await call('POST', '/credit/customers', demo, { name: 'Awa' })).statusCode).toBe(403);
   });
 });
+
+describe('sales on credit', () => {
+  const product = async (token: string, priceFcfa: number, stock: number): Promise<string> =>
+    (await call('POST', '/catalog/products', token, { name: `Produit ${randomUUID().slice(0, 6)}`, priceFcfa, stock })).json().id;
+  const onCredit = (token: string, customerId: unknown, lines: [string, number][], key: string = randomUUID(), payment = 'credit') =>
+    call('POST', '/till/sales', token, { payment, customerId, items: lines.map(([productId, quantity]) => ({ productId, quantity })) }, { 'idempotency-key': key });
+  const stockOf = async (id: string) => (await owner.query('select stock from products where id = $1', [id])).rows[0].stock as number;
+  /** Sales and ledger entries of the shop, and the customer's balance as the API reads it. */
+  async function written(shop: { shopId: string; manager: string }) {
+    const { rows } = await owner.query(
+      `select (select count(*)::int from sales where shop_id = $1) as sales, (select count(*)::int from credit_entries where shop_id = $1) as entries`,
+      [shop.shopId]
+    );
+    const accounts = (await call('GET', '/credit/accounts', shop.manager)).json().accounts ?? [];
+    return { ...rows[0], owed: accounts.map((a: { balanceFcfa: number }) => a.balanceFcfa) };
+  }
+
+  test('a sale on credit records the sale and its purchase entry together; its total adds to the balance', async () => {
+    const shop = await newShop('Boutique Ardoise');
+    const moussa = await customer(shop.manager, 'Moussa Sarr');
+    const [riz, the] = [await product(shop.manager, 4500, 10), await product(shop.manager, 600, 10)];
+    const res = await onCredit(shop.cashier, moussa, [[riz, 1], [the, 2]]);
+    expect(res.statusCode).toBe(201);
+    await expectContract(res, 'createSale');
+    expect(res.json()).toMatchObject({ totalFcfa: 5700, payment: 'credit', customerId: moussa });
+    const entries = (await call('GET', `/credit/customers/${moussa}/entries`, shop.cashier)).json().entries;
+    expect(entries).toEqual([{ id: expect.any(String), kind: 'purchase', amountFcfa: 5700, saleId: res.json().id, createdAt: expect.any(String) }]);
+    expect(await written(shop)).toEqual({ sales: 1, entries: 1, owed: [5700] });
+    expect([await stockOf(riz), await stockOf(the)]).toEqual([9, 8]);
+  });
+
+  test('a credit sale sent again with its key is one sale and one debt', async () => {
+    const shop = await newShop('Boutique Ardoise Rejouée');
+    const fatou = await customer(shop.manager, 'Fatou Diop');
+    const lait = await product(shop.manager, 2500, 10);
+    const key = randomUUID();
+    const first = await onCredit(shop.cashier, fatou, [[lait, 2]], key);
+    const again = await onCredit(shop.cashier, fatou, [[lait, 2]], key);
+    expect([first.statusCode, again.statusCode]).toEqual([201, 200]);
+    expect(again.json()).toEqual(first.json());
+    expect(await written(shop)).toEqual({ sales: 1, entries: 1, owed: [5000] });
+    expect(await stockOf(lait)).toBe(8);
+  });
+
+  test('credit turned off between two requests: 403 module_inactive, nothing written, stock untouched', async () => {
+    const shop = await newShop('Boutique Coupée');
+    const fatou = await customer(shop.manager, 'Fatou Diop');
+    const sucre = await product(shop.manager, 800, 5);
+    expect((await setCredit(shop.shopId, false)).statusCode).toBe(200);
+    const res = await onCredit(shop.cashier, fatou, [[sucre, 1]]);
+    expect(res.statusCode).toBe(403);
+    await expectContract(res, 'createSale');
+    expect(res.json().error.code).toBe('module_inactive');
+    expect((await owner.query('select count(*)::int as n from sales where shop_id = $1', [shop.shopId])).rows[0].n).toBe(0);
+    expect(await entriesOf(fatou)).toBe(0);
+    expect(await stockOf(sucre)).toBe(5);
+    // Cash still sells: only the credit part needs the module.
+    expect((await onCredit(shop.cashier, undefined, [[sucre, 1]], randomUUID(), 'cash')).statusCode).toBe(201);
+  });
+
+  test('credit turned off while the sale is on its way, after the route guard let it in: refused inside the transaction', async () => {
+    const shop = await newShop('Boutique Course');
+    const fatou = await customer(shop.manager, 'Fatou Diop');
+    const huile = await product(shop.manager, 1300, 5);
+    // A deactivation in flight: written, not yet committed. The route guard still reads the module on.
+    const blocker = await owner.connect();
+    let settled = false;
+    try {
+      await blocker.query('begin');
+      await blocker.query("update shop_modules set active = false where shop_id = $1 and module_key = 'credit'", [shop.shopId]);
+      const sale = onCredit(shop.cashier, fatou, [[huile, 1]]).finally(() => (settled = true));
+      // Wait until the sale waits on the module's row, or has already answered.
+      for (let i = 0; i < 300 && !settled; i++) {
+        const { rows } = await owner.query("select count(*)::int as n from pg_stat_activity where datname = $1 and wait_event_type = 'Lock'", [TEST_DB]);
+        if (rows[0].n >= 1) break;
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      await blocker.query('commit');
+      const res = await sale;
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.code).toBe('module_inactive');
+    } finally {
+      blocker.release();
+    }
+    expect((await owner.query('select count(*)::int as n from sales where shop_id = $1', [shop.shopId])).rows[0].n).toBe(0);
+    expect(await entriesOf(fatou)).toBe(0);
+    expect(await stockOf(huile)).toBe(5);
+  });
+
+  test("another shop's customer, or none, is 404 with nothing written; bad payment fields are 422", async () => {
+    const [a, b] = [await newShop('Boutique Vend'), await newShop('Boutique Autre')];
+    const theirs = await customer(b.manager, 'Client de B');
+    const mine = await customer(a.manager, 'Client de A');
+    const cafe = await product(a.manager, 1500, 5);
+    for (const who of [theirs, randomUUID()]) {
+      const res = await onCredit(a.cashier, who, [[cafe, 1]]);
+      expect(res.statusCode).toBe(404);
+      await expectContract(res, 'createSale');
+    }
+    for (const [who, payment] of [[undefined, 'credit'], ['not-a-uuid', 'credit'], [mine, 'cash']] as const) {
+      const res = await onCredit(a.cashier, who, [[cafe, 1]], randomUUID(), payment);
+      expect(res.statusCode, `${payment} ${who}`).toBe(422);
+    }
+    expect(await written(a)).toEqual({ sales: 0, entries: 0, owed: [0] });
+    expect(await entriesOf(theirs)).toBe(0);
+    expect(await stockOf(cafe)).toBe(5);
+  });
+
+  test('a credit sale short of stock puts nothing on the ledger', async () => {
+    const shop = await newShop('Boutique Ardoise Vide');
+    const fatou = await customer(shop.manager, 'Fatou Diop');
+    const pain = await product(shop.manager, 900, 1);
+    expect((await onCredit(shop.cashier, fatou, [[pain, 2]])).statusCode).toBe(409);
+    expect(await written(shop)).toEqual({ sales: 0, entries: 0, owed: [0] });
+  });
+});
