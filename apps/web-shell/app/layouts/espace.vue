@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { session, signOut } = useSession();
 const realtime = useRealtime();
+const api = useApi();
 const remoteFailed = useState('remote-failed', () => false);
 const user = computed(() => session.value?.user);
 const isShop = computed(() => Boolean(user.value?.shopId));
@@ -12,6 +13,9 @@ onBeforeUnmount(() => realtime.stop());
 
 function leave() {
   realtime.stop();
+  // Revokes the refresh token on the API; leaving does not wait for it.
+  const refreshToken = session.value?.refreshToken;
+  if (refreshToken) void api.POST('/auth/logout', { body: { refreshToken } }).catch(() => {});
   signOut();
   return navigateTo('/connexion');
 }

@@ -23,6 +23,8 @@ export async function expectContract(res: Response, operationId: string): Promis
   expect(Object.keys(operation!.responses ?? {}), `${operationId} does not declare ${res.statusCode}`).toContain(
     String(res.statusCode)
   );
+  // No content: nothing to validate, only that there is none.
+  if (res.statusCode === 204) return expect(res.body).toBe('');
   const body = res.body ? JSON.parse(res.body) : undefined;
   const result = api.validateResponse(body, operationId, res.statusCode);
   expect(result.errors ?? [], `${operationId} ${res.statusCode} breaks the contract`).toEqual([]);

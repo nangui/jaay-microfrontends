@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test } from 'vitest';
-import AdminPage from '../src/admin-page.js';
+import AdminPage from '../src/AdminPage.vue';
 import { fakeApi, NDIAYE, PAGE, session, type Call } from './fixtures.js';
 
 afterEach(() => document.body.replaceChildren());

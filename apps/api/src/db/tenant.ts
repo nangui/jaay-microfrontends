@@ -20,10 +20,15 @@ export function withShop<T>(db: Db, shopId: string, fn: (tx: Tx) => Promise<T>):
   });
 }
 
+/** Lets the rest of an open transaction see every shop, as withPlatform does. */
+export async function asPlatform(tx: Tx): Promise<void> {
+  await tx.execute(sql`select set_config('app.platform', 'on', true)`);
+}
+
 /** Runs fn in a transaction that sees every shop. Back office only. */
 export function withPlatform<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.platform', 'on', true)`);
+    await asPlatform(tx);
     return fn(tx);
   });
 }

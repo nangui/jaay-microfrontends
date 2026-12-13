@@ -152,7 +152,7 @@ export class ModulesService {
 
   private async publish(tx: Tx, shopId: string, charges: Charges): Promise<ShopModule[]> {
     const after = await this.read(tx, shopId, charges);
-    await this.events.publish({ type: 'modules.changed', shopId, modules: after, emittedAt: new Date().toISOString() }, tx);
+    await this.events.publish({ v: 1, type: 'modules.changed', shopId, modules: after, emittedAt: new Date().toISOString() }, tx);
     return after;
   }
 }

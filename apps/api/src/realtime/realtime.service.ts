@@ -3,7 +3,7 @@ import { HttpAdapterHost, ModuleRef } from '@nestjs/core';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { WebSocket, WebSocketServer } from 'ws';
-import { verifyToken } from '../auth/token.js';
+import { isExpired, verifyToken } from '../auth/token.js';
 import { API_OPTIONS, type ApiOptions } from '../api-options.js';
 import { databaseUrl, DB, type Db } from '../db/client.js';
 import type { Tx } from '../db/tenant.js';
@@ -14,6 +14,8 @@ import { CHANNEL, Relay } from './relay.js';
 
 const UNAUTHORIZED = 4401;
 const NO_SHOP = 4403;
+/** The token has expired: the client renews it and reconnects, no new sign-in. */
+const EXPIRED = 4440;
 /** Only the auth message comes from clients; a token is well under this. */
 const MAX_FRAME_BYTES = 16 * 1024;
 
@@ -74,23 +76,21 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
     ws.once('message', async (data) => {
       clearTimeout(timer);
       let shopId: string | null;
-      let exp: number | undefined;
+      let exp: number;
       try {
         const msg = JSON.parse(String(data));
         if (msg?.type !== 'auth' || typeof msg.token !== 'string') throw new Error('not an auth message');
         // The web shop space says so; it is not a phone and must not count as one.
         if (msg.client === 'web') this.web.add(ws);
         ({ shopId, exp } = await verifyToken(msg.token));
-      } catch {
-        return ws.close(UNAUTHORIZED, 'unauthorized');
+      } catch (err) {
+        return isExpired(err) ? ws.close(EXPIRED, 'token expired') : ws.close(UNAUTHORIZED, 'unauthorized');
       }
       if (!shopId) return ws.close(NO_SHOP, 'only shop accounts receive module changes');
       if (ws.readyState !== WebSocket.OPEN) return;
-      // The token's rights end with it: the client signs in again with a fresh one.
-      if (exp) {
-        const expiry = setTimeout(() => ws.close(UNAUTHORIZED, 'token expired'), Math.max(0, exp * 1000 - Date.now()));
-        ws.once('close', () => clearTimeout(expiry));
-      }
+      // The token's rights end with it: the client renews it and reconnects.
+      const expiry = setTimeout(() => ws.close(EXPIRED, 'token expired'), Math.max(0, exp * 1000 - Date.now()));
+      ws.once('close', () => clearTimeout(expiry));
       try {
         await this.join(shopId, ws);
       } catch (err) {
@@ -107,7 +107,7 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
     await this.relay.start();
     await this.savePresence();
     const modules = await this.moduleRef.get(ModulesService, { strict: false }).list(shopId);
-    this.send(ws, { type: 'modules.changed', shopId, modules, emittedAt: new Date().toISOString() });
+    this.send(ws, { v: 1, type: 'modules.changed', shopId, modules, emittedAt: new Date().toISOString() });
   }
 
   private async leave(shopId: string, ws: WebSocket): Promise<void> {

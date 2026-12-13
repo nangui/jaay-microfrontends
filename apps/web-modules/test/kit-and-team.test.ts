@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/vue';
 import { afterEach, expect, test } from 'vitest';
 import type { paths } from '@jaay/contract/schema';
 import { formatFcfa } from '@jaay/web-kit/format.js';
-import TeamPanel from '../src/team-panel.js';
+import TeamPanel from '../src/TeamPanel.vue';
 
 afterEach(() => document.body.replaceChildren());
 

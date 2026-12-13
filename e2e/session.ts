@@ -1,6 +1,6 @@
 import type { APIRequestContext, BrowserContext } from '@playwright/test';
 
-export interface Session { token: string; user: { id: string; shopId: string | null; shopName: string | null; login: string } }
+export interface Session { token: string; refreshToken: string; expiresAt: string; user: { id: string; shopId: string | null; shopName: string | null; login: string } }
 
 export async function signup(request: APIRequestContext, shopName: string): Promise<Session> {
   const res = await request.post('http://localhost:3000/auth/signup', {

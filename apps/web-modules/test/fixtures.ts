@@ -18,11 +18,11 @@ export function mod(key: ShopModule['key'], active: boolean, position: number): 
 export const startModules = () => [mod('till', true, 1), mod('catalog', true, 2), mod('credit', false, 3)];
 
 export function session(role: 'manager' | 'cashier' = 'manager'): Session {
-  return { token: 't', user: { id: 'u1', role, shopId: SHOP, shopName: 'Boutique Ndiaye', login: '+221771234567' } };
+  return { token: 't', refreshToken: 'r', expiresAt: '2026-12-13T10:15:00.000Z', user: { id: 'u1', role, shopId: SHOP, shopName: 'Boutique Ndiaye', login: '+221771234567' } };
 }
 
 export function changed(modules: ShopModule[]): RealtimeMessage {
-  return { type: 'modules.changed', shopId: SHOP, modules, emittedAt: new Date().toISOString() };
+  return { v: 1, type: 'modules.changed', shopId: SHOP, modules, emittedAt: new Date().toISOString() };
 }
 
 export interface Call { method: string; path: string; body: unknown }

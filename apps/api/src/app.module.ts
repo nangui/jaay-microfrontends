@@ -4,6 +4,7 @@ import { AuthController } from './auth/auth.controller.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { Attempts } from './auth/attempts.js';
 import { AuthService } from './auth/auth.service.js';
+import { Sessions } from './auth/sessions.js';
 import { TeamController } from './auth/team.controller.js';
 import { AdminController } from './admin/admin.controller.js';
 import { BillingController } from './billing/billing.controller.js';
@@ -44,6 +45,7 @@ export class AppModule implements NestModule {
         { provide: MODULE_EVENTS, useExisting: RealtimeService },
         Attempts,
         AuthService,
+        Sessions,
         ModulesService,
       ],
     };

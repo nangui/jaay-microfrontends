@@ -37,6 +37,11 @@ jobs:
           corepack enable
           pnpm install --frozen-lockfile
 
+      - name: Contract types up to date
+        run: |
+          pnpm --filter @jaay/contract generate
+          git diff --exit-code packages/contract/src/schema.d.ts
+
       - name: Unit tests
         run: |
           pnpm test:contract

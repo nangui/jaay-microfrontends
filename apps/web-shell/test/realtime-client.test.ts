@@ -16,13 +16,25 @@ class FakeSocket implements SocketLike {
   drop(code = 1006) { this.onclose?.({ code }); }
 }
 
-const state = { type: 'modules.changed', shopId: 's', modules: [], emittedAt: '2026-12-11T10:00:00Z' };
+const state = { v: 1, type: 'modules.changed', shopId: 's', modules: [], emittedAt: '2026-12-11T10:00:00Z' };
 let client: RealtimeClient;
+let token: string;
+let renewResult: boolean | Error;
+const renew = vi.fn(async () => {
+  if (renewResult instanceof Error) throw renewResult;
+  if (renewResult) token = 'tok-2';
+  return renewResult;
+});
+const onUnauthorized = vi.fn();
 
 beforeEach(() => {
   vi.useFakeTimers();
   FakeSocket.all = [];
-  client = new RealtimeClient({ url: 'ws://api.test/ws', getToken: () => 'tok', createSocket: (url) => new FakeSocket(url) });
+  token = 'tok';
+  renewResult = true;
+  renew.mockClear();
+  onUnauthorized.mockClear();
+  client = new RealtimeClient({ url: 'ws://api.test/ws', getToken: () => token, renew, onUnauthorized, createSocket: (url) => new FakeSocket(url) });
 });
 afterEach(() => {
   client.stop();
@@ -67,11 +79,43 @@ test('a state received resets the wait to 1 s', () => {
   expect(FakeSocket.all).toHaveLength(4);
 });
 
-test('a refused token (4401) stops reconnecting', () => {
+test('a refused token (4401) stops reconnecting and ends the session', () => {
   client.start();
   FakeSocket.all[0].drop(4401);
   vi.advanceTimersByTime(60_000);
   expect(FakeSocket.all).toHaveLength(1);
+  expect(onUnauthorized).toHaveBeenCalledOnce();
+});
+
+test('an expired token (4440) is renewed, then it reconnects at once with the new one', async () => {
+  client.start();
+  FakeSocket.all[0].drop(4440);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(renew).toHaveBeenCalledOnce();
+  expect(FakeSocket.all).toHaveLength(2);
+  FakeSocket.all[1].open();
+  expect(JSON.parse(FakeSocket.all[1].sent[0]).token).toBe('tok-2');
+  expect(onUnauthorized).not.toHaveBeenCalled();
+});
+
+test('an expired token that cannot be renewed ends the session, without reconnecting', async () => {
+  renewResult = false;
+  client.start();
+  FakeSocket.all[0].drop(4440);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(FakeSocket.all).toHaveLength(1);
+  expect(onUnauthorized).toHaveBeenCalledOnce();
+});
+
+test('an expired token whose renewal could not reach the API keeps the session and retries after the usual wait', async () => {
+  renewResult = new Error('API unreachable');
+  client.start();
+  FakeSocket.all[0].drop(4440);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(FakeSocket.all).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(FakeSocket.all).toHaveLength(2);
+  expect(onUnauthorized).not.toHaveBeenCalled();
 });
 
 test('stop closes the socket and does not reconnect', () => {

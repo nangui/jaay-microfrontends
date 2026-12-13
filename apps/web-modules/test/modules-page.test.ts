@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import ModulesPage from '../src/modules-page.js';
+import ModulesPage from '../src/ModulesPage.vue';
 import { changed, fakeApi, fakeRealtime, mod, session } from './fixtures.js';
 
 const names = (list: HTMLElement) => within(list).getAllByRole('listitem').map((li) => li.querySelector('[data-name]')!.textContent);

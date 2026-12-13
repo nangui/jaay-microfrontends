@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
-import ModulesPage from '../src/modules-page.js';
+import ModulesPage from '../src/ModulesPage.vue';
 import { fakeApi, fakeRealtime, session } from './fixtures.js';
 
 afterEach(() => document.body.replaceChildren());

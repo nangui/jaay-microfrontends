@@ -2,7 +2,7 @@ import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/com
 import { Reflector } from '@nestjs/core';
 import { ApiError } from '../http/api-error.js';
 import { PUBLIC, ROLES, WRITES, type AuthContext, type Role } from './roles.js';
-import { verifyToken } from './token.js';
+import { isExpired, verifyToken } from './token.js';
 
 /** Global: every route needs a valid bearer token unless marked @Public(). Sets req.auth. */
 @Injectable()
@@ -16,8 +16,10 @@ export class AuthGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest();
     const [scheme, token] = String(req.headers?.authorization ?? '').split(' ');
     if (scheme !== 'Bearer' || !token) throw new ApiError(401, 'unauthorized', 'Sign in first');
-    const claims = await verifyToken(token).catch(() => {
-      throw new ApiError(401, 'unauthorized', 'Session expired or invalid');
+    const claims = await verifyToken(token).catch((err) => {
+      // The client renews an expired token with its refresh token; any other one means sign in again.
+      if (isExpired(err)) throw new ApiError(401, 'token_expired', 'Access token expired, renew it');
+      throw new ApiError(401, 'unauthorized', 'Session invalid');
     });
     const auth: AuthContext = { userId: claims.sub, role: claims.role, shopId: claims.shopId };
     req.auth = auth;

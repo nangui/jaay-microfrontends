@@ -3,6 +3,6 @@ import { withNativeFederation, fromPackageJson } from '@softarc/native-federatio
 
 export default withNativeFederation({
   name: 'modules',
-  exposes: { './ModulesPage': './src/modules-page.ts' },
+  exposes: { './ModulesPage': './src/ModulesPage.vue' },
   shared: fromPackageJson().only(['vue']),
 });

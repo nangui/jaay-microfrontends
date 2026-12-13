@@ -65,7 +65,7 @@ describe('module registry', () => {
     expect(res.json()).toMatchObject({ key: 'credit', active: true, position: 3, source: 'admin', priceFcfa: 5000 });
     await expectContract(res, 'setAdminShopModule');
     expect(published).toHaveLength(1);
-    expect(published[0]).toMatchObject({ type: 'modules.changed', shopId: shop.shopId });
+    expect(published[0]).toMatchObject({ v: 1, type: 'modules.changed', shopId: shop.shopId });
 
     res = await call('GET', '/credit/accounts', shop.token);
     expect(res.statusCode).toBe(200);

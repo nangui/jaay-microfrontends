@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Controller, Get, Post } from '@nestjs/common';
 import { NodeAdapter, type NestNodeApplication } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
@@ -7,6 +7,7 @@ import { SignJWT } from 'jose';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
+import { AuthService } from '../src/auth/auth.service.js';
 import { createApp } from '../src/app.factory.js';
 import { normalizeLogin } from '../src/auth/login.js';
 import { hashPassword, verifyPassword } from '../src/auth/password.js';
@@ -137,7 +138,28 @@ describe('tokens', () => {
       .sign(secret());
     const res = await me(expired);
     expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('token_expired');
     await expectContract(res, 'getMe');
+  });
+
+  test('an access token lives 15 minutes, and the session says when it ends', async () => {
+    const res = await post('/auth/signup', { shopName: 'Boutique Quart', login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' });
+    const { token, expiresAt } = res.json();
+    const { iat, exp } = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+    expect(exp - iat).toBe(15 * 60);
+    expect(new Date(expiresAt).getTime()).toBe(exp * 1000);
+  });
+
+  test('a token without an expiry is 401, even for a real account', async () => {
+    const res0 = await post('/auth/signup', { shopName: 'Boutique Sans Fin', login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' });
+    const { user } = res0.json();
+    const forever = await new SignJWT({ role: user.role, shopId: user.shopId })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(user.id)
+      .sign(secret());
+    const res = await me(forever);
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('unauthorized');
   });
 
   test('a token signed with another secret is 401', async () => {
@@ -146,7 +168,143 @@ describe('tokens', () => {
       .setSubject(randomUUID())
       .setExpirationTime('1h')
       .sign(new TextEncoder().encode('not-the-secret-not-the-secret-00'));
-    expect((await me(forged)).statusCode).toBe(401);
+    const res = await me(forged);
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('unauthorized');
+  });
+});
+
+describe('renewable sessions', () => {
+  const newSession = async () => {
+    const res = await post('/auth/signup', { shopName: 'Boutique Relais', login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' });
+    return res.json() as { token: string; refreshToken: string; expiresAt: string; user: { id: string } };
+  };
+  const refresh = (refreshToken: unknown) => post('/auth/refresh', { refreshToken });
+  const familyRows = (userId: string) =>
+    owner.query('select token_hash, family_id, revoked_at from sessions where user_id = $1', [userId]);
+
+  test('login returns a refresh token too; only its SHA-256 is stored', async () => {
+    const { user } = await newSession();
+    const [{ login }] = (await owner.query('select login from users where id = $1', [user.id])).rows;
+    const res = await post('/auth/login', { login, password: 'pikine-2026' });
+    expect(res.statusCode).toBe(200);
+    await expectContract(res, 'login');
+    const { refreshToken } = res.json();
+    expect(refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const { rows } = await familyRows(user.id);
+    expect(rows.map((r) => r.token_hash)).toContain(createHash('sha256').update(refreshToken).digest('hex'));
+    expect(rows.map((r) => r.token_hash)).not.toContain(refreshToken);
+  });
+
+  test('refresh returns a new pair, and the old refresh token no longer works', async () => {
+    const first = await newSession();
+    const res = await refresh(first.refreshToken);
+    expect(res.statusCode).toBe(200);
+    await expectContract(res, 'refreshSession');
+    const second = res.json();
+    expect(second.refreshToken).not.toBe(first.refreshToken);
+    expect(second.user.id).toBe(first.user.id);
+    expect((await me(second.token)).statusCode).toBe(200);
+    expect((await refresh(second.refreshToken)).statusCode).toBe(200);
+  });
+
+  test('replaying a used refresh token revokes the whole family, the newer token included', async () => {
+    const first = await newSession();
+    const second = (await refresh(first.refreshToken)).json();
+    const replay = await refresh(first.refreshToken);
+    expect(replay.statusCode).toBe(401);
+    expect(replay.json().error.code).toBe('bad_refresh');
+    await expectContract(replay, 'refreshSession');
+    expect((await refresh(second.refreshToken)).json().error.code).toBe('bad_refresh');
+    expect((await familyRows(first.user.id)).rows.every((r) => r.revoked_at !== null)).toBe(true);
+  });
+
+  test('two refreshes racing with the same token: exactly one wins, and the family is revoked', async () => {
+    const first = await newSession();
+    const results = await Promise.all([refresh(first.refreshToken), refresh(first.refreshToken)]);
+    expect(results.map((r) => r.statusCode).sort()).toEqual([200, 401]);
+    const winner = results.find((r) => r.statusCode === 200)!.json();
+    expect((await refresh(winner.refreshToken)).statusCode).toBe(401);
+  });
+
+  test('a refresh that fails halfway keeps the session: the same refresh token works again', async () => {
+    const first = await newSession();
+    const lookup = vi.spyOn(AuthService.prototype as unknown as { findUser: () => Promise<unknown> }, 'findUser');
+    lookup.mockRejectedValueOnce(new Error('database went away'));
+    try {
+      expect((await refresh(first.refreshToken)).statusCode).toBe(500);
+    } finally {
+      lookup.mockRestore();
+    }
+    expect((await familyRows(first.user.id)).rows.every((r) => r.revoked_at === null)).toBe(true);
+    expect((await refresh(first.refreshToken)).statusCode).toBe(200);
+  });
+
+  test('a session ends 30 days after sign-in, whatever its rotations', async () => {
+    const first = await newSession();
+    const second = (await refresh(first.refreshToken)).json();
+    const { rows } = await owner.query('select expires_at, family_expires_at from sessions where user_id = $1 order by created_at', [first.user.id]);
+    const cap = rows[0].family_expires_at.getTime();
+    expect(cap).toBeGreaterThan(Date.now() + 30 * 24 * 3600 * 1000 - 60_000);
+    expect(cap).toBeLessThanOrEqual(Date.now() + 30 * 24 * 3600 * 1000);
+    expect(rows.map((r) => r.family_expires_at.getTime())).toEqual([cap, cap]);
+    expect(rows[1].expires_at.getTime()).toBe(cap);
+
+    await owner.query("update sessions set family_expires_at = now() - interval '1 second' where user_id = $1", [first.user.id]);
+    const res = await refresh(second.refreshToken);
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('bad_refresh');
+  });
+
+  test('a logout racing a refresh of the same token also revokes the token that refresh hands out', async () => {
+    const first = await newSession();
+    const waiting = async (n: number) => {
+      for (let i = 0; i < 200; i++) {
+        const { rows } = await owner.query("select count(*)::int as n from pg_stat_activity where datname = $1 and wait_event_type = 'Lock'", [TEST_DB]);
+        if (rows[0].n >= n) return;
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      throw new Error(`fewer than ${n} queries waiting on a lock`);
+    };
+    // Holds the token's row so the refresh queues first, then the logout behind it.
+    const holder = await owner.connect();
+    let rotated, loggedOut;
+    try {
+      await holder.query('begin');
+      await holder.query('select 1 from sessions where token_hash = $1 for update', [createHash('sha256').update(first.refreshToken).digest('hex')]);
+      rotated = refresh(first.refreshToken);
+      await waiting(1);
+      loggedOut = post('/auth/logout', { refreshToken: first.refreshToken });
+      await waiting(2);
+    } finally {
+      await holder.query('commit');
+      holder.release();
+    }
+    const [res, out] = await Promise.all([rotated, loggedOut]);
+    expect(res!.statusCode).toBe(200);
+    expect(out!.statusCode).toBe(204);
+    expect((await refresh(res!.json().refreshToken)).statusCode).toBe(401);
+    expect((await familyRows(first.user.id)).rows.every((r) => r.revoked_at !== null)).toBe(true);
+  });
+
+  test('an unknown, malformed or expired refresh token is 401 bad_refresh', async () => {
+    const { refreshToken, user } = await newSession();
+    await owner.query("update sessions set expires_at = now() - interval '1 second' where user_id = $1", [user.id]);
+    for (const value of [refreshToken, 'not-a-token', 42, undefined]) {
+      const res = await refresh(value);
+      expect(res.statusCode).toBe(401);
+      expect(res.json().error.code).toBe('bad_refresh');
+    }
+  });
+
+  test('logout revokes the family; an unknown token still answers 204', async () => {
+    const first = await newSession();
+    const second = (await refresh(first.refreshToken)).json();
+    const res = await post('/auth/logout', { refreshToken: second.refreshToken });
+    expect(res.statusCode).toBe(204);
+    await expectContract(res, 'logout');
+    expect((await refresh(second.refreshToken)).statusCode).toBe(401);
+    expect((await post('/auth/logout', { refreshToken: 'unknown' })).statusCode).toBe(204);
   });
 });
 
@@ -239,7 +397,8 @@ describe('attempt limits', () => {
     }
   });
 
-  test('on Vercel, one address guessing many accounts is stopped', async () => {
+  // 101 sign-in attempts, each hashing a password: more than the default 5 s on a busy machine.
+  test('on Vercel, one address guessing many accounts is stopped', { timeout: 20_000 }, async () => {
     vi.stubEnv('VERCEL', '1');
     try {
       const from = { 'x-vercel-forwarded-for': '203.0.113.9' };

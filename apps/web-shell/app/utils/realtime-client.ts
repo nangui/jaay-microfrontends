@@ -14,17 +14,23 @@ export interface SocketLike {
 export interface RealtimeOptions {
   url: string;
   getToken: () => string | null;
+  /** Renews an expired access token (the API client's shared renewal); false when the session is over, throws when it could not tell. */
+  renew: () => Promise<boolean>;
+  /** The token was refused or could not be renewed: the session is over. */
+  onUnauthorized: () => void;
   createSocket?: (url: string) => SocketLike;
 }
 
-/** Codes the API closes with when the token is refused or has no shop: retrying cannot help. */
-const FINAL = new Set([4401, 4403]);
+const UNAUTHORIZED = 4401;
+const NO_SHOP = 4403;
+const EXPIRED = 4440;
 const MAX_WAIT_S = 30;
 
 /**
  * The /ws connection: { type: 'auth', token } first, then the shop's full module state on every
  * change. After a drop it reconnects, waiting 1, 2, 4… up to 30 s; the state it then receives is
- * complete, so nothing is missed.
+ * complete, so nothing is missed. An expired token (4440) is renewed, then it reconnects at once;
+ * a renewal that could not reach the API waits like a drop and tries again.
  */
 export class RealtimeClient {
   readonly connected = ref(false);
@@ -73,10 +79,26 @@ export class RealtimeClient {
     socket.onclose = ({ code }) => {
       if (this.socket !== socket) return;
       this.connected.value = false;
-      if (this.stopped || FINAL.has(code)) return;
-      const wait = Math.min(MAX_WAIT_S, 2 ** this.attempt);
-      this.attempt++;
-      this.timer = setTimeout(() => !this.stopped && this.open(), wait * 1000);
+      if (this.stopped || code === NO_SHOP) return;
+      if (code === UNAUTHORIZED) return this.options.onUnauthorized();
+      if (code === EXPIRED) {
+        void this.options.renew().then(
+          (ok) => {
+            if (!ok) this.options.onUnauthorized();
+            else if (!this.stopped) this.open();
+          },
+          () => this.retryLater()
+        );
+        return;
+      }
+      this.retryLater();
     };
+  }
+
+  private retryLater(): void {
+    if (this.stopped) return;
+    const wait = Math.min(MAX_WAIT_S, 2 ** this.attempt);
+    this.attempt++;
+    this.timer = setTimeout(() => !this.stopped && this.open(), wait * 1000);
   }
 }
