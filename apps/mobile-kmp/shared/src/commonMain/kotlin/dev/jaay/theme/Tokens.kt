@@ -31,6 +31,10 @@ object Tokens {
         val warn = Color(0xFF80530F)
         val warnSoft = Color(0xFFF6E7C4)
         val onAccent = Color(0xFFFFFFFF)
+        val clayGreenHi = Color(0xFF4FB388)
+        val clayMintLo = Color(0xFFA9CDB9)
+        val claySandHi = Color(0xFFFFE8B8)
+        val claySandLo = Color(0xFFDCC28A)
     }
 
     object Fonts {
@@ -92,6 +96,7 @@ object Tokens {
             ShadowLayer(Color(0x591F6B4F), 0.dp, 0.dp, 0.dp, 1.dp),
             ShadowLayer(Color(0x731F6B4F), 0.dp, 10.dp, 30.dp, (-6).dp),
         )
+        // shadowInset: inset shadow, drawn on the web and in React Native only.
     }
 
     object Elevations {

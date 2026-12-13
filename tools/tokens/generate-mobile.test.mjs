@@ -14,6 +14,11 @@ const pascal = (name) => name[0].toUpperCase() + name.slice(1);
 const argb = (color, opacity) => `0x${Math.round(opacity * 255).toString(16).padStart(2, '0').toUpperCase()}${hex(color)}`;
 const rgba = (color, opacity) => `rgba(${[1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).join(', ')}, ${opacity})`;
 const dp = (v) => (v < 0 ? `(${v}).dp` : `${v}.dp`);
+const isInset = (s) => s.layers.every((l) => l.inset);
+/** Flutter and Compose have no inset shadow: their files name it without a value. */
+const noInset = (n) => `// ${n}: inset shadow, drawn on the web and in React Native only.`;
+/** An inset shadow in React Native: boxShadow's web syntax, every layer (New Architecture). */
+const boxShadow = (s) => s.layers.map((l) => `inset ${l.x}px ${l.y}px ${l.blur}px ${rgba(l.color, l.opacity)}`).join(', ');
 
 // How each language writes one token, read back from the committed files.
 const written = {
@@ -24,6 +29,7 @@ const written = {
     weight: (n, v) => `${n}: ${v},`,
     // React Native draws one shadow: the widest layer, plus an Android elevation.
     shadow: (n, s) => {
+      if (isInset(s)) return `${n}: { boxShadow: '${boxShadow(s)}' },`;
       const l = s.layers.at(-1);
       return `${n}: { shadowColor: '${l.color}', shadowOffset: { width: ${l.x}, height: ${l.y} }, shadowOpacity: ${l.opacity}, shadowRadius: ${l.blur / 2}, elevation: ${s.elevation} },`;
     },
@@ -35,7 +41,7 @@ const written = {
     number: (n, v) => `static const double ${n} = ${v};`,
     font: (n, v) => `static const ${n} = '${v}';`,
     weight: (n, v) => `static const ${n} = FontWeight.w${v};`,
-    shadow: (n, s) => [
+    shadow: (n, s) => isInset(s) ? [noInset(n)] : [
       `static const ${n} = [`,
       ...s.layers.map((l) => `BoxShadow(color: Color(${argb(l.color, l.opacity)}), offset: Offset(${l.x}, ${l.y}), blurRadius: ${l.blur}${l.spread ? `, spreadRadius: ${l.spread}` : ''}),`),
     ],
@@ -52,7 +58,7 @@ const written = {
     number: (n, v, group) => `val ${n} = ${v}.${group === 'fontSize' ? 'sp' : 'dp'}`,
     font: (n, v) => `const val ${n} = "${v}"`,
     weight: (n, v) => `val ${n} = FontWeight.W${v}`,
-    shadow: (n, s) => [
+    shadow: (n, s) => isInset(s) ? [noInset(n)] : [
       `val ${n} = listOf(`,
       ...s.layers.map((l) => `ShadowLayer(Color(${argb(l.color, l.opacity)}), ${dp(l.x)}, ${dp(l.y)}, ${dp(l.blur)}, ${dp(l.spread)}),`),
       `val ${n} = ${s.elevation}.dp`,
@@ -102,3 +108,13 @@ for (const [lang, path] of Object.entries(OUTPUTS)) {
     for (const [name, value] of Object.entries(tokens.motion)) lines(written[lang].motion(camel(name), value));
   });
 }
+
+test('an inset shadow has no value in Dart and Kotlin, and no Android elevation', () => {
+  const inset = Object.keys(tokens.shadow).filter((name) => isInset(tokens.shadow[name])).map(camel);
+  assert.ok(inset.length > 0);
+  for (const n of inset) {
+    assert.ok(!committed(OUTPUTS.dart).includes(`static const ${n} `), `dart: ${n}`);
+    assert.ok(!committed(OUTPUTS.kotlin).includes(`val ${n} `), `kotlin: ${n}`);
+    assert.ok(!committed(OUTPUTS.ts).includes(`${n}: { shadowColor`), `ts: ${n}`);
+  }
+});

@@ -21,6 +21,10 @@ abstract final class TokenColor {
   static const warn = Color(0xFF80530F);
   static const warnSoft = Color(0xFFF6E7C4);
   static const onAccent = Color(0xFFFFFFFF);
+  static const clayGreenHi = Color(0xFF4FB388);
+  static const clayMintLo = Color(0xFFA9CDB9);
+  static const claySandHi = Color(0xFFFFE8B8);
+  static const claySandLo = Color(0xFFDCC28A);
 }
 
 abstract final class TokenFont {
@@ -82,6 +86,7 @@ abstract final class TokenShadow {
     BoxShadow(color: Color(0x591F6B4F), offset: Offset(0, 0), blurRadius: 0, spreadRadius: 1),
     BoxShadow(color: Color(0x731F6B4F), offset: Offset(0, 10), blurRadius: 30, spreadRadius: -6),
   ];
+  // shadowInset: inset shadow, drawn on the web and in React Native only.
 }
 
 abstract final class TokenGlass {

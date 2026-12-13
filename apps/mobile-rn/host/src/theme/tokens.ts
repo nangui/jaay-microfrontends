@@ -18,6 +18,10 @@ export const color = {
   warn: '#80530f',
   warnSoft: '#f6e7c4',
   onAccent: '#ffffff',
+  clayGreenHi: '#4fb388',
+  clayMintLo: '#a9cdb9',
+  claySandHi: '#ffe8b8',
+  claySandLo: '#dcc28a',
 } as const;
 
 export const font = {
@@ -70,6 +74,7 @@ export const shadow = {
   shadow1: { shadowColor: '#1d1b16', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 3, elevation: 2 },
   shadow2: { shadowColor: '#1d1b16', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.16, shadowRadius: 14, elevation: 8 },
   shadowGlow: { shadowColor: '#1f6b4f', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.45, shadowRadius: 15, elevation: 8 },
+  shadowInset: { boxShadow: 'inset 3px 3px 7px rgba(98, 92, 80, 0.18), inset -3px -3px 7px rgba(255, 255, 255, 0.9)' },
 } as const;
 
 export const glass = {

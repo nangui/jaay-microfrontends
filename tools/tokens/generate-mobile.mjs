@@ -21,6 +21,9 @@ const pascal = (name) => name[0].toUpperCase() + name.slice(1);
 const dp = (v) => (v < 0 ? `(${v}).dp` : `${v}.dp`);
 /** ARGB with the alpha of an opacity, for Dart and Kotlin: #1d1b16 at 0.16 → 0x291D1B16. */
 const argbAlpha = (hex, opacity) => `0x${Math.round(opacity * 255).toString(16).padStart(2, '0').toUpperCase()}${hex.slice(1).toUpperCase()}`;
+/** Inset shadows (every layer `inset`): web and React Native only, Flutter and Compose have none. */
+const isInset = ({ layers }) => layers.every((l) => l.inset);
+const noInset = (n) => `// ${n}: inset shadow, drawn on the web and in React Native only.`;
 const rgba = (hex, opacity) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${opacity})`;
 
 /** Names of one motion entry's constants in Dart and Kotlin, from its keys in tokens.json. */
@@ -39,7 +42,9 @@ function typescript(t) {
     object('fontWeight', t.fontWeight, String),
     ...NUMBER_GROUPS.map((g) => object(g, t[g], String)),
     // One shadow per view in React Native: the widest layer (iOS radius is half the CSS blur), plus elevation for Android.
+    // An inset shadow uses boxShadow instead, every layer (New Architecture; Android 10 and later).
     object('shadow', t.shadow, ({ layers, elevation }) => {
+      if (isInset({ layers })) return `{ boxShadow: '${layers.map((l) => `inset ${l.x}px ${l.y}px ${l.blur}px ${rgba(l.color, l.opacity)}`).join(', ')}' }`;
       const l = layers.at(-1);
       return `{ shadowColor: '${l.color}', shadowOffset: { width: ${l.x}, height: ${l.y} }, shadowOpacity: ${l.opacity}, shadowRadius: ${l.blur / 2}, elevation: ${elevation} }`;
     }),
@@ -57,7 +62,7 @@ function dart(t) {
     klass('Font', t.font, (n, v) => `static const ${n} = '${v}';`),
     klass('FontWeight', t.fontWeight, (n, v) => `static const ${n} = FontWeight.w${v};`),
     ...NUMBER_GROUPS.map((g) => klass(pascal(g), t[g], (n, v) => `static const double ${n} = ${v};`)),
-    klass('Shadow', t.shadow, (n, { layers }) => [
+    klass('Shadow', t.shadow, (n, { layers }) => isInset({ layers }) ? noInset(n) : [
       `static const ${n} = [`,
       ...layers.map((l) => `    BoxShadow(color: Color(${argbAlpha(l.color, l.opacity)}), offset: Offset(${l.x}, ${l.y}), blurRadius: ${l.blur}${l.spread ? `, spreadRadius: ${l.spread}` : ''}),`),
       '  ];',
@@ -82,12 +87,12 @@ function kotlin(t) {
     object('Fonts', t.font, (n, v) => `const val ${n} = "${v}"`),
     object('FontWeights', t.fontWeight, (n, v) => `val ${n} = FontWeight.W${v}`),
     ...NUMBER_GROUPS.map((g) => object(pascal(g), t[g], (n, v) => `val ${n} = ${v}.${g === 'fontSize' ? 'sp' : 'dp'}`)),
-    object('Shadows', t.shadow, (n, { layers }) => [
+    object('Shadows', t.shadow, (n, { layers }) => isInset({ layers }) ? noInset(n) : [
       `val ${n} = listOf(`,
       ...layers.map((l) => `            ShadowLayer(Color(${argbAlpha(l.color, l.opacity)}), ${[l.x, l.y, l.blur, l.spread].map(dp).join(', ')}),`),
       '        )',
     ].join('\n')),
-    object('Elevations', Object.fromEntries(Object.entries(t.shadow).map(([n, s]) => [n, s.elevation])), (n, v) => `val ${n} = ${v}.dp`),
+    object('Elevations', Object.fromEntries(Object.entries(t.shadow).filter(([, s]) => !isInset(s)).map(([n, s]) => [n, s.elevation])), (n, v) => `val ${n} = ${v}.dp`),
     `    object Glass {\n        val background = Color(${argbAlpha(t.glass.background, t.glass.opacity)})\n        val blur = ${t.glass.blur}.dp\n    }\n`,
     `    object Motion {\n${entries(t.motion).flatMap(([n, m]) => motionLines(n, m, (key, v) => ({
       durationMs: `const val ${n}DurationMs = ${v}`,

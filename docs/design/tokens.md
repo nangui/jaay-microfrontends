@@ -24,6 +24,8 @@ Le carnet du commerçant, mis au propre, dans une app de 2027 : papier chaud, en
 | `danger` / `danger-soft` | `#a8432a` / `#f6e2db` | sommes dues, erreurs ; bandeau « lecture seule » |
 | `warn` / `warn-soft` | `#80530f` / `#f6e7c4` | attendre et réessayer (trop de tentatives) ; jamais une faute de l'utilisateur |
 | `on-accent` | `#ffffff` | texte sur `accent` ou `danger` |
+| `clay-green-hi` / `clay-mint-lo` | `#4fb388` / `#a9cdb9` | illustration seulement (bulles de la connexion) : reflet de la bulle verte, ombre de la bulle menthe |
+| `clay-sand-hi` / `clay-sand-lo` | `#ffe8b8` / `#dcc28a` | illustration seulement : reflet et ombre de la bulle sable |
 
 Présentation des maquettes uniquement : `canvas` `#e8e3d8`, `frame-a` / `frame-b` (dégradé du contour du téléphone).
 
@@ -35,10 +37,11 @@ Un seul accent. Le vert est réservé à ce que le module Crédit client apporte
 |---|---|
 | `shadow-1` | cartes, tuiles, champs au repos |
 | `shadow-2` | éléments flottants : barres, feuilles, carte héros |
-| `shadow-glow` | halo vert : uniquement ce qui vient d'être activé |
+| `shadow-glow` | halo vert : uniquement ce qui vient d'être activé, et le bouton « Se connecter » |
+| `shadow-inset` | creux des champs de la connexion au repos (ombre intérieure : `muted` en bas à droite, blanc en haut à gauche) |
 | `glass` + `blur` (22 px, saturation 1,6) | barre d'onglets, barre de paiement, feuilles, barre latérale web |
 
-Valeurs dans `tokens.json` (`shadow`, `glass`) : chaque ombre a deux couches, comme en CSS, et une élévation Android (2 pour `shadow-1`, 8 pour les deux autres). React Native ne dessine que la couche la plus large ; Flutter et Compose les deux. `glass` : `card` à 62 % d'opacité, flou de 22 px.
+Valeurs dans `tokens.json` (`shadow`, `glass`) : chaque ombre a deux couches, comme en CSS, et une élévation Android (2 pour `shadow-1`, 8 pour les deux autres). React Native ne dessine que la couche la plus large ; Flutter et Compose les deux. `shadow-inset` n'a pas d'élévation : le web et React Native (`boxShadow`, Android 10 et plus) le dessinent ; Flutter et Compose n'ont pas d'ombre intérieure, leurs fichiers le signalent sans valeur. `glass` : `card` à 62 % d'opacité, flou de 22 px.
 
 Sur mobile, chaque techno utilise son équivalent natif du verre dépoli (matériau iOS, flou Compose, `BackdropFilter` Flutter).
 
@@ -74,7 +77,7 @@ Traits de 24 px, épaisseur 1,8, bouts arrondis, dans le style Lucide. Une icôn
 |---|---|---|
 | `pop` | arrivée de la tuile, de l'onglet du module et du bouton « Mettre sur le carnet » | 0,9 s, ressort `ease-pop` = `cubic-bezier(0.2, 1.4, 0.4, 1)` |
 | `slide` | toasts, qui restent 4 s à l'écran | 0,6 s |
-| `pulse` | point « en direct » | 3 battements de 1,6 s puis arrêt |
+| `pulse` | point « en direct » ; pastille du bouton « Se connecter » pendant l'envoi (un battement de 1,6 s / 3, tant que ça charge) | 3 battements de 1,6 s puis arrêt |
 | `shimmer` | squelettes de chargement | 1,4 s, en boucle tant que ça charge |
 
 Toutes les animations s'arrêtent si le téléphone demande de réduire les animations.
@@ -85,4 +88,4 @@ Toutes les animations s'arrêtent si le téléphone demande de réduire les anim
 - Tuiles et actions sont de vrais boutons ; chaque champ a un libellé visible.
 - Mêmes noms de modules partout : Caisse, Catalogue & stock, Crédit client.
 - Contraste du texte d'au moins 4,5:1, y compris sur les dégradés verts et le verre.
-- Le halo vert et l'animation `pop` ne servent qu'aux signes visibles de l'activation en direct : la tuile Crédit client, le bouton « Mettre sur le carnet » et la ligne du module côté web. L'onglet du module qui arrive utilise aussi `pop`, sans halo.
+- Le halo vert et l'animation `pop` ne servent qu'aux signes visibles de l'activation en direct : la tuile Crédit client, le bouton « Mettre sur le carnet » et la ligne du module côté web. L'onglet du module qui arrive utilise aussi `pop`, sans halo, comme les bulles de l'écran de connexion à l'ouverture de l'app.
