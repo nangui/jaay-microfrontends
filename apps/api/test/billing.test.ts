@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
-import type { Logger } from '@nestjs/common';
+import { NotFoundException, type Logger } from '@nestjs/common';
 import { NodeAdapter, type NestNodeApplication } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import pg from 'pg';
@@ -10,6 +10,8 @@ import { signToken } from '../src/auth/token.js';
 import { POLAR, SandboxPolar, type PolarGateway } from '../src/billing/polar.js';
 import { WebhookController } from '../src/billing/webhook.controller.js';
 import { createDb, createPool } from '../src/db/client.js';
+import { ApiError } from '../src/http/api-error.js';
+import { ModulesService } from '../src/modules/modules.service.js';
 import { MODULE_EVENTS, type ModuleEvents } from '../src/modules/module-events.js';
 import { expectContract } from './contract.js';
 import { appConfig, ownerConfig, TEST_DB } from './support/pg.js';
@@ -153,7 +155,7 @@ describe('webhooks', () => {
     ['no product', (e) => void (e.data.product_id = undefined)],
     ['the customer of another shop', (e, otherShop) => void (e.data.customer.external_id = otherShop)],
     ['a customer without external id', (e) => void (e.data.customer.external_id = null)],
-  ])('an event with %s is recorded and ignored, with a warning that names no shop', async (_, spoil) => {
+  ])('an event with %s is ignored and not recorded, with a warning that names no shop', async (_, spoil) => {
     const [shop, other] = await Promise.all([newShop(), newShop()]);
     const event = subscription('subscription.active', shop.shopId, new Date().toISOString());
     spoil(event, other.shopId);
@@ -167,11 +169,80 @@ describe('webhooks', () => {
     expect((await creditOf(shop.token)).active).toBe(false);
     expect((await creditOf(other.token)).active).toBe(false);
     expect(published).toHaveLength(0);
-    expect(await recorded(id)).toBe(true);
+    expect(await recorded(id)).toBe(false);
     expect(logged).toContain('subscription.active');
     expect(logged).toContain(id);
     expect(logged).not.toContain(shop.shopId);
     expect(logged).not.toContain(other.shopId);
+  });
+
+  test('a revoked event acts on its metadata and customer, whatever its product: a plan change keeps the metadata', async () => {
+    const shop = await newShop();
+    await deliver(subscription('subscription.active', shop.shopId, '2026-12-11T10:00:00Z'));
+    const event = subscription('subscription.revoked', shop.shopId, '2026-12-11T11:00:00Z');
+    event.data.product_id = 'prod_test_other';
+    expect((await deliver(event)).statusCode).toBe(202);
+    expect((await creditOf(shop.token)).active).toBe(false);
+  });
+
+  test('a revoked event for another shop as the customer is ignored and not recorded', async () => {
+    const [shop, other] = await Promise.all([newShop(), newShop()]);
+    await deliver(subscription('subscription.active', shop.shopId, '2026-12-11T10:00:00Z'));
+    const event = subscription('subscription.revoked', shop.shopId, '2026-12-11T11:00:00Z');
+    event.data.customer.external_id = other.shopId;
+    const id = randomUUID();
+    expect((await deliver(event, { id })).statusCode).toBe(202);
+    expect((await creditOf(shop.token)).active).toBe(true);
+    expect(await recorded(id)).toBe(false);
+  });
+
+  test('an event type that changes no access is not recorded', async () => {
+    const shop = await newShop();
+    const id = randomUUID();
+    expect((await deliver(subscription('subscription.canceled', shop.shopId, new Date().toISOString()), { id })).statusCode).toBe(202);
+    expect(await recorded(id)).toBe(false);
+  });
+
+  test('an event refused for its product applies when redelivered after the product is set right', async () => {
+    const shop = await newShop();
+    const id = randomUUID();
+    const event = subscription('subscription.active', shop.shopId, new Date().toISOString());
+    await owner.query("update modules set polar_product_id = 'prod_test_wrong' where key = 'credit'");
+    try {
+      expect((await deliver(event, { id })).statusCode).toBe(202);
+      expect((await creditOf(shop.token)).active).toBe(false);
+    } finally {
+      await owner.query("update modules set polar_product_id = $1 where key = 'credit'", [CREDIT_PRODUCT]);
+    }
+    expect((await deliver(event, { id })).statusCode).toBe(202);
+    expect((await creditOf(shop.token)).active).toBe(true);
+    expect(await recorded(id)).toBe(true);
+  });
+
+  test('an event for a shop that no longer exists is recorded once and dropped', async () => {
+    const gone = randomUUID();
+    const id = randomUUID();
+    const event = subscription('subscription.active', gone, new Date().toISOString());
+    expect((await deliver(event, { id })).statusCode).toBe(202);
+    expect((await deliver(event, { id })).statusCode).toBe(202);
+    expect((await owner.query('select 1 from webhook_events where webhook_id = $1', [id])).rowCount).toBe(1);
+  });
+
+  test('any other not-found while applying is a 500 that records nothing, so Polar retries', async () => {
+    const shop = await newShop();
+    const failing = vi
+      .spyOn(app.get(ModulesService), 'setActive')
+      .mockRejectedValueOnce(new ApiError(404, 'not_found', 'No module credit'))
+      .mockRejectedValueOnce(new NotFoundException());
+    try {
+      for (let i = 0; i < 2; i++) {
+        const id = randomUUID();
+        expect((await deliver(subscription('subscription.active', shop.shopId, new Date().toISOString()), { id })).statusCode).toBe(500);
+        expect(await recorded(id)).toBe(false);
+      }
+    } finally {
+      failing.mockRestore();
+    }
   });
 
   test('a change that fails records nothing, so Polar\'s retry applies it', async () => {

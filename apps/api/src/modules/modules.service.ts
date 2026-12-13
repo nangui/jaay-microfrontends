@@ -13,6 +13,13 @@ export const MODULE_ORDER = ['till', 'catalog', 'credit'];
 const byDefaultOrder = (a: { key: string }, b: { key: string }) => MODULE_ORDER.indexOf(a.key) - MODULE_ORDER.indexOf(b.key);
 
 type Source = ShopModule['source'];
+
+/** The shop is gone: told apart from any other 404, so a webhook for it can be dropped. Answered as not_found. */
+export class NoSuchShop extends ApiError {
+  constructor() {
+    super(404, 'not_found', 'No such shop');
+  }
+}
 type Charges = Map<string, Charge | null>;
 
 @Injectable()
@@ -135,7 +142,7 @@ export class ModulesService {
   private async lockShop(tx: Tx, shopId: string, forUpdate: boolean): Promise<void> {
     const query = tx.select({ id: shops.id }).from(shops).where(eq(shops.id, shopId));
     const [shop] = forUpdate ? await query.for('update') : await query;
-    if (!shop) throw new ApiError(404, 'not_found', 'No such shop');
+    if (!shop) throw new NoSuchShop();
   }
 
   private async savePositions(tx: Tx, shopId: string, activeKeys: string[]): Promise<void> {
