@@ -6,7 +6,7 @@ Public lab: one small multi-tenant shop SaaS (stock, till, customer credit) buil
 
 - Design (source of truth): `docs/superpowers/specs/2026-12-10-mobile-microfrontend-lab-design.md`
 - Harness organisation: `docs/superpowers/specs/2026-12-10-organisation-harness.md`
-- Current plan: `docs/superpowers/plans/2026-12-11-socle-j8-j11.md`
+- Current plan: `docs/superpowers/plans/2026-12-13-mobile-j12-j20.md`
 
 ## Current state
 
