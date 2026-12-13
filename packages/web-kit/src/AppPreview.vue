@@ -6,7 +6,7 @@ import { ensureStyles } from './preview-styles.js';
 type ShopModule = components['schemas']['ShopModule'];
 type ModuleKey = ShopModule['key'];
 
-const SHORT: Record<ModuleKey, string> = { till: 'Caisse', catalog: 'Stock', credit: 'Crédit' };
+const SHORT: Record<ModuleKey, string> = { till: 'Caisse', catalog: 'Catalogue', credit: 'Crédit' };
 const HINT: Record<ModuleKey, string> = { till: 'Ventes du jour', catalog: 'Produits et stock', credit: 'Carnet des dettes' };
 
 /** A web drawing of the phone home screen, in the live order. Said as such: not the native app. */
@@ -36,9 +36,8 @@ const today = day.charAt(0).toUpperCase() + day.slice(1);
           </ul>
         </div>
         <div class="jk-tabbar glass" aria-hidden="true">
-          <span><AppIcon name="home" />Accueil</span>
-          <span v-for="m in modules.slice(0, 3)" :key="m.key"><AppIcon :name="m.key" />{{ SHORT[m.key] }}</span>
-          <span><AppIcon name="more" />Plus</span>
+          <span class="on"><AppIcon name="home" />Accueil</span>
+          <span v-for="m in modules" :key="m.key"><AppIcon :name="m.key" />{{ SHORT[m.key] }}</span>
         </div>
       </div>
     </div>
