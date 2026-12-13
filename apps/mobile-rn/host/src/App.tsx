@@ -37,11 +37,15 @@ export function createServices({ apiUrl, storage, fetch }: Deps) {
 export type Services = ReturnType<typeof createServices>;
 
 export function Root({ services }: { services: Services }) {
-  const [state, setState] = useState<{ restoring: true } | { restoring: false; session: Session | null }>({ restoring: true });
+  type State = { restoring: true } | { restoring: false; session: Session | null; entrance: boolean };
+  const [state, setState] = useState<State>({ restoring: true });
 
   useEffect(() => {
-    const stop = services.session.subscribe((session) => setState({ restoring: false, session }));
-    void services.session.restore().then((session) => setState({ restoring: false, session }));
+    // The sign-in bubbles pop in only when the launch opens on sign-in, never after a sign-out.
+    const settle = (session: Session | null) =>
+      setState((before) => ({ restoring: false, session, entrance: before.restoring && !session }));
+    const stop = services.session.subscribe(settle);
+    void services.session.restore().then((session) => setState((before) => (before.restoring ? { restoring: false, session, entrance: !session } : before)));
     return stop;
   }, [services]);
 
@@ -49,7 +53,7 @@ export function Root({ services }: { services: Services }) {
   const { session } = state;
   if (!session) {
     // A keychain that refuses the write still signs in for this launch.
-    return <SignInScreen auth={services.auth} onSignedIn={(value) => void services.session.signIn(value).catch(() => undefined)} />;
+    return <SignInScreen auth={services.auth} entrance={state.entrance} onSignedIn={(value) => void services.session.signIn(value).catch(() => undefined)} />;
   }
 
   function signOut(refreshToken: string) {

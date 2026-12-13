@@ -81,3 +81,16 @@ test('a renewal without an answer keeps the session: the shop says Jaay cannot b
   expect(await screen.findByText('Impossible de joindre Jaay')).toBeOnTheScreen();
   expect(JSON.parse(storage.kept.value!)).toEqual(session);
 });
+
+test('the bubbles pop in on the launch\'s sign-in screen, never after a sign-out', async () => {
+  const first = await render(<Root services={createServices({ apiUrl: 'https://api.jaay.test', storage: memoryStorage(), fetch: fakeApi({}).fetch })} />);
+  expect(await screen.findByTestId('bubble 0')).toHaveStyle({ opacity: 0 });
+  await first.unmount();
+
+  const api = fakeApi({ ...shop, 'POST /auth/logout': json(204) });
+  await render(<Root services={createServices({ apiUrl: 'https://api.jaay.test', storage: memoryStorage(JSON.stringify(session)), fetch: api.fetch })} />);
+  const user = userEvent.setup();
+  await user.press(await screen.findByRole('button', { name: 'Compte' }));
+  await user.press(screen.getByRole('button', { name: 'Se déconnecter' }));
+  expect(await screen.findByTestId('bubble 0')).toHaveStyle({ opacity: 1 });
+});

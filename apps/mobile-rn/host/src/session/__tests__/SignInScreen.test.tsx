@@ -1,5 +1,5 @@
 import { act, render, screen, userEvent } from '@testing-library/react-native';
-import { AccessibilityInfo, Linking, TextInput } from 'react-native';
+import { AccessibilityInfo, DeviceEventEmitter, Linking, TextInput } from 'react-native';
 import type { AuthService } from '../auth-service';
 import { SignInScreen } from '../SignInScreen';
 import { session } from '../../testing/fixtures';
@@ -131,3 +131,31 @@ test('the fields help the keyboard and the password manager', async () => {
   expect(screen.getByLabelText('Mot de passe')).toHaveProp('secureTextEntry', true);
 });
 
+describe('the clay bubbles', () => {
+  test('pop in on the first sign-in screen of a launch', async () => {
+    await render(<SignInScreen auth={fakeAuth({ ok: true, data: session })} onSignedIn={jest.fn()} entrance />);
+    expect(screen.getByTestId('bubble 0')).toHaveStyle({ opacity: 0 });
+  });
+
+  test('are already in place otherwise (after a sign-out)', async () => {
+    await render(<SignInScreen auth={fakeAuth({ ok: true, data: session })} onSignedIn={jest.fn()} />);
+    expect(screen.getByTestId('bubble 0')).toHaveStyle({ opacity: 1 });
+  });
+
+  test('do not move when the phone asks for less motion', async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+    await render(<SignInScreen auth={fakeAuth({ ok: true, data: session })} onSignedIn={jest.fn()} entrance />);
+    expect(await screen.findByTestId('bubble 0')).toHaveStyle({ opacity: 1 });
+  });
+
+  test('step aside with the tagline while the keyboard is open', async () => {
+    await render(<SignInScreen auth={fakeAuth({ ok: true, data: session })} onSignedIn={jest.fn()} />);
+    const show = { duration: 250, easing: 'keyboard', endCoordinates: { height: 300, screenX: 0, screenY: 500, width: 390 } };
+    await act(async () => void DeviceEventEmitter.emit('keyboardWillShow', show));
+    expect(screen.getByTestId('bubbles')).toHaveStyle({ height: 0 });
+    expect(screen.queryByText('La caisse et le carnet de votre boutique.')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Jaay' })).toBeOnTheScreen();
+    await act(async () => void DeviceEventEmitter.emit('keyboardWillHide', { ...show, endCoordinates: { ...show.endCoordinates, height: 0 } }));
+    expect(screen.getByText('La caisse et le carnet de votre boutique.')).toBeOnTheScreen();
+  });
+});
