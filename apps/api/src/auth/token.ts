@@ -37,12 +37,13 @@ export async function signToken(claims: TokenClaims): Promise<string> {
 /** True when verifyToken refused a well-signed token only because it has expired. */
 export const isExpired = (err: unknown): boolean => err instanceof errors.JWTExpired;
 
-/** Throws when the token is missing a claim, expired, or not signed with JWT_SECRET. exp in seconds. */
-export async function verifyToken(token: string): Promise<TokenClaims & { exp?: number }> {
-  const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'] });
+/** Throws when the token is missing a claim (exp included), expired, or not signed with JWT_SECRET. exp in seconds. */
+export async function verifyToken(token: string): Promise<TokenClaims & { exp: number }> {
+  // A token without exp would never expire: refused, whoever signed it.
+  const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'], requiredClaims: ['exp'] });
   const { sub, role, shopId } = payload as Partial<TokenClaims>;
   if (typeof sub !== 'string' || !ROLES.includes(role as Role) || (shopId !== null && typeof shopId !== 'string')) {
     throw new Error('token claims are malformed');
   }
-  return { sub, role: role as Role, shopId: shopId ?? null, exp: payload.exp };
+  return { sub, role: role as Role, shopId: shopId ?? null, exp: payload.exp! };
 }

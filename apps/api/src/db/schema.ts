@@ -80,7 +80,7 @@ export const sessions = pgTable(
     usedAt: timestamp('used_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [index('sessions_family').on(t.familyId)]
+  (t) => [index('sessions_family').on(t.familyId), index('sessions_user').on(t.userId)]
 );
 
 export const sales = pgTable(

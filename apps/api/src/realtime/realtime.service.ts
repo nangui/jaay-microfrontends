@@ -76,7 +76,7 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
     ws.once('message', async (data) => {
       clearTimeout(timer);
       let shopId: string | null;
-      let exp: number | undefined;
+      let exp: number;
       try {
         const msg = JSON.parse(String(data));
         if (msg?.type !== 'auth' || typeof msg.token !== 'string') throw new Error('not an auth message');
@@ -89,10 +89,8 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
       if (!shopId) return ws.close(NO_SHOP, 'only shop accounts receive module changes');
       if (ws.readyState !== WebSocket.OPEN) return;
       // The token's rights end with it: the client renews it and reconnects.
-      if (exp) {
-        const expiry = setTimeout(() => ws.close(EXPIRED, 'token expired'), Math.max(0, exp * 1000 - Date.now()));
-        ws.once('close', () => clearTimeout(expiry));
-      }
+      const expiry = setTimeout(() => ws.close(EXPIRED, 'token expired'), Math.max(0, exp * 1000 - Date.now()));
+      ws.once('close', () => clearTimeout(expiry));
       try {
         await this.join(shopId, ws);
       } catch (err) {

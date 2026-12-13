@@ -156,6 +156,17 @@ describe('realtime', () => {
     expect(await client.closed).toBe(4401);
   });
 
+  test('a token without an expiry is closed with 4401', async () => {
+    const shop = await newShop(one, 'Boutique Sans Fin');
+    const forever = await new SignJWT({ role: 'manager', shopId: shop.shopId })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(randomUUID())
+      .sign(new TextEncoder().encode(process.env.JWT_SECRET));
+    const client = await connect(one);
+    client.ws.send(JSON.stringify({ type: 'auth', token: forever }));
+    expect(await Promise.race([client.closed, sleep(2000).then(() => -1)])).toBe(4401);
+  });
+
   test('the database connection used for LISTEN closes when the last client leaves', async () => {
     const shop = await newShop(one, 'Boutique Veille');
     const realtime = one.get(RealtimeService);

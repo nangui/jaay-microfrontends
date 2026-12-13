@@ -150,6 +150,18 @@ describe('tokens', () => {
     expect(new Date(expiresAt).getTime()).toBe(exp * 1000);
   });
 
+  test('a token without an expiry is 401, even for a real account', async () => {
+    const res0 = await post('/auth/signup', { shopName: 'Boutique Sans Fin', login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' });
+    const { user } = res0.json();
+    const forever = await new SignJWT({ role: user.role, shopId: user.shopId })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject(user.id)
+      .sign(secret());
+    const res = await me(forever);
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('unauthorized');
+  });
+
   test('a token signed with another secret is 401', async () => {
     const forged = await new SignJWT({ role: 'super_admin', shopId: null })
       .setProtectedHeader({ alg: 'HS256' })
