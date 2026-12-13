@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import { initFederation, type NativeFederationResult } from '@softarc/native-federation-orchestrator';
+import { hostAwareImportMap } from '~/utils/host-import-map';
 
 // One federation runtime for the page; the host's Vue is shared with every remote (ADR 0002).
 let federation: Promise<NativeFederationResult> | undefined;
@@ -17,7 +18,11 @@ async function load() {
   try {
     federation ??= initFederation(
       { modules: config.remoteModules, admin: config.remoteAdmin },
-      { hostRemoteEntry: '/federation/remoteEntry.json' }
+      {
+        hostRemoteEntry: '/federation/remoteEntry.json',
+        // The host's import map already declares Vue: the orchestrator's map must not again.
+        setImportMapFn: hostAwareImportMap(document),
+      }
     );
     const nf = await federation;
     view.value = (await nf.loadRemoteModule<{ default: Component }>(props.remote, props.exposed)).default;
