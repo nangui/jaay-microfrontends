@@ -6,7 +6,7 @@
     "build": "node build.mjs",
     "serve": "node serve.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "vue": "catalog:"
@@ -23,6 +23,8 @@
     "happy-dom": "21.0.4",
     "openapi-fetch": "0.17.0",
     "typescript": "5.9.3",
-    "vitest": "5.1.2"
+    "unplugin-vue": "8.0.1",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.1"
   }
 }

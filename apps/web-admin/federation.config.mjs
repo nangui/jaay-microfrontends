@@ -3,6 +3,6 @@ import { withNativeFederation, fromPackageJson } from '@softarc/native-federatio
 
 export default withNativeFederation({
   name: 'admin',
-  exposes: { './AdminPage': './src/admin-page.ts' },
+  exposes: { './AdminPage': './src/AdminPage.vue' },
   shared: fromPackageJson().only(['vue']),
 });
