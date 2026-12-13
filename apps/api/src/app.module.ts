@@ -14,6 +14,7 @@ import { WebhookController } from './billing/webhook.controller.js';
 import { PagesController } from './admin/pages.controller.js';
 import { CatalogController } from './catalog/catalog.controller.js';
 import { CreditController } from './credit/credit.controller.js';
+import { TillController } from './till/till.controller.js';
 import { API_OPTIONS, type ApiOptions } from './api-options.js';
 import { MODULE_EVENTS } from './modules/module-events.js';
 import { StatsController } from './modules/stats.controller.js';
@@ -35,7 +36,7 @@ export class AppModule implements NestModule {
   static forRoot(db: Db, options: ApiOptions = {}): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, TeamController, ModulesController, StatsController, CatalogController, CreditController, AdminController, PagesController, BillingController, WebhookController],
+      controllers: [HealthController, AuthController, TeamController, ModulesController, StatsController, CatalogController, TillController, CreditController, AdminController, PagesController, BillingController, WebhookController],
       providers: [
         { provide: DB, useValue: db },
         { provide: API_OPTIONS, useValue: options },
