@@ -15,6 +15,7 @@
     "bundle:android": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output build/android/index.android.bundle --assets-dest build/android"
   },
   "dependencies": {
+    "@sentry/react-native": "8.39.0",
     "openapi-fetch": "0.17.0",
     "react": "19.3.0",
     "react-native": "0.88.2",

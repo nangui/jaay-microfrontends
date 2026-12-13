@@ -22,8 +22,13 @@ Set at build time, read in `src/config.ts`. Rspack's `DefinePlugin` (`rspack.con
 |---|---|---|
 | `JAAY_API_URL` | `http://localhost:3000` on iOS, `http://10.0.2.2:3000` on Android (the Mac seen from the emulator) | The API |
 | `JAAY_MODULES_URL` | empty | Where the module remotes are served (plan task 12) |
+| `SENTRY_DSN_MOBILE_RN` | empty: nothing is sent | Sentry project of this app |
 
 Example against production: `JAAY_API_URL=https://jaay-api.vercel.app pnpm start`.
+
+## Errors
+
+`@sentry/react-native` reports errors when a DSN was given at build time (`src/monitoring.ts`): no tracing, no replay. Source maps and native debug symbols are not uploaded yet.
 
 ## Session
 

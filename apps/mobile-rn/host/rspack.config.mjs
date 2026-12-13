@@ -44,10 +44,17 @@ export default Repack.defineRspackConfig(({ platform }) => ({
   },
   plugins: [
     new Repack.RepackPlugin(),
+    // Sentry tries these optional packages inside try/catch; this app has none of them. Ignored,
+    // a require throws MODULE_NOT_FOUND as it does today, without a build warning.
+    new rspack.IgnorePlugin({
+      resourceRegExp: /^(expo-updates|expo-router|@react-navigation\/native)(\/|$)/,
+      contextRegExp: /@sentry[\\/]react-native/,
+    }),
     // Only these names reach the bundle, as string literals; nothing else from the environment.
     new rspack.DefinePlugin({
       'process.env.JAAY_API_URL': JSON.stringify(process.env.JAAY_API_URL || LOCAL_API[platform] || LOCAL_API.ios),
       'process.env.JAAY_MODULES_URL': JSON.stringify(process.env.JAAY_MODULES_URL ?? ''),
+      'process.env.SENTRY_DSN_MOBILE_RN': JSON.stringify(process.env.SENTRY_DSN_MOBILE_RN ?? ''),
     }),
   ],
 }));
