@@ -12,10 +12,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-10',
   ssr: false,
   css: [
-    '@fontsource/fraunces/500.css',
     '@fontsource/fraunces/700.css',
     '@fontsource/ibm-plex-sans/400.css',
-    '@fontsource/ibm-plex-sans/500.css',
     '@fontsource/ibm-plex-sans/600.css',
     '@fontsource/ibm-plex-mono/500.css',
     '@jaay/design-tokens/tokens.css',

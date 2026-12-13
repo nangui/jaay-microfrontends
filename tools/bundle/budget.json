@@ -1,0 +1,24 @@
+{
+  "web-shell": {
+    "total": 145338,
+    "files": {
+      "federation/vue.*.js": 54414,
+      "_nuxt/*.js": 32298,
+      "_nuxt/entry.*.css": 2802
+    }
+  },
+  "web-modules": {
+    "total": 64136,
+    "files": {
+      "vue.*.js": 54414,
+      "ModulesPage-*.js": 9722
+    }
+  },
+  "web-admin": {
+    "total": 62118,
+    "files": {
+      "vue.*.js": 54414,
+      "AdminPage-*.js": 7705
+    }
+  }
+}

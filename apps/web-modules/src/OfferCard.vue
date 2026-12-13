@@ -19,7 +19,7 @@ const waiting = computed(() => props.state === 'pending' || props.state === 'slo
   <section class="card jm-offer" :aria-label="module.name">
     <header><span class="ico"><AppIcon :name="module.key" /></span><h3>{{ module.name }}</h3></header>
     <p class="eyebrow">{{ DESCRIPTION[module.key] }}</p>
-    <p v-if="module.priceFcfa" class="jm-price"><span class="num">{{ formatFcfa(module.priceFcfa) }}</span> <small style="display:inline">FCFA / mois</small></p>
+    <p v-if="module.priceFcfa" class="jm-price"><span class="num">{{ formatFcfa(module.priceFcfa) }}</span> <small>FCFA / mois</small></p>
     <small v-if="module.charged">Prélevé par Polar : {{ formatCharge(module.charged) }} / mois.</small>
     <p v-if="waiting" class="jm-pending"><span class="jm-dot"></span>Paiement reçu, activation…</p>
     <small v-if="state === 'slow'">L’activation prend plus de temps que prévu. Elle se fera dès que Polar confirme le paiement ; vous pouvez quitter cette page.</small>

@@ -54,6 +54,10 @@ test('the buy button shows the price in FCFA and the amount Polar charges, then 
   const offer = await screen.findByRole('region', { name: 'Crédit client' });
   expect(offer.textContent).toContain('5 000 FCFA / mois');
   expect(offer.textContent).toMatch(/7,62\s?€/);
+  // The unit stays on the price line by a stylesheet rule, not an inline style.
+  const unit = within(offer).getByText('FCFA / mois');
+  expect(unit.hasAttribute('style')).toBe(false);
+  expect(getComputedStyle(unit).display).toBe('inline');
 
   await user.click(within(offer).getByRole('button', { name: 'Acheter Crédit client' }));
 

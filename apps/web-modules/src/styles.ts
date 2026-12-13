@@ -10,7 +10,7 @@ const CSS = `
 .jm-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
 .jm-kpi small { font-size: var(--t-xs); color: var(--muted); }
 .jm-kpi .num { font-size: var(--t-xl); margin-top: var(--s1); }
-.jm-kpi .num small { font-family: var(--font-body); margin-left: var(--s1); }
+.jm-kpi .num small { font-family: var(--font-body); font-weight: 400; margin-left: var(--s1); }
 .jm h2 { font-size: var(--t-lg); }
 .jm-note { font-family: var(--font-body); font-size: var(--t-sm); font-weight: 400; color: var(--muted); letter-spacing: 0; margin-left: var(--s2); }
 .jm-list { list-style: none; display: grid; gap: var(--s2); }
@@ -35,6 +35,7 @@ const CSS = `
 .jm-offer header { display: flex; gap: var(--s3); align-items: center; }
 .jm-offer h3 { font-size: var(--t-lg); }
 .jm-price { font-size: var(--t-lg); font-weight: 600; }
+.jm-price small { display: inline; }
 .jm-pending { display: flex; gap: var(--s2); align-items: center; font-weight: 600; color: var(--accent); }
 .jm-panel { display: grid; gap: var(--s4); max-width: 560px; }
 .jm-users { list-style: none; display: grid; gap: var(--s2); }
