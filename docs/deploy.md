@@ -51,6 +51,8 @@ Node reads `.env.local` and cuts an unquoted value at `#`. Put a value that cont
 
 Result on 2026-12-12: 4 migrations applied, RLS forced on `shops`, `users`, `sales`, `shop_modules` and `ws_presence`. The seed wrote 3 shops, 120,000 sales and the two platform accounts. As `jaay_app`, without a shop in context, every shop table returns 0 rows; with one shop set, 1 shop and its 40,000 sales.
 
+Later migrations go to `main` with the same command, before the merge that needs them: `0004` (drops `shop_modules.polar_subscription_id`) and `0005` (the `auth_attempts` table that limits login and signup attempts). On 2026-12-13, `main` has 6 migrations.
+
 ## Polar
 
 - Webhook endpoint: `https://jaay-api.vercel.app/webhooks/polar`, format Raw, API version `2026-10` (the version of `@polar-sh/sdk` the API imports), events `subscription.active`, `subscription.canceled`, `subscription.revoked` (`canceled` is accepted and changes nothing, ADR 0008).

@@ -10,7 +10,7 @@ Public lab: one small multi-tenant shop SaaS (stock, till, customer credit) buil
 
 ## Current state
 
-Foundation deployed on 2026-12-12: API, web host and both remotes on Vercel, Neon Postgres, Polar sandbox (`docs/deploy.md`). Remaining in the current plan: the final reviews of task 14. Work goes one task per commit on the `socle` branch, merged to `main` by the owner. Throwaway spikes stay under `spikes/`.
+Foundation deployed on 2026-12-12: API, web host and both remotes on Vercel, Neon Postgres, Polar sandbox (`docs/deploy.md`). Architecture and security reviews of 2026-12-12 fixed and merged on 2026-12-13. Next: the mobile plan (J12 to J20). Work goes one task per commit on the `socle` branch, merged to `main` by the owner. Throwaway spikes stay under `spikes/`.
 
 ## Commands
 
