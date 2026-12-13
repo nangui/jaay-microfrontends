@@ -4,28 +4,61 @@ import type { paths } from '@jaay/contract/schema';
 export interface ApiOptions {
   baseUrl: string;
   getToken: () => string | null;
-  /** A signed-in request answered 401: the session is over. */
+  /** Trades the refresh token for a new access token; false when the session is over. */
+  renew: () => Promise<boolean>;
+  /** A signed-in request answered 401 and the session could not be renewed: it is over. */
   onUnauthorized: () => void;
   fetch?: (request: Request) => Promise<Response>;
 }
 
-/** API client typed by the contract (packages/contract). */
-export function createApi({ baseUrl, getToken, onUnauthorized, fetch }: ApiOptions) {
+const errorCode = (response: Response): Promise<unknown> =>
+  response.clone().json().then((body) => body?.error?.code, () => null);
+
+/**
+ * API client typed by the contract (packages/contract). An expired access token (401
+ * token_expired) is renewed once, by a single refresh shared by every request waiting on it,
+ * and the request is sent again.
+ */
+export function createApi({ baseUrl, getToken, renew, onUnauthorized, fetch = (r) => globalThis.fetch(r) }: ApiOptions) {
   const client = createClient<paths>({ baseUrl, fetch });
+  let renewing: Promise<boolean> | null = null;
+  const renewOnce = () => (renewing ??= renew().catch(() => false).finally(() => (renewing = null)));
+  // A copy of each request, made before its body is read, in case it must be sent again.
+  const copies = new Map<string, Request>();
+
   const auth: Middleware = {
-    onRequest({ request }) {
+    onRequest({ request, id }) {
       const token = getToken();
       if (token) request.headers.set('authorization', `Bearer ${token}`);
+      copies.set(id, request.clone());
       return request;
     },
-    onResponse({ response }) {
+    async onResponse({ request, response, id }) {
+      const copy = copies.get(id);
+      copies.delete(id);
       // Without a token, a 401 is a wrong password, not an expired session.
-      if (response.status === 401 && getToken()) onUnauthorized();
-      return response;
+      if (response.status !== 401 || !request.headers.has('authorization')) return response;
+      if (!copy || (await errorCode(response)) !== 'token_expired') {
+        onUnauthorized();
+        return response;
+      }
+      // Renewed meanwhile by another request: only send it again.
+      const renewed = request.headers.get('authorization') !== `Bearer ${getToken()}` || (await renewOnce());
+      if (!renewed) {
+        onUnauthorized();
+        return response;
+      }
+      copy.headers.set('authorization', `Bearer ${getToken()}`);
+      const retried = await fetch(copy);
+      if (retried.status === 401) onUnauthorized();
+      return retried;
+    },
+    onError({ id }) {
+      copies.delete(id);
     },
   };
   client.use(auth);
-  return client;
+  return Object.assign(client, { renew: renewOnce });
 }
 
 export type Api = ReturnType<typeof createApi>;
