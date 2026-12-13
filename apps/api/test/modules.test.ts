@@ -205,6 +205,21 @@ describe('seed', () => {
     expect(login.json().user.role).toBe('demo');
   });
 
+  test('each demo shop gets its catalog once, also when it was seeded before products existed', async () => {
+    const { seed } = await import('../scripts/seed.js');
+    const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' };
+    await seed(db, options);
+    await owner.query("delete from products where shop_id in (select id from shops where demo and name = 'Épicerie Sarr')");
+    await seed(db, options);
+    await seed(db, options);
+    const { rows } = await owner.query(`
+      select s.name, count(p.id)::int as n, count(p.id) filter (where p.stock <= p.alert_at)::int as alerts
+      from shops s left join products p on p.shop_id = s.id
+      where s.demo and s.name in ('Boutique Ndiaye', 'Épicerie Sarr', 'Pharmacie du Marché') group by s.name order by s.name`);
+    expect(rows.map((r) => r.n)).toEqual([10, 10, 10]);
+    expect(rows.every((r) => r.alerts >= 1)).toBe(true);
+  });
+
   test('a shop named like a demo shop is not one: the seed finds its shops by the demo flag', async () => {
     const { seed } = await import('../scripts/seed.js');
     // A database seeded before the demo flag existed: same names, demo still false.
