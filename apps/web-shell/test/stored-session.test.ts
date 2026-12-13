@@ -15,7 +15,11 @@ test('a stored session is used only when it has its tokens and a user', () => {
 
 function storage(value: object | null) {
   const map = new Map<string, string>(value ? [[SESSION_KEY, JSON.stringify(value)]] : []);
-  return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) };
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
 }
 const renewed = { token: 't2', refreshToken: 'r2', expiresAt: later(900), user };
 
@@ -49,6 +53,18 @@ test('a renewal that fails for another reason than 401 throws and keeps the stor
     await expect(renewSession('http://api.test', 't', { storage: store, fetch })).rejects.toThrow();
     expect(readSession(store.getItem(SESSION_KEY))).toEqual(good);
   }
+});
+
+test('signing out while a renewal is pending stays signed out', async () => {
+  const store = storage(good);
+  let answer!: (res: Response) => void;
+  const fetch = () => new Promise<Response>((resolve) => (answer = resolve));
+  const pending = renewSession('http://api.test', 't', { storage: store, fetch });
+  await Promise.resolve();
+  store.removeItem(SESSION_KEY);
+  answer(new Response(JSON.stringify(renewed), { status: 200 }));
+  expect(await pending).toBeNull();
+  expect(store.getItem(SESSION_KEY)).toBeNull();
 });
 
 test('tabs renew one at a time through a Web Lock', async () => {

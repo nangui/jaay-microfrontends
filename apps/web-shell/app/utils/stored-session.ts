@@ -45,6 +45,9 @@ export function renewSession(baseUrl: string, held: string | null, deps: RenewDe
     if (res.status === 401) return null;
     const session = res.ok ? readSession(await res.text()) : null;
     if (!session) throw new Error(`session renewal failed: ${res.status}`);
+    // Signed out (or signed in again) meanwhile: what is stored now wins, the renewal is dropped.
+    const now = readSession(deps.storage.getItem(SESSION_KEY));
+    if (now?.refreshToken !== stored.refreshToken) return now;
     deps.storage.setItem(SESSION_KEY, JSON.stringify(session));
     return session;
   };

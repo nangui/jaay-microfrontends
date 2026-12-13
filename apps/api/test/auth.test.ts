@@ -244,6 +244,37 @@ describe('renewable sessions', () => {
     expect(res.json().error.code).toBe('bad_refresh');
   });
 
+  test('a logout racing a refresh of the same token also revokes the token that refresh hands out', async () => {
+    const first = await newSession();
+    const waiting = async (n: number) => {
+      for (let i = 0; i < 200; i++) {
+        const { rows } = await owner.query("select count(*)::int as n from pg_stat_activity where datname = $1 and wait_event_type = 'Lock'", [TEST_DB]);
+        if (rows[0].n >= n) return;
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      throw new Error(`fewer than ${n} queries waiting on a lock`);
+    };
+    // Holds the token's row so the refresh queues first, then the logout behind it.
+    const holder = await owner.connect();
+    let rotated, loggedOut;
+    try {
+      await holder.query('begin');
+      await holder.query('select 1 from sessions where token_hash = $1 for update', [createHash('sha256').update(first.refreshToken).digest('hex')]);
+      rotated = refresh(first.refreshToken);
+      await waiting(1);
+      loggedOut = post('/auth/logout', { refreshToken: first.refreshToken });
+      await waiting(2);
+    } finally {
+      await holder.query('commit');
+      holder.release();
+    }
+    const [res, out] = await Promise.all([rotated, loggedOut]);
+    expect(res!.statusCode).toBe(200);
+    expect(out!.statusCode).toBe(204);
+    expect((await refresh(res!.json().refreshToken)).statusCode).toBe(401);
+    expect((await familyRows(first.user.id)).rows.every((r) => r.revoked_at !== null)).toBe(true);
+  });
+
   test('an unknown, malformed or expired refresh token is 401 bad_refresh', async () => {
     const { refreshToken, user } = await newSession();
     await owner.query("update sessions set expires_at = now() - interval '1 second' where user_id = $1", [user.id]);

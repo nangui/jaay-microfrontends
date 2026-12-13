@@ -51,10 +51,15 @@ export class Sessions {
     });
   }
 
-  /** Logout: revokes the token's family. Says nothing about whether the token existed. */
+  /**
+   * Logout: revokes the token's family. Says nothing about whether the token existed. FOR UPDATE
+   * waits for a rotation of the same token to commit, so the token it handed out is revoked too.
+   */
   async revoke(token: string): Promise<void> {
-    const [row] = await this.db.select({ familyId: sessions.familyId }).from(sessions).where(eq(sessions.tokenHash, hash(token)));
-    if (row) await this.revokeFamily(row.familyId);
+    await this.db.transaction(async (tx) => {
+      const [row] = await tx.select({ familyId: sessions.familyId }).from(sessions).where(eq(sessions.tokenHash, hash(token))).for('update');
+      if (row) await this.revokeFamily(row.familyId, tx);
+    });
   }
 
   async revokeFamily(familyId: string, tx: Pick<Db, 'update'> = this.db): Promise<void> {
