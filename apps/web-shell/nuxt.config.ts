@@ -1,10 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { publicConfig } from './public-config';
+import { contentSecurityPolicy, publicConfig } from './public-config';
 
 // The host's own Vue, published by `pnpm federation` (federation.config.mjs).
 const entryFile = 'public/federation/remoteEntry.json';
 if (!existsSync(entryFile)) throw new Error('Run `pnpm federation` before Nuxt: the host must publish its Vue first');
 const hostEntry = JSON.parse(readFileSync(entryFile, 'utf8'));
+const config = publicConfig(process.env);
 const vueFile = hostEntry.shared.find((s: { packageName: string }) => s.packageName === 'vue').outFileName;
 
 export default defineNuxtConfig({
@@ -24,7 +25,11 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'fr' },
       title: 'Jaay',
-      meta: [{ name: 'description', content: 'La caisse et le carnet de votre boutique, sur votre téléphone.' }],
+      meta: [
+        // First in the head, so it governs every script after it (a meta CSP ignores frame-ancestors)
+        { 'http-equiv': 'Content-Security-Policy', content: contentSecurityPolicy(config), tagPriority: -100 },
+        { name: 'description', content: 'La caisse et le carnet de votre boutique, sur votre téléphone.' },
+      ],
       script: [
         // Must come before Nuxt's entry module so the bare "vue" import resolves.
         { type: 'importmap', innerHTML: JSON.stringify({ imports: { vue: `/federation/${vueFile}` } }), tagPriority: 'critical' },
@@ -34,5 +39,5 @@ export default defineNuxtConfig({
   vite: { build: { rollupOptions: { external: ['vue'] } } },
   // Nuxt adds its own import map for the entry chunk; Firefox allows only one per page, ours.
   experimental: { entryImportMap: false },
-  runtimeConfig: { public: publicConfig(process.env) },
+  runtimeConfig: { public: config },
 });

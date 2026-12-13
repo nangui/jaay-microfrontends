@@ -85,7 +85,13 @@ class UnconfiguredPolar implements PolarGateway {
 }
 
 export async function polarFromEnv(): Promise<PolarGateway> {
-  if (process.env.POLAR_MODE === 'sandbox') return new SandboxPolar();
+  if (process.env.POLAR_MODE === 'sandbox') {
+    // Checked at start: unset, the first webhook or checkout would fail instead
+    for (const name of ['POLAR_ACCESS_TOKEN', 'POLAR_WEBHOOK_SECRET']) {
+      if (!process.env[name]) throw new Error(`${name} must be set when POLAR_MODE is sandbox`);
+    }
+    return new SandboxPolar();
+  }
   if (process.env.POLAR_MODE === 'fake') return new (await import('./fake-polar.js')).FakePolar();
   return new UnconfiguredPolar();
 }

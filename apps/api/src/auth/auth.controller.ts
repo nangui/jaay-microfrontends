@@ -1,4 +1,6 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
+import type { IncomingMessage } from 'node:http';
+import { clientIp } from './attempts.js';
 import { AuthService } from './auth.service.js';
 import { Auth, Public, type AuthContext } from './roles.js';
 
@@ -8,15 +10,15 @@ export class AuthController {
 
   @Public()
   @Post('auth/signup')
-  signup(@Body() body: Record<string, unknown>) {
-    return this.auth.signup(body);
+  signup(@Body() body: Record<string, unknown>, @Req() req: IncomingMessage) {
+    return this.auth.signup(body, clientIp(req));
   }
 
   @Public()
   @Post('auth/login')
   @HttpCode(200)
-  login(@Body() body: Record<string, unknown>) {
-    return this.auth.login(body);
+  login(@Body() body: Record<string, unknown>, @Req() req: IncomingMessage) {
+    return this.auth.login(body, clientIp(req));
   }
 
   @Get('me')

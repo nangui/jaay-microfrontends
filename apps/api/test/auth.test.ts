@@ -5,7 +5,7 @@ import { NodeAdapter, type NestNodeApplication } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
 import { SignJWT } from 'jose';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { createApp } from '../src/app.factory.js';
 import { normalizeLogin } from '../src/auth/login.js';
@@ -189,5 +189,65 @@ describe('roles', () => {
     const res = await call('GET', '/test-only/admin', 'manager');
     expect(res.statusCode).toBe(403);
     expect(res.json().error.code).toBe('forbidden');
+  });
+});
+
+describe('attempt limits', () => {
+  const email = () => `${randomUUID()}@jaay.example`;
+  const signup = (login: string, headers: Record<string, string> = {}) =>
+    app.inject({ method: 'POST', url: '/auth/signup', payload: { shopName: 'Boutique', login, password: 'pikine-2026' }, headers });
+  const login = (login: string, password: string, headers: Record<string, string> = {}) =>
+    app.inject({ method: 'POST', url: '/auth/login', payload: { login, password }, headers });
+
+  test('ten wrong passwords lock the account for a while, even with the right one; others still sign in', async () => {
+    const victim = email();
+    const other = email();
+    await signup(victim);
+    await signup(other);
+    for (let i = 0; i < 10; i++) expect((await login(victim, `wrong-${i}-pass`)).statusCode).toBe(401);
+    const locked = await login(victim, 'pikine-2026');
+    expect(locked.statusCode).toBe(429);
+    expect(locked.json().error.code).toBe('too_many_attempts');
+    await expectContract(locked, 'login');
+    expect((await login(other, 'pikine-2026')).statusCode).toBe(200);
+  });
+
+  test('a good password clears the failures of its account', async () => {
+    const user = email();
+    await signup(user);
+    for (let i = 0; i < 9; i++) await login(user, `wrong-${i}-pass`);
+    expect((await login(user, 'pikine-2026')).statusCode).toBe(200);
+    for (let i = 0; i < 9; i++) expect((await login(user, `wrong-${i}-pass`)).statusCode).toBe(401);
+  });
+
+  test('a password longer than 200 characters is refused without being hashed', async () => {
+    const res = await login(email(), 'x'.repeat(100_000));
+    expect(res.statusCode).toBe(401);
+  });
+
+  test('on Vercel, one address may not sign up shops in bulk; another address still can', async () => {
+    vi.stubEnv('VERCEL', '1');
+    try {
+      const from = (ip: string) => ({ 'x-vercel-forwarded-for': ip });
+      for (let i = 0; i < 20; i++) expect((await signup(email(), from('203.0.113.7'))).statusCode).toBe(201);
+      const refused = await signup(email(), from('203.0.113.7'));
+      expect(refused.statusCode).toBe(429);
+      await expectContract(refused, 'signup');
+      expect((await signup(email(), from('203.0.113.8'))).statusCode).toBe(201);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('on Vercel, one address guessing many accounts is stopped', async () => {
+    vi.stubEnv('VERCEL', '1');
+    try {
+      const from = { 'x-vercel-forwarded-for': '203.0.113.9' };
+      for (let i = 0; i < 100; i++) await login(email(), 'wrong-password', from);
+      expect((await login(email(), 'wrong-password', from)).statusCode).toBe(429);
+      expect((await login(email(), 'wrong-password', { 'x-vercel-forwarded-for': '203.0.113.10' })).statusCode).toBe(401);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

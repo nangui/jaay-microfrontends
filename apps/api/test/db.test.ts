@@ -1,6 +1,6 @@
 import pg from 'pg';
 import { afterAll, expect, test, vi } from 'vitest';
-import { appConfig } from './support/pg.js';
+import { appConfig, ownerConfig, TEST_DB } from './support/pg.js';
 
 const app = new pg.Pool(appConfig());
 afterAll(() => app.end());
@@ -10,6 +10,37 @@ const SHOP_TABLES = ['shops', 'users', 'shop_modules', 'sales', 'ws_presence'];
 test('the API connects as a role that cannot bypass row level security', async () => {
   const { rows } = await app.query('select current_user as name, rolbypassrls, rolsuper from pg_roles where rolname = current_user');
   expect(rows).toEqual([{ name: 'jaay_app', rolbypassrls: false, rolsuper: false }]);
+});
+
+// The app role gets every new table by default privileges (0001_rls.sql): any table without
+// forced RLS is open to every shop. Only these hold no shop data.
+const SHARED_TABLES = ['auth_attempts', 'modules', 'webhook_events'];
+
+/** Public tables the app role can read or write that do not force row level security. */
+async function tablesWithoutRls(pool: pg.Pool): Promise<string[]> {
+  const { rows } = await pool.query<{ relname: string }>(
+    `select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p')
+       and has_table_privilege('jaay_app', c.oid, 'select, insert, update, delete')
+       and not (c.relrowsecurity and c.relforcerowsecurity)
+       and c.relname <> all($1)
+     order by c.relname`,
+    [SHARED_TABLES]
+  );
+  return rows.map((r) => r.relname);
+}
+
+test('no table the API can reach is left without row level security, except the shared ones', async () => {
+  expect(await tablesWithoutRls(app)).toEqual([]);
+  // The check sees a table added later without its policy
+  const owner = new pg.Pool(ownerConfig(TEST_DB));
+  try {
+    await owner.query('create table rls_probe (shop_id uuid)');
+    expect(await tablesWithoutRls(app)).toEqual(['rls_probe']);
+  } finally {
+    await owner.query('drop table if exists rls_probe');
+    await owner.end();
+  }
 });
 
 test('every shop table enforces row level security, even for its owner', async () => {

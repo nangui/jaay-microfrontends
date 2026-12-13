@@ -11,9 +11,11 @@ async function submit() {
   error.value = '';
   sending.value = true;
   try {
-    const { data } = await api.POST('/auth/login', { body: { ...form } });
+    const { data, response } = await api.POST('/auth/login', { body: { ...form } });
     if (!data) {
-      error.value = 'Téléphone, e-mail ou mot de passe incorrect.';
+      error.value = response.status === 429
+        ? 'Trop de tentatives de connexion. Par sécurité, la connexion est bloquée pendant 15 minutes au plus, même avec le bon mot de passe. Réessayez plus tard ou depuis un autre réseau.'
+        : 'Téléphone, e-mail ou mot de passe incorrect.';
       return;
     }
     signIn(data);

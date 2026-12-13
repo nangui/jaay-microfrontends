@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { watchCsp } from './csp';
 import { subscriptionActive } from './polar-event';
 
 test('signup, buy Crédit client, Polar confirms: the tile arrives without a reload', async ({ page }) => {
+  const violations = await watchCsp(page);
   await page.goto('/');
   await page.getByLabel('Nom du commerce').fill('Boutique E2E');
   await page.getByLabel('Téléphone ou e-mail').fill(`e2e-${Date.now()}@jaay.example`);
@@ -25,4 +27,6 @@ test('signup, buy Crédit client, Polar confirms: the tile arrives without a rel
   await expect(phone.getByText('Crédit client')).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Crédit client est actif' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1);
+  // The shop remote, the API and the live socket all load under the host's policy
+  expect(await violations()).toEqual([]);
 });

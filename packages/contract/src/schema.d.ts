@@ -29,6 +29,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description 429 `too_many_attempts` after too many signups from one address within an hour. */
         post: operations["signup"];
         delete?: never;
         options?: never;
@@ -45,6 +46,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description 429 `too_many_attempts` after too many wrong passwords for one account, or from one address, within 15 minutes; a good password then waits for the window to end. */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -293,7 +295,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid" | "unauthorized" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "internal";
+                code: "invalid" | "unauthorized" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "too_many_attempts" | "internal";
                 message: string;
             };
         };
@@ -451,6 +453,7 @@ export interface operations {
             201: components["responses"]["Session"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
         };
     };
     login: {
@@ -471,6 +474,7 @@ export interface operations {
         responses: {
             200: components["responses"]["Session"];
             401: components["responses"]["Error"];
+            429: components["responses"]["Error"];
         };
     };
     getMe: {

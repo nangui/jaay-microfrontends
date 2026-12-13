@@ -2,6 +2,7 @@ import { Module, type DynamicModule, type MiddlewareConsumer, type NestModule } 
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthGuard } from './auth/auth.guard.js';
+import { Attempts } from './auth/attempts.js';
 import { AuthService } from './auth/auth.service.js';
 import { TeamController } from './auth/team.controller.js';
 import { AdminController } from './admin/admin.controller.js';
@@ -41,6 +42,7 @@ export class AppModule implements NestModule {
         { provide: APP_FILTER, useClass: ApiErrorFilter },
         RealtimeService,
         { provide: MODULE_EVENTS, useExisting: RealtimeService },
+        Attempts,
         AuthService,
         ModulesService,
       ],
