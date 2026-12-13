@@ -197,6 +197,75 @@ paths:
         '200': { description: Customer credit accounts., content: { application/json: { schema: { type: object, required: [accounts], properties: { accounts: { type: array, items: { type: object } } } } } } }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /catalog/products:
+    get:
+      operationId: listProducts
+      description: Manager and cashier. Refused with `module_inactive` while the catalog module is not active for the shop.
+      responses:
+        '200': { description: "The shop's products, sorted by name.", content: { application/json: { schema: { type: object, required: [products], properties: { products: { type: array, items: { $ref: '#/components/schemas/Product' } } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      operationId: createProduct
+      description: Manager only (a cashier gets 403 `forbidden`). Refused with `module_inactive` while the catalog module is not active.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, priceFcfa]
+              properties:
+                name: { $ref: '#/components/schemas/ProductName' }
+                priceFcfa: { $ref: '#/components/schemas/NonNegativeInt' }
+                stock: { allOf: [{ $ref: '#/components/schemas/NonNegativeInt' }], default: 0 }
+                alertAt: { allOf: [{ $ref: '#/components/schemas/NonNegativeInt' }], default: 0 }
+      responses:
+        '201': { description: Created., content: { application/json: { schema: { $ref: '#/components/schemas/Product' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /catalog/products/{productId}:
+    patch:
+      operationId: updateProduct
+      description: |
+        Manager only (a cashier gets 403 `forbidden`). `stockDelta` adds to the stock (negative to remove)
+        atomically; a change that would leave the stock below 0 is refused with 422 `invalid`.
+        A product of another shop is 404 `not_found`.
+      parameters: [{ $ref: '#/components/parameters/ProductId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                name: { $ref: '#/components/schemas/ProductName' }
+                priceFcfa: { $ref: '#/components/schemas/NonNegativeInt' }
+                alertAt: { $ref: '#/components/schemas/NonNegativeInt' }
+                stockDelta: { type: integer, minimum: -1000000000, maximum: 1000000000 }
+      responses:
+        '200': { description: The product after the change., content: { application/json: { schema: { $ref: '#/components/schemas/Product' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /catalog/alerts:
+    get:
+      operationId: getCatalogAlerts
+      description: Manager and cashier. Refused with `module_inactive` while the catalog module is not active for the shop.
+      responses:
+        '200':
+          description: How many products need restocking.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties: { count: { type: integer, minimum: 0, description: Products whose stock is at or below their alert threshold. } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /admin/shops:
     get:
       operationId: listAdminShops
@@ -301,6 +370,7 @@ components:
   parameters:
     ModuleKey: { name: key, in: path, required: true, schema: { type: string, enum: [till, catalog, credit] } }
     ShopId: { name: shopId, in: path, required: true, schema: { type: string, format: uuid } }
+    ProductId: { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
     Cursor: { name: cursor, in: query, schema: { type: string } }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
   responses:
@@ -356,6 +426,17 @@ components:
               required: [amount, currency]
               properties: { amount: { type: integer, description: Minor units. }, currency: { type: string } }
         source: { type: string, enum: [included, subscription, admin] }
+    ProductName: { type: string, minLength: 1, maxLength: 80, description: Trimmed; blank is refused. }
+    NonNegativeInt: { type: integer, minimum: 0, maximum: 1000000000 }
+    Product:
+      type: object
+      required: [id, name, priceFcfa, stock, alertAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { $ref: '#/components/schemas/ProductName' }
+        priceFcfa: { $ref: '#/components/schemas/NonNegativeInt' }
+        stock: { $ref: '#/components/schemas/NonNegativeInt' }
+        alertAt: { allOf: [{ $ref: '#/components/schemas/NonNegativeInt' }], description: 'The product needs restocking once `stock <= alertAt`.' }
     RealtimeMessage:
       type: object
       required: [v, type, shopId, modules, emittedAt]

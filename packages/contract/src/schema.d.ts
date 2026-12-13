@@ -226,6 +226,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Manager and cashier. Refused with `module_inactive` while the catalog module is not active for the shop. */
+        get: operations["listProducts"];
+        put?: never;
+        /** @description Manager only (a cashier gets 403 `forbidden`). Refused with `module_inactive` while the catalog module is not active. */
+        post: operations["createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Manager only (a cashier gets 403 `forbidden`). `stockDelta` adds to the stock (negative to remove)
+         *     atomically; a change that would leave the stock below 0 is refused with 422 `invalid`.
+         *     A product of another shop is 404 `not_found`.
+         */
+        patch: operations["updateProduct"];
+        trace?: never;
+    };
+    "/catalog/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Manager and cashier. Refused with `module_inactive` while the catalog module is not active for the shop. */
+        get: operations["getCatalogAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/shops": {
         parameters: {
             query?: never;
@@ -379,6 +435,18 @@ export interface components {
             /** @enum {string} */
             source: "included" | "subscription" | "admin";
         };
+        /** @description Trimmed; blank is refused. */
+        ProductName: string;
+        NonNegativeInt: number;
+        Product: {
+            /** Format: uuid */
+            id: string;
+            name: components["schemas"]["ProductName"];
+            priceFcfa: components["schemas"]["NonNegativeInt"];
+            stock: components["schemas"]["NonNegativeInt"];
+            /** @description The product needs restocking once `stock <= alertAt`. */
+            alertAt: components["schemas"]["NonNegativeInt"];
+        };
         RealtimeMessage: {
             /**
              * @description Message format version.
@@ -452,6 +520,7 @@ export interface components {
     parameters: {
         ModuleKey: "till" | "catalog" | "credit";
         ShopId: string;
+        ProductId: string;
         Cursor: string;
         Limit: number;
     };
@@ -759,6 +828,124 @@ export interface operations {
                 content: {
                     "application/json": {
                         accounts: Record<string, never>[];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    listProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shop's products, sorted by name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        products: components["schemas"]["Product"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: components["schemas"]["ProductName"];
+                    priceFcfa: components["schemas"]["NonNegativeInt"];
+                    /** @default 0 */
+                    stock?: components["schemas"]["NonNegativeInt"];
+                    /** @default 0 */
+                    alertAt?: components["schemas"]["NonNegativeInt"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: components["schemas"]["ProductName"];
+                    priceFcfa?: components["schemas"]["NonNegativeInt"];
+                    alertAt?: components["schemas"]["NonNegativeInt"];
+                    stockDelta?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The product after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getCatalogAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many products need restocking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Products whose stock is at or below their alert threshold. */
+                        count: number;
                     };
                 };
             };
