@@ -1,7 +1,13 @@
 import createClient from 'openapi-fetch';
+import { vi } from 'vitest';
 import { ref, shallowRef } from 'vue';
 import type { paths } from '@jaay/contract/schema';
-import type { RealtimeMessage, Session, ShopModule } from '../src/types.js';
+import { applyOrder } from '../src/order.js';
+import type { BillingService } from '../src/services/billing.js';
+import { billingServiceKey, modulesServiceKey, teamServiceKey } from '../src/services/inject.js';
+import type { ModulesService } from '../src/services/modules.js';
+import type { TeamService } from '../src/services/team.js';
+import type { ModuleKey, RealtimeMessage, Session, ShopModule } from '../src/types.js';
 
 export const SHOP = '0b7c6f1e-5d1a-4c55-9f43-2f9ad7b6c001';
 
@@ -33,11 +39,7 @@ export function fakeApi(routes: Record<string, (body: unknown) => [number, unkno
   const defaults: Record<string, (body: unknown) => [number, unknown]> = {
     'GET /shops/me/modules': () => [200, { modules: startModules() }],
     'GET /shops/me/stats': () => [200, { sales7d: 1204000, connectedPhones: 2, activeModules: 2 }],
-    'PUT /shops/me/modules/order': (body) => {
-      const keys = (body as { keys: string[] }).keys;
-      const byKey = new Map(startModules().map((m) => [m.key, m]));
-      return [200, { modules: keys.map((k, i) => ({ ...byKey.get(k as ShopModule['key'])!, position: i + 1 })) }];
-    },
+    'PUT /shops/me/modules/order': (body) => [200, { modules: applyOrder(startModules(), (body as { keys: ModuleKey[] }).keys) }],
     'POST /shops/me/modules/credit/checkout': () => [200, { url: 'https://sandbox.polar.sh/checkout/abc' }],
     'GET /shops/me/users': () => [200, { users: [session().user] }],
     ...routes,
@@ -58,3 +60,23 @@ export function fakeApi(routes: Record<string, (body: unknown) => [number, unkno
 }
 
 export const fakeRealtime = () => ({ connected: ref(true), last: shallowRef<RealtimeMessage | null>(null) });
+
+const ok = <T>(data: T) => ({ ok: true as const, data });
+
+/** Fake services for view tests, on the same data as fakeApi; give `provide` to global.provide. */
+export function fakeServices(o: { modules?: Partial<ModulesService>; team?: Partial<TeamService>; billing?: Partial<BillingService> } = {}) {
+  const modules = Object.assign({
+    list: vi.fn(async () => ok(startModules())),
+    stats: vi.fn(async () => ok({ sales7d: 1204000, connectedPhones: 2 })),
+    reorder: vi.fn(async (keys: ModuleKey[]) => ok(applyOrder(startModules(), keys))),
+  }, o.modules);
+  const team = Object.assign({
+    list: vi.fn(async () => ok([session().user])),
+    addCashier: vi.fn(async ({ login }: { login: string }) => ok({ ...session('cashier').user, id: 'u2', login })),
+  }, o.team);
+  const billing = Object.assign({
+    checkout: vi.fn(async (_key: ModuleKey) => ok('https://sandbox.polar.sh/checkout/abc')),
+    portal: vi.fn(async () => ok('https://sandbox.polar.sh/portal/xyz')),
+  }, o.billing);
+  return { modules, team, billing, provide: { [modulesServiceKey]: modules, [teamServiceKey]: team, [billingServiceKey]: billing } };
+}

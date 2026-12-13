@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useAuthService } from '~/services/inject';
+
 const { session, signOut } = useSession();
 const realtime = useRealtime();
-const api = useApi();
+const auth = useAuthService();
 const remoteFailed = useState('remote-failed', () => false);
 const user = computed(() => session.value?.user);
 const isShop = computed(() => Boolean(user.value?.shopId));
@@ -15,7 +17,7 @@ function leave() {
   realtime.stop();
   // Revokes the refresh token on the API; leaving does not wait for it.
   const refreshToken = session.value?.refreshToken;
-  if (refreshToken) void api.POST('/auth/logout', { body: { refreshToken } }).catch(() => {});
+  if (refreshToken) void auth.logout(refreshToken);
   signOut();
   return navigateTo('/connexion');
 }

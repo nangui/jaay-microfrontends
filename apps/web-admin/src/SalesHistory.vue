@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { formatFcfa } from '@jaay/web-kit/format.js';
-import type { Api, Sale } from './types.js';
+import { useAdminService } from './services/inject.js';
+import type { Sale } from './types.js';
 
 const ROW = 44;
 const VIEW = 560;
@@ -16,7 +17,7 @@ const when = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: '
  * Every sale, newest first (120,000 in the demo): pages of 200 by nextCursor, and only the rows in
  * view (about 33) are in the DOM.
  */
-const props = defineProps<{ api: Api }>();
+const service = useAdminService();
 const items = shallowRef<Sale[]>([]);
 const next = ref<string | null | undefined>(undefined); // undefined: first page not loaded yet
 const loading = ref(false);
@@ -27,12 +28,11 @@ async function more() {
   if (loading.value || next.value === null) return;
   loading.value = true;
   error.value = '';
-  const query = next.value ? { cursor: next.value, limit: LIMIT } : { limit: LIMIT };
-  const { data } = await props.api.GET('/admin/sales', { params: { query } }).catch(() => ({ data: undefined }));
+  const result = await service.sales(next.value ?? null, LIMIT);
   loading.value = false;
-  if (!data) return void (error.value = 'Les ventes n’ont pas pu être chargées.');
-  items.value = [...items.value, ...data.items];
-  next.value = data.nextCursor;
+  if (!result.ok) return void (error.value = 'Les ventes n’ont pas pu être chargées.');
+  items.value = [...items.value, ...result.data.items];
+  next.value = result.data.nextCursor;
 }
 
 const range = computed(() => {

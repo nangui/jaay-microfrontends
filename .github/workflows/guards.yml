@@ -31,6 +31,10 @@ jobs:
           node tools/tokens/generate-mobile.mjs
           git diff --exit-code -- apps/mobile-rn/host/src/theme/tokens.ts apps/mobile-flutter/packages/core/lib/tokens.g.dart apps/mobile-kmp/shared/src/commonMain/kotlin/dev/jaay/theme/Tokens.kt
 
+      # Views go through injected services, never the API client (ADR 0011).
+      - name: No API call in a view
+        run: node tools/guards/views.mjs
+
       - name: Secrets and size, per commit
         env:
           BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}

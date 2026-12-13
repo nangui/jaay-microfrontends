@@ -13,7 +13,7 @@ function tempRepo() {
   const dir = mkdtempSync(join(tmpdir(), 'guards-'));
   execFileSync('git', ['init', '-q', dir]);
   mkdirSync(join(dir, 'tools/guards'), { recursive: true });
-  for (const f of ['secrets.mjs', 'pre-commit.mjs', 'install.mjs']) copyFileSync(join(here, f), join(dir, 'tools/guards', f));
+  for (const f of ['secrets.mjs', 'views.mjs', 'pre-commit.mjs', 'install.mjs']) copyFileSync(join(here, f), join(dir, 'tools/guards', f));
   mkdirSync(join(dir, '.githooks'));
   copyFileSync(join(here, '../../.githooks/pre-commit'), join(dir, '.githooks/pre-commit'));
   return dir;
@@ -21,6 +21,7 @@ function tempRepo() {
 
 const runPreCommit = (dir) => spawnSync('node', ['tools/guards/pre-commit.mjs'], { cwd: dir, encoding: 'utf8' });
 const stage = (dir, file, content) => {
+  mkdirSync(join(dir, file, '..'), { recursive: true });
   writeFileSync(join(dir, file), content);
   execFileSync('git', ['add', '-f', file], { cwd: dir });
 };
@@ -50,6 +51,21 @@ test('pre-commit checks the index, not the working tree', () => {
   const dir = tempRepo();
   stage(dir, 'README.md', 'clean\n');
   writeFileSync(join(dir, 'README.md'), `dirty ${polar}\n`); // unstaged change
+  assert.equal(runPreCommit(dir).status, 0);
+});
+
+test('pre-commit blocks a staged view that calls the API, with its line', () => {
+  const dir = tempRepo();
+  stage(dir, 'apps/web-admin/src/ShopPanel.vue', "<script setup>\nawait api.GET('/admin/shops');\n</script>\n");
+  const r = runPreCommit(dir);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /apps\/web-admin\/src\/ShopPanel\.vue:2: HTTP call \.GET\(/);
+  assert.match(r.stderr, /see ADR 0011/);
+});
+
+test('pre-commit passes a staged view that uses an injected service', () => {
+  const dir = tempRepo();
+  stage(dir, 'apps/web-admin/src/ShopPanel.vue', '<script setup>\nconst admin = useAdminService();\n</script>\n');
   assert.equal(runPreCommit(dir).status, 0);
 });
 

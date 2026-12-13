@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const api = useApi();
+import { useAuthService } from '~/services/inject';
+
+const auth = useAuthService();
 const route = useRoute();
 const { signIn, home } = useSession();
 
@@ -13,21 +15,17 @@ async function submit() {
   error.value = '';
   notice.value = '';
   sending.value = true;
-  try {
-    const { data, response } = await api.POST('/auth/login', { body: { ...form } });
-    if (!data) {
-      if (response.status === 429) notice.value = 'Trop de tentatives de connexion. Par sécurité, la connexion est suspendue un moment, même avec le bon mot de passe. Réessayez un peu plus tard.';
-      else error.value = 'Téléphone, e-mail ou mot de passe incorrect.';
-      return;
-    }
-    signIn(data);
-    const next = typeof route.query.next === 'string' && route.query.next.startsWith(home(data)) ? route.query.next : home(data);
-    return navigateTo(next);
-  } catch {
-    error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
-  } finally {
-    sending.value = false;
+  const result = await auth.signIn({ ...form });
+  sending.value = false;
+  if (!result.ok) {
+    if (result.error === 'too_many_attempts') notice.value = 'Trop de tentatives de connexion. Par sécurité, la connexion est suspendue un moment, même avec le bon mot de passe. Réessayez un peu plus tard.';
+    else if (result.error === 'network') error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
+    else error.value = 'Téléphone, e-mail ou mot de passe incorrect.';
+    return;
   }
+  signIn(result.data);
+  const next = typeof route.query.next === 'string' && route.query.next.startsWith(home(result.data)) ? route.query.next : home(result.data);
+  return navigateTo(next);
 }
 </script>
 

@@ -1,16 +1,21 @@
 import { render, screen, waitFor } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
-import ModulesPage from '../src/ModulesPage.vue';
-import { fakeApi, fakeRealtime, session } from './fixtures.js';
+import ModulesView from '../src/ModulesView.vue';
+import { fakeRealtime, fakeServices, session } from './fixtures.js';
 
 afterEach(() => document.body.replaceChildren());
 
+function setup(overrides: Parameters<typeof fakeServices>[0] = {}) {
+  const services = fakeServices(overrides);
+  const navigate = vi.fn();
+  render(ModulesView, { props: { realtime: fakeRealtime(), session: session(), navigate }, global: { provide: services.provide } });
+  return { ...services, navigate };
+}
+
 test('the Team tab lists the users and adds a cashier', async () => {
   const user = userEvent.setup();
-  const created = { id: 'u2', role: 'cashier', shopId: session().user.shopId, shopName: 'Boutique Ndiaye', login: 'fatou@jaay.example' };
-  const { api, calls } = fakeApi({ 'POST /shops/me/users': () => [201, created] });
-  render(ModulesPage, { props: { api, realtime: fakeRealtime(), session: session(), navigate: vi.fn() } });
+  const { team } = setup();
 
   await user.click(await screen.findByRole('tab', { name: 'Équipe' }));
   await screen.findByText('+221771234567');
@@ -19,13 +24,12 @@ test('the Team tab lists the users and adds a cashier', async () => {
   await user.click(screen.getByRole('button', { name: 'Ajouter le compte caisse' }));
 
   await screen.findByText('fatou@jaay.example');
-  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ login: 'fatou@jaay.example', password: 'pikine-2026' });
+  expect(team.addCashier).toHaveBeenCalledWith({ login: 'fatou@jaay.example', password: 'pikine-2026' });
 });
 
 test('a login already used is explained, not lost', async () => {
   const user = userEvent.setup();
-  const { api } = fakeApi({ 'POST /shops/me/users': () => [409, { error: { code: 'login_taken', message: 'x' } }] });
-  render(ModulesPage, { props: { api, realtime: fakeRealtime(), session: session(), navigate: vi.fn() } });
+  setup({ team: { addCashier: async () => ({ ok: false, error: 'login_taken' }) } });
   await user.click(await screen.findByRole('tab', { name: 'Équipe' }));
   await user.type(screen.getByLabelText('Téléphone ou e-mail'), '77 123 45 67');
   await user.type(screen.getByLabelText('Mot de passe'), 'pikine-2026');
@@ -36,9 +40,7 @@ test('a login already used is explained, not lost', async () => {
 
 test('the Billing tab opens the Polar portal', async () => {
   const user = userEvent.setup();
-  const navigate = vi.fn();
-  const { api } = fakeApi({ 'POST /shops/me/billing/portal': () => [200, { url: 'https://sandbox.polar.sh/portal/xyz' }] });
-  render(ModulesPage, { props: { api, realtime: fakeRealtime(), session: session(), navigate } });
+  const { navigate } = setup();
   await user.click(await screen.findByRole('tab', { name: 'Facturation' }));
   await user.click(screen.getByRole('button', { name: 'Ouvrir le portail Polar' }));
   await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://sandbox.polar.sh/portal/xyz'));
@@ -46,9 +48,7 @@ test('the Billing tab opens the Polar portal', async () => {
 
 test('a shop that never bought is told so and sent to the modules, not asked to retry', async () => {
   const user = userEvent.setup();
-  const navigate = vi.fn();
-  const { api } = fakeApi({ 'POST /shops/me/billing/portal': () => [404, { error: { code: 'no_billing', message: 'x' } }] });
-  render(ModulesPage, { props: { api, realtime: fakeRealtime(), session: session(), navigate } });
+  const { navigate } = setup({ billing: { portal: async () => ({ ok: false, error: 'no_billing' }) } });
   await user.click(await screen.findByRole('tab', { name: 'Facturation' }));
   await user.click(screen.getByRole('button', { name: 'Ouvrir le portail Polar' }));
 

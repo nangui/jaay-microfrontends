@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const api = useApi();
+import { useAuthService } from '~/services/inject';
+
+const auth = useAuthService();
 const { signIn, home } = useSession();
 
 const form = reactive({ shopName: '', login: '', password: '' });
@@ -20,20 +22,16 @@ async function submit() {
   notice.value = '';
   taken.value = false;
   sending.value = true;
-  try {
-    const { data, response } = await api.POST('/auth/signup', { body: { ...form } });
-    if (data) {
-      signIn(data);
-      return navigateTo(home(data));
-    }
-    if (response.status === 409) taken.value = true;
-    else if (response.status === 429) notice.value = 'Trop d’inscriptions depuis ce réseau. Réessayez un peu plus tard, ou passez sur un autre réseau (Wi-Fi ou données mobiles).';
-    else error.value = 'Vérifiez les champs : un nom de commerce, un téléphone ou un e-mail valide, et un mot de passe d’au moins 8 caractères.';
-  } catch {
-    error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
-  } finally {
-    sending.value = false;
+  const result = await auth.signUp({ ...form });
+  sending.value = false;
+  if (result.ok) {
+    signIn(result.data);
+    return navigateTo(home(result.data));
   }
+  if (result.error === 'login_taken') taken.value = true;
+  else if (result.error === 'too_many_attempts') notice.value = 'Trop d’inscriptions depuis ce réseau. Réessayez un peu plus tard, ou passez sur un autre réseau (Wi-Fi ou données mobiles).';
+  else if (result.error === 'network') error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
+  else error.value = 'Vérifiez les champs : un nom de commerce, un téléphone ou un e-mail valide, et un mot de passe d’au moins 8 caractères.';
 }
 </script>
 

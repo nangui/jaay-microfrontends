@@ -14,3 +14,4 @@ One decision per file: context, decision, consequences, alternatives considered.
 | [0008](0008-payments-polar-subscription.md) | Payments: a monthly Polar subscription per paid module | Accepted, amended 2026-12-13 |
 | [0009](0009-web-remotes-hosting.md) | Web hosting: one Vercel project per app, remotes open to the host only | Accepted |
 | [0010](0010-web-session-storage.md) | Web sessions: renewable tokens kept in `localStorage` | Accepted |
+| [0011](0011-views-and-injected-services.md) | Views call injected services, never the API | Accepted |
