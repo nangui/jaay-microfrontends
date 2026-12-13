@@ -43,8 +43,10 @@ const cart = (...lines: [productId: string, quantity: number][]) => ({ payment: 
 async function newShop(name: string) {
   const res = await api.app.inject({ method: 'POST', url: '/auth/signup', payload: { shopName: name, login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' } });
   const { token, user } = res.json();
-  const cashier = await signToken({ sub: randomUUID(), role: 'cashier', shopId: user.shopId });
-  return { manager: token as string, cashier, shopId: user.shopId as string };
+  // A real user: a sale names its author.
+  const { rows } = await owner.query("insert into users (shop_id, role, login, password_hash) values ($1, 'cashier', $2, 'unused') returning id", [user.shopId, `${randomUUID()}@jaay.example`]);
+  const cashier = await signToken({ sub: rows[0].id, role: 'cashier', shopId: user.shopId });
+  return { manager: token as string, cashier, cashierId: rows[0].id as string, shopId: user.shopId as string };
 }
 async function product(token: string, priceFcfa: number, stock: number): Promise<string> {
   const res = await call('POST', '/catalog/products', token, { name: `Produit ${randomUUID().slice(0, 6)}`, priceFcfa, stock });
@@ -68,6 +70,7 @@ describe('selling', () => {
     expect([await stockOf(riz), await stockOf(huile)]).toEqual([9, 3]);
     const { rows } = await owner.query('select product_id, quantity, unit_price_fcfa from sale_items where sale_id = $1 order by unit_price_fcfa', [res.json().id]);
     expect(rows).toEqual([{ product_id: huile, quantity: 2, unit_price_fcfa: 1300 }, { product_id: riz, quantity: 1, unit_price_fcfa: 4500 }]);
+    expect((await owner.query('select created_by from sales where id = $1', [res.json().id])).rows[0].created_by).toBe(shop.cashierId);
   });
 
   test('a product listed twice is one line with the quantities added', async () => {

@@ -64,7 +64,7 @@ export class TillController {
     if (typeof key !== 'string' || !isUuid(key)) throw invalid('An Idempotency-Key header holding a UUID is required');
     const customerId = parseCustomer(body);
     const lines = parseCart(body);
-    const { sale, created } = await withShop(this.db, auth.shopId!, (tx) => this.record(tx, auth.shopId!, key, lines, customerId));
+    const { sale, created } = await withShop(this.db, auth.shopId!, (tx) => this.record(tx, auth, key, lines, customerId));
     this.adapterHost.httpAdapter.reply(res, toSale(sale), created ? 201 : 200);
   }
 
@@ -72,12 +72,13 @@ export class TillController {
    * One transaction: the sale, its lines, every stock change and, on credit, the customer's debt
    * are written together or not at all.
    */
-  private async record(tx: Tx, shopId: string, key: string, lines: [string, number][], customerId: string | null): Promise<{ sale: SaleRow; created: boolean }> {
+  private async record(tx: Tx, auth: AuthContext, key: string, lines: [string, number][], customerId: string | null): Promise<{ sale: SaleRow; created: boolean }> {
+    const shopId = auth.shopId!;
     // The unique (shop, key) index makes a concurrent retry wait here for the first one to end:
     // committed, the retry finds its sale; rolled back, the retry records the sale itself.
     const [header] = await tx
       .insert(sales)
-      .values({ shopId, totalFcfa: 0, payment: 'cash', idempotencyKey: key })
+      .values({ shopId, totalFcfa: 0, payment: 'cash', idempotencyKey: key, createdBy: auth.userId })
       .onConflictDoNothing({ target: [sales.shopId, sales.idempotencyKey] })
       .returning(saleColumns);
     if (!header) {
@@ -114,7 +115,7 @@ export class TillController {
     await tx.insert(saleItems).values(items);
     const payment = customerId ? 'credit' : 'cash';
     const [sale] = await tx.update(sales).set({ totalFcfa: total, payment, customerId }).where(eq(sales.id, header.id)).returning(saleColumns);
-    if (customerId) await this.credit.addPurchase(tx, shopId, customerId, header.id, total);
+    if (customerId) await this.credit.addPurchase(tx, shopId, auth.userId, customerId, header.id, total);
     return { sale, created: true };
   }
 

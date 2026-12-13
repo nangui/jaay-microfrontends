@@ -38,13 +38,14 @@ const setCredit = (shopId: string, active: boolean) => call('PATCH', `/admin/sho
 const repay = (token: string, customerId: string, amountFcfa: unknown, key: string = randomUUID()) =>
   call('POST', `/credit/customers/${customerId}/repayments`, token, { amountFcfa }, { 'idempotency-key': key });
 
-/** A shop with the credit module on, its manager and a cashier. */
+/** A shop with the credit module on, its manager and a cashier, both real users (entries name their author). */
 async function newShop(name: string) {
   const res = await app.inject({ method: 'POST', url: '/auth/signup', payload: { shopName: name, login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' } });
   const { token, user } = res.json();
-  const cashier = await signToken({ sub: randomUUID(), role: 'cashier', shopId: user.shopId });
+  const { rows } = await owner.query("insert into users (shop_id, role, login, password_hash) values ($1, 'cashier', $2, 'unused') returning id", [user.shopId, `${randomUUID()}@jaay.example`]);
+  const cashier = await signToken({ sub: rows[0].id, role: 'cashier', shopId: user.shopId });
   expect((await setCredit(user.shopId, true)).statusCode).toBe(200);
-  return { manager: token as string, cashier, shopId: user.shopId as string };
+  return { manager: token as string, managerId: user.id as string, cashier, cashierId: rows[0].id as string, shopId: user.shopId as string };
 }
 async function customer(token: string, name: string, phone?: string): Promise<string> {
   const res = await call('POST', '/credit/customers', token, { name, phone });
@@ -107,8 +108,8 @@ describe('the ledger', () => {
     expect(res.statusCode).toBe(200);
     await expectContract(res, 'listCreditEntries');
     expect(res.json().entries).toEqual([
-      { id: repaid.id, kind: 'repayment', amountFcfa: 4_000, saleId: null, createdAt: repaid.createdAt },
-      { id: expect.any(String), kind: 'purchase', amountFcfa: 10_000, saleId: null, createdAt: expect.any(String) },
+      { id: repaid.id, kind: 'repayment', amountFcfa: 4_000, saleId: null, createdBy: shop.managerId, createdAt: repaid.createdAt },
+      { id: expect.any(String), kind: 'purchase', amountFcfa: 10_000, saleId: null, createdBy: null, createdAt: expect.any(String) },
     ]);
   });
 
@@ -204,6 +205,40 @@ describe('the ledger', () => {
     expect([await entriesOf(fatou), await entriesOf(awa)]).toEqual([2, 1]);
   });
 
+  test("an entry names its author, whom another shop cannot see", async () => {
+    const [a, b] = [await newShop('Boutique Auteur'), await newShop('Boutique Voisine')];
+    const fatou = await customer(a.manager, 'Fatou Diop');
+    await purchase(a.shopId, fatou, 5_000);
+    const res = await repay(a.cashier, fatou, 1_000);
+    expect(res.statusCode).toBe(201);
+    await expectContract(res, 'createRepayment');
+    expect(res.json().createdBy).toBe(a.cashierId);
+    const client = await pool.connect();
+    try {
+      await client.query('begin');
+      await client.query("select set_config('app.shop_id', $1, true)", [b.shopId]);
+      const { rows } = await client.query('select count(*)::int as n from credit_entries where created_by = $1', [a.cashierId]);
+      expect(rows[0].n).toBe(0);
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
+  });
+
+  test("a ledger entry can only name a sale of its own shop, and only for a purchase", async () => {
+    const [a, b] = [await newShop('Boutique Lien'), await newShop('Boutique Lien Autre')];
+    const fatou = await customer(a.manager, 'Fatou Diop');
+    const insertSale = async (shopId: string) =>
+      (await owner.query("insert into sales (shop_id, total_fcfa) values ($1, 100) returning id", [shopId])).rows[0].id as string;
+    const [theirs, mine] = [await insertSale(b.shopId), await insertSale(a.shopId)];
+    const entry = (kind: string, saleId: string) =>
+      owner.query('insert into credit_entries (shop_id, customer_id, kind, amount_fcfa, sale_id) values ($1, $2, $3, 100, $4)', [a.shopId, fatou, kind, saleId]);
+    await expect(entry('purchase', theirs)).rejects.toMatchObject({ code: '23503' });
+    await expect(entry('repayment', mine)).rejects.toMatchObject({ code: '23514' });
+    await entry('purchase', mine);
+    expect(await entriesOf(fatou)).toBe(1);
+  });
+
   test("another shop's customer is 404 everywhere and never listed", async () => {
     const [a, b] = [await newShop('Boutique Mien'), await newShop('Boutique Sien')];
     const theirs = await customer(b.manager, 'Client de B');
@@ -267,7 +302,8 @@ describe('sales on credit', () => {
     await expectContract(res, 'createSale');
     expect(res.json()).toMatchObject({ totalFcfa: 5700, payment: 'credit', customerId: moussa });
     const entries = (await call('GET', `/credit/customers/${moussa}/entries`, shop.cashier)).json().entries;
-    expect(entries).toEqual([{ id: expect.any(String), kind: 'purchase', amountFcfa: 5700, saleId: res.json().id, createdAt: expect.any(String) }]);
+    expect(entries).toEqual([{ id: expect.any(String), kind: 'purchase', amountFcfa: 5700, saleId: res.json().id, createdBy: shop.cashierId, createdAt: expect.any(String) }]);
+    expect((await owner.query('select created_by from sales where id = $1', [res.json().id])).rows[0].created_by).toBe(shop.cashierId);
     expect(await written(shop)).toEqual({ sales: 1, entries: 1, owed: [5700] });
     expect([await stockOf(riz), await stockOf(the)]).toEqual([9, 8]);
   });

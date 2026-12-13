@@ -63,7 +63,7 @@ export class CreditController {
     if (!Number.isInteger(amount) || (amount as number) < 1 || (amount as number) > MAX_AMOUNT) {
       throw invalid(`amountFcfa is a whole number from 1 to ${MAX_AMOUNT}`);
     }
-    const { entry, created } = await this.credit.repay(auth.shopId!, customer, key, amount as number);
+    const { entry, created } = await this.credit.repay(auth.shopId!, auth.userId, customer, key, amount as number);
     this.adapterHost.httpAdapter.reply(res, entry, created ? 201 : 200);
   }
 }

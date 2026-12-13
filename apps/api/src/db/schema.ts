@@ -99,9 +99,13 @@ export const sales = pgTable(
     // Chosen by the till for one cart and sent again on a retry: the sale is recorded once.
     // Null for sales recorded before the till (seeded history).
     idempotencyKey: uuid('idempotency_key'),
+    // Who recorded it: null for seeded history and once that user is deleted.
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => [
+    // Target of the (sale, shop) foreign key of credit entries.
+    unique('sales_id_shop').on(t.id, t.shopId),
     index('sales_created_id').on(t.createdAt.desc(), t.id.desc()),
     index('sales_shop_created').on(t.shopId, t.createdAt),
     uniqueIndex('sales_shop_idempotency_key').on(t.shopId, t.idempotencyKey),
@@ -173,14 +177,19 @@ export const creditEntries = pgTable(
     customerId: uuid('customer_id').notNull(),
     kind: creditEntryKind('kind').notNull(),
     amountFcfa: integer('amount_fcfa').notNull(),
-    // The sale on credit behind a purchase; null for a repayment and for seeded history.
-    saleId: bigint('sale_id', { mode: 'bigint' }).references(() => sales.id),
+    // The sale on credit behind a purchase, of the same shop (foreign key below); null for a
+    // repayment and for seeded history.
+    saleId: bigint('sale_id', { mode: 'bigint' }),
     // Chosen by the phone for one repayment and sent again on a retry.
     idempotencyKey: uuid('idempotency_key'),
+    // Who recorded it: null for seeded history and once that user is deleted.
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => [
     foreignKey({ name: 'credit_entries_customer_fk', columns: [t.customerId, t.shopId], foreignColumns: [customers.id, customers.shopId] }).onDelete('cascade'),
+    foreignKey({ name: 'credit_entries_sale_fk', columns: [t.saleId, t.shopId], foreignColumns: [sales.id, sales.shopId] }),
+    check('credit_entries_sale_only_for_purchase', sql`${t.kind} = 'purchase' or ${t.saleId} is null`),
     index('credit_entries_customer_created').on(t.customerId, t.createdAt),
     // A sale is put on the ledger once, whatever the retries.
     uniqueIndex('credit_entries_sale').on(t.saleId),

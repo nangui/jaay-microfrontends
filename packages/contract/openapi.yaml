@@ -584,12 +584,13 @@ components:
         lastEntryAt: { type: [string, 'null'], format: date-time }
     CreditEntry:
       type: object
-      required: [id, kind, amountFcfa, saleId, createdAt]
+      required: [id, kind, amountFcfa, saleId, createdBy, createdAt]
       properties:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [purchase, repayment] }
         amountFcfa: { $ref: '#/components/schemas/NonNegativeInt' }
         saleId: { type: [string, 'null'], pattern: '^[0-9]+$', description: 'The sale on credit, for a purchase.' }
+        createdBy: { type: [string, 'null'], format: uuid, description: 'The user who recorded it; null for seeded history or a deleted user.' }
         createdAt: { type: string, format: date-time }
     RealtimeMessage:
       type: object

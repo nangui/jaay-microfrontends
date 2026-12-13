@@ -14,8 +14,15 @@ export interface CreditAccount {
   lastEntryAt: string | null;
 }
 
-const entryColumns = { id: creditEntries.id, kind: creditEntries.kind, amountFcfa: creditEntries.amountFcfa, saleId: creditEntries.saleId, createdAt: creditEntries.createdAt };
-type EntryRow = { id: string; kind: 'purchase' | 'repayment'; amountFcfa: number; saleId: bigint | null; createdAt: Date };
+const entryColumns = {
+  id: creditEntries.id,
+  kind: creditEntries.kind,
+  amountFcfa: creditEntries.amountFcfa,
+  saleId: creditEntries.saleId,
+  createdBy: creditEntries.createdBy,
+  createdAt: creditEntries.createdAt,
+};
+type EntryRow = { id: string; kind: 'purchase' | 'repayment'; amountFcfa: number; saleId: bigint | null; createdBy: string | null; createdAt: Date };
 const toEntry = (row: EntryRow) => ({ ...row, saleId: row.saleId === null ? null : String(row.saleId), createdAt: row.createdAt.toISOString() });
 
 /** What a customer owes: purchases minus repayments, over the rows of credit_entries selected. */
@@ -80,7 +87,7 @@ export class CreditService {
    * A repayment, at most the balance. The same key again answers the first entry (created: false),
    * even after credit was turned off; with another customer or amount it is idempotency_mismatch.
    */
-  async repay(shopId: string, customerId: string, key: string, amountFcfa: number) {
+  async repay(shopId: string, userId: string, customerId: string, key: string, amountFcfa: number) {
     return withShop(this.db, shopId, async (tx) => {
       const replay = async () => {
         const [found] = await tx
@@ -102,7 +109,7 @@ export class CreditService {
       if (amountFcfa > balance) throw new ApiError(422, 'exceeds_balance', 'A repayment is at most what the customer owes');
       const [entry] = await tx
         .insert(creditEntries)
-        .values({ shopId, customerId, kind: 'repayment', amountFcfa, idempotencyKey: key })
+        .values({ shopId, customerId, kind: 'repayment', amountFcfa, idempotencyKey: key, createdBy: userId })
         .onConflictDoNothing({ target: [creditEntries.shopId, creditEntries.idempotencyKey] })
         .returning(entryColumns);
       // The same key taken meanwhile by a repayment to another customer: a mismatch.
@@ -121,8 +128,8 @@ export class CreditService {
   }
 
   /** The sale's debt, in the sale's transaction: written with it or not at all, once per sale. */
-  async addPurchase(tx: Tx, shopId: string, customerId: string, saleId: bigint, amountFcfa: number): Promise<void> {
-    await tx.insert(creditEntries).values({ shopId, customerId, kind: 'purchase', amountFcfa, saleId });
+  async addPurchase(tx: Tx, shopId: string, userId: string, customerId: string, saleId: bigint, amountFcfa: number): Promise<void> {
+    await tx.insert(creditEntries).values({ shopId, customerId, kind: 'purchase', amountFcfa, saleId, createdBy: userId });
   }
 
   /**

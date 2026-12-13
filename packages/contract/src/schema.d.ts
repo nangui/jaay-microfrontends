@@ -594,6 +594,11 @@ export interface components {
             amountFcfa: components["schemas"]["NonNegativeInt"];
             /** @description The sale on credit, for a purchase. */
             saleId: string | null;
+            /**
+             * Format: uuid
+             * @description The user who recorded it; null for seeded history or a deleted user.
+             */
+            createdBy: string | null;
             /** Format: date-time */
             createdAt: string;
         };
