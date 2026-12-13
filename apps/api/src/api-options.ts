@@ -6,6 +6,8 @@ export interface ApiOptions {
   relay?: pg.ClientConfig;
   /** Time a WebSocket client has to send its auth message; default 5000. */
   authTimeoutMs?: number;
+  /** Polar prices (ChargeCache); default 10 min in cache, 1500 ms for Polar to answer. */
+  charges?: { ttlMs?: number; timeoutMs?: number };
 }
 
 export const API_OPTIONS = Symbol('API_OPTIONS');

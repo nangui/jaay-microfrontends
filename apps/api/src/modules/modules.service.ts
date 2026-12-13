@@ -4,7 +4,8 @@ import { DB, type Db } from '../db/client.js';
 import { modules, shopModules, shops } from '../db/schema.js';
 import { withShop, type Tx } from '../db/tenant.js';
 import { ApiError } from '../http/api-error.js';
-import { POLAR, type Charge, type PolarGateway } from '../billing/polar.js';
+import { ChargeCache } from '../billing/charges.js';
+import type { Charge } from '../billing/polar.js';
 import { MODULE_EVENTS, type ModuleEvents, type ShopModule } from './module-events.js';
 
 /** Default order, for inactive modules and new shops. */
@@ -19,7 +20,7 @@ export class ModulesService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(MODULE_EVENTS) private readonly events: ModuleEvents,
-    @Inject(POLAR) private readonly polar: PolarGateway
+    private readonly prices: ChargeCache
   ) {}
 
   /** The shop's modules in app order: active ones by position, then inactive ones. 404 if no such shop. */
@@ -138,14 +139,14 @@ export class ModulesService {
 
   /**
    * What Polar charges per month for each module for sale, read before the transaction opens
-   * (a network call). A module whose price cannot be read shows no amount rather than failing.
+   * (a network call, bounded and cached by ChargeCache). A price Polar does not give shows no amount.
    */
   private async charges(): Promise<Charges> {
     const products = await this.db.select({ key: modules.key, productId: modules.polarProductId }).from(modules);
     const entries = await Promise.all(
       products
         .filter((p) => p.productId)
-        .map(async (p) => [p.key, await this.polar.monthlyCharge(p.productId!).catch(() => null)] as const)
+        .map(async (p) => [p.key, await this.prices.get(p.productId!)] as const)
     );
     return new Map(entries);
   }

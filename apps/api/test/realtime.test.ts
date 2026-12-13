@@ -2,20 +2,23 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type { NestNodeApplication } from '@nestjs/platform-node';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { SignJWT } from 'jose';
 import { WebSocket } from 'ws';
 import { createApp } from '../src/app.factory.js';
 import { signToken } from '../src/auth/token.js';
+import { POLAR, type PolarGateway } from '../src/billing/polar.js';
 import { createDb, createPool } from '../src/db/client.js';
 import { RealtimeService } from '../src/realtime/realtime.service.js';
 import { Relay } from '../src/realtime/relay.js';
 import { expectContract } from './contract.js';
-import { appConfig } from './support/pg.js';
+import { appConfig, ownerConfig, TEST_DB } from './support/pg.js';
 
 // Two API instances on the same database, as two Vercel instances would be.
 const pool = createPool(appConfig());
 const db = createDb(pool);
+const owner = new pg.Pool(ownerConfig(TEST_DB));
 const options = { relay: appConfig(), authTimeoutMs: 300 };
 let one: NestNodeApplication;
 let two: NestNodeApplication;
@@ -28,14 +31,14 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await Promise.all([one.close(), two.close()]);
-  await pool.end();
+  await Promise.all([pool.end(), owner.end()]);
 });
 
 interface Client {
   ws: WebSocket;
   messages: { type: string; shopId: string; modules: { key: string; active: boolean }[] }[];
   closed: Promise<number>;
-  next(): Promise<Client['messages'][number]>;
+  next(withinMs?: number): Promise<Client['messages'][number]>;
 }
 
 function connect(app: NestNodeApplication): Promise<Client> {
@@ -49,10 +52,10 @@ function connect(app: NestNodeApplication): Promise<Client> {
     waiting.shift()?.(msg);
   });
   const closed = new Promise<number>((resolve) => ws.on('close', (code) => resolve(code)));
-  const next = () =>
+  const next = (withinMs = 2000) =>
     new Promise<Client['messages'][number]>((resolve, reject) => {
       waiting.push(resolve);
-      setTimeout(() => reject(new Error('no message within 2 s')), 2000);
+      setTimeout(() => reject(new Error(`no message within ${withinMs} ms`)), withinMs);
     });
   return new Promise((resolve, reject) => {
     ws.on('open', () => resolve({ ws, messages, closed, next }));
@@ -116,6 +119,53 @@ describe('realtime', () => {
     expect(clientB.messages[0].shopId).toBe(b.shopId);
     clientA.ws.close();
     clientB.ws.close();
+  });
+
+  test('a Polar that never answers does not hold back a module change: it goes out within 2 s, without the charge', async () => {
+    const shop = await newShop(one, 'Boutique Lente');
+    const client = await signedIn(one, shop.token);
+    // A product no instance has read yet, so its price is not cached.
+    const [{ polar_product_id: product }] = (await owner.query("select polar_product_id from modules where key = 'credit'")).rows;
+    await owner.query("update modules set polar_product_id = $1 where key = 'credit'", [`prod_slow_${randomUUID()}`]);
+    const stuck = vi.spyOn(two.get<PolarGateway>(POLAR), 'monthlyCharge').mockImplementation(() => new Promise(() => {}));
+    try {
+      const pushed = client.next(2000);
+      const started = Date.now();
+      const res = await two.inject({
+        method: 'PATCH',
+        url: `/admin/shops/${shop.shopId}/modules/credit`,
+        payload: { active: true },
+        headers: { authorization: `Bearer ${admin}` },
+      });
+      expect(res.statusCode).toBe(200);
+      const msg = await pushed;
+      expect(Date.now() - started).toBeLessThan(2000);
+      expect(credit(msg)).toMatchObject({ active: true, charged: null });
+      expect(stuck).toHaveBeenCalled();
+    } finally {
+      stuck.mockRestore();
+      await owner.query("update modules set polar_product_id = $1 where key = 'credit'", [product]);
+      client.ws.close();
+    }
+  });
+
+  test('after its LISTEN connection drops, an instance resends the current state, changes made meanwhile included', async () => {
+    const shop = await newShop(one, 'Boutique Coupure');
+    const client = await signedIn(one, shop.token);
+    const dropped = await owner.query(
+      "select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'jaay-relay' and datname = $1",
+      [TEST_DB]
+    );
+    expect(dropped.rowCount).toBeGreaterThan(0);
+    // No instance listens now, and a direct write sends no NOTIFY: only a resync can tell the client.
+    await owner.query(
+      "insert into shop_modules (shop_id, module_key, position, active, source) values ($1, 'credit', 3, true, 'admin')",
+      [shop.shopId]
+    );
+    const msg = await client.next(3000);
+    expect(msg).toMatchObject({ v: 1, type: 'modules.changed', shopId: shop.shopId });
+    expect(credit(msg)).toMatchObject({ active: true });
+    client.ws.close();
   });
 
   test('a frame larger than an auth message needs is refused (1009) before being read', async () => {

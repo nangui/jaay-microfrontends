@@ -23,7 +23,7 @@ ADR 0003 puts the WebSocket server inside the API. On Vercel, a shop's phones an
 - An activation for shop A reaches A's phones on any instance and never B's: tested with two API instances on one database.
 - While at least one phone is connected, one direct connection per active instance stays open and the compute stays awake. With no client, the compute can suspend.
 - `NOTIFY` payloads are limited to 8,000 bytes. A full state of three modules is far below; a much larger catalog would need to send only the shop id and let instances read the state.
-- A message sent while an instance's `LISTEN` connection is reconnecting is lost for that instance. Clients reconnect regularly (Vercel closes WebSockets after 300 s) and get the full state then.
+- A message sent while an instance's `LISTEN` connection is reconnecting is lost for that instance. *Amended 2026-12-13:* once `LISTEN` is back, the instance reads the full state of every shop it has clients for and sends it to them, so a change made during the gap reaches them within about a second of the reconnection.
 
 ## Alternatives considered
 

@@ -21,17 +21,14 @@ export interface PolarGateway {
   createCheckout(request: CheckoutRequest): Promise<string>;
   /** Returns the URL of the shop's Polar customer portal, or null if Polar has no customer for the shop. */
   createPortal(shopId: string, returnUrl: string): Promise<string | null>;
-  /** The monthly amount of the product's fixed price, or null. */
-  monthlyCharge(productId: string): Promise<Charge | null>;
+  /** The monthly amount of the product's fixed price, or null. Read through ChargeCache. */
+  monthlyCharge(productId: string, signal?: AbortSignal): Promise<Charge | null>;
 }
 
 export const POLAR = Symbol('POLAR');
 
-const PRICE_TTL_MS = 10 * 60_000;
-
 export class SandboxPolar implements PolarGateway {
   private readonly polar = createPolar({ accessToken: process.env.POLAR_ACCESS_TOKEN ?? '', environment: 'sandbox' });
-  private readonly prices = new Map<string, { charge: Charge | null; until: number }>();
 
   async createCheckout({ productId, shopId, moduleKey, successUrl, returnUrl }: CheckoutRequest): Promise<string> {
     // The shop is Polar's external customer; the metadata is copied to the subscription,
@@ -58,14 +55,10 @@ export class SandboxPolar implements PolarGateway {
     }
   }
 
-  async monthlyCharge(productId: string): Promise<Charge | null> {
-    const cached = this.prices.get(productId);
-    if (cached && cached.until > Date.now()) return cached.charge;
-    const product = await this.polar.products.get(productId);
+  async monthlyCharge(productId: string, signal?: AbortSignal): Promise<Charge | null> {
+    const product = await this.polar.products.get(productId, { signal });
     const fixed = product.prices.find((p) => 'amount_type' in p && p.amount_type === 'fixed' && !p.is_archived);
-    const charge = fixed && 'price_amount' in fixed ? { amount: fixed.price_amount, currency: fixed.price_currency } : null;
-    this.prices.set(productId, { charge, until: Date.now() + PRICE_TTL_MS });
-    return charge;
+    return fixed && 'price_amount' in fixed ? { amount: fixed.price_amount, currency: fixed.price_currency } : null;
   }
 }
 

@@ -29,6 +29,8 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
   private readonly logger = new Logger('Realtime');
   private readonly instanceId = randomUUID();
   private readonly shops = new Map<string, Set<WebSocket>>();
+  /** Messages delivered per shop, so a resync never sends a state older than one delivered. */
+  private readonly delivered = new Map<string, number>();
   private readonly relay: Relay;
   private readonly web = new WeakSet<WebSocket>();
   private readonly presence: Presence;
@@ -43,6 +45,7 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
   ) {
     const relayConfig = options.relay ?? (() => ({ connectionString: databaseUrl('DATABASE_URL_APP_UNPOOLED') }));
     this.relay = new Relay(relayConfig, (payload) => this.deliver(payload));
+    this.relay.on('resynced', () => void this.resync());
     this.presence = new Presence(db, this.instanceId);
   }
 
@@ -113,14 +116,34 @@ export class RealtimeService implements ModuleEvents, OnApplicationBootstrap, On
   private async leave(shopId: string, ws: WebSocket): Promise<void> {
     const clients = this.shops.get(shopId);
     clients?.delete(ws);
-    if (clients?.size === 0) this.shops.delete(shopId);
+    if (clients?.size === 0) {
+      this.shops.delete(shopId);
+      this.delivered.delete(shopId);
+    }
     if (this.shops.size === 0) await this.relay.stop();
     await this.savePresence();
   }
 
   private deliver(payload: string): void {
     const msg = JSON.parse(payload) as RealtimeMessage;
+    this.delivered.set(msg.shopId, (this.delivered.get(msg.shopId) ?? 0) + 1);
     for (const ws of this.shops.get(msg.shopId) ?? []) this.send(ws, msg);
+  }
+
+  /** After LISTEN reconnects: changes made while it was down were not relayed, so resend each shop's state. */
+  private async resync(): Promise<void> {
+    const service = this.moduleRef.get(ModulesService, { strict: false });
+    for (const shopId of [...this.shops.keys()]) {
+      const seen = this.delivered.get(shopId);
+      try {
+        const modules = await service.list(shopId);
+        if (this.delivered.get(shopId) !== seen) continue;
+        const msg: RealtimeMessage = { v: 1, type: 'modules.changed', shopId, modules, emittedAt: new Date().toISOString() };
+        for (const ws of this.shops.get(shopId) ?? []) this.send(ws, msg);
+      } catch (err) {
+        this.logger.warn(`shop ${shopId} not resynced: ${err}`);
+      }
+    }
   }
 
   private send(ws: WebSocket, msg: RealtimeMessage): void {

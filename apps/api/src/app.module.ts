@@ -8,6 +8,7 @@ import { Sessions } from './auth/sessions.js';
 import { TeamController } from './auth/team.controller.js';
 import { AdminController } from './admin/admin.controller.js';
 import { BillingController } from './billing/billing.controller.js';
+import { ChargeCache } from './billing/charges.js';
 import { POLAR, polarFromEnv } from './billing/polar.js';
 import { WebhookController } from './billing/webhook.controller.js';
 import { PagesController } from './admin/pages.controller.js';
@@ -47,6 +48,7 @@ export class AppModule implements NestModule {
         AuthService,
         Sessions,
         ModulesService,
+        ChargeCache,
       ],
     };
   }
