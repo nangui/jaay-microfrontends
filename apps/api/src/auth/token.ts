@@ -1,4 +1,4 @@
-import { jwtVerify, SignJWT } from 'jose';
+import { errors, jwtVerify, SignJWT } from 'jose';
 import type { Role } from './roles.js';
 
 export interface TokenClaims {
@@ -15,14 +15,27 @@ function secret(): Uint8Array {
   return new TextEncoder().encode(value);
 }
 
-export function signToken({ sub, role, shopId }: TokenClaims): Promise<string> {
-  return new SignJWT({ role, shopId })
+/** Access tokens are short-lived; the client renews them with its refresh token (auth/sessions.ts). */
+export const ACCESS_TTL_S = 15 * 60;
+
+/** Signs an access token and says when it expires. */
+export async function issueAccess({ sub, role, shopId }: TokenClaims): Promise<{ token: string; expiresAt: string }> {
+  const iat = Math.floor(Date.now() / 1000);
+  const token = await new SignJWT({ role, shopId })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(sub)
-    .setIssuedAt()
-    .setExpirationTime('12h')
+    .setIssuedAt(iat)
+    .setExpirationTime(iat + ACCESS_TTL_S)
     .sign(secret());
+  return { token, expiresAt: new Date((iat + ACCESS_TTL_S) * 1000).toISOString() };
 }
+
+export async function signToken(claims: TokenClaims): Promise<string> {
+  return (await issueAccess(claims)).token;
+}
+
+/** True when verifyToken refused a well-signed token only because it has expired. */
+export const isExpired = (err: unknown): boolean => err instanceof errors.JWTExpired;
 
 /** Throws when the token is missing a claim, expired, or not signed with JWT_SECRET. exp in seconds. */
 export async function verifyToken(token: string): Promise<TokenClaims & { exp?: number }> {

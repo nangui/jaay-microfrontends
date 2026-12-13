@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Controller, Get, Post } from '@nestjs/common';
 import { NodeAdapter, type NestNodeApplication } from '@nestjs/platform-node';
 import { Test } from '@nestjs/testing';
@@ -137,7 +137,16 @@ describe('tokens', () => {
       .sign(secret());
     const res = await me(expired);
     expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('token_expired');
     await expectContract(res, 'getMe');
+  });
+
+  test('an access token lives 15 minutes, and the session says when it ends', async () => {
+    const res = await post('/auth/signup', { shopName: 'Boutique Quart', login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' });
+    const { token, expiresAt } = res.json();
+    const { iat, exp } = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+    expect(exp - iat).toBe(15 * 60);
+    expect(new Date(expiresAt).getTime()).toBe(exp * 1000);
   });
 
   test('a token signed with another secret is 401', async () => {
@@ -146,7 +155,83 @@ describe('tokens', () => {
       .setSubject(randomUUID())
       .setExpirationTime('1h')
       .sign(new TextEncoder().encode('not-the-secret-not-the-secret-00'));
-    expect((await me(forged)).statusCode).toBe(401);
+    const res = await me(forged);
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('unauthorized');
+  });
+});
+
+describe('renewable sessions', () => {
+  const newSession = async () => {
+    const res = await post('/auth/signup', { shopName: 'Boutique Relais', login: `${randomUUID()}@jaay.example`, password: 'pikine-2026' });
+    return res.json() as { token: string; refreshToken: string; expiresAt: string; user: { id: string } };
+  };
+  const refresh = (refreshToken: unknown) => post('/auth/refresh', { refreshToken });
+  const familyRows = (userId: string) =>
+    owner.query('select token_hash, family_id, revoked_at from sessions where user_id = $1', [userId]);
+
+  test('login returns a refresh token too; only its SHA-256 is stored', async () => {
+    const { user } = await newSession();
+    const [{ login }] = (await owner.query('select login from users where id = $1', [user.id])).rows;
+    const res = await post('/auth/login', { login, password: 'pikine-2026' });
+    expect(res.statusCode).toBe(200);
+    await expectContract(res, 'login');
+    const { refreshToken } = res.json();
+    expect(refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const { rows } = await familyRows(user.id);
+    expect(rows.map((r) => r.token_hash)).toContain(createHash('sha256').update(refreshToken).digest('hex'));
+    expect(rows.map((r) => r.token_hash)).not.toContain(refreshToken);
+  });
+
+  test('refresh returns a new pair, and the old refresh token no longer works', async () => {
+    const first = await newSession();
+    const res = await refresh(first.refreshToken);
+    expect(res.statusCode).toBe(200);
+    await expectContract(res, 'refreshSession');
+    const second = res.json();
+    expect(second.refreshToken).not.toBe(first.refreshToken);
+    expect(second.user.id).toBe(first.user.id);
+    expect((await me(second.token)).statusCode).toBe(200);
+    expect((await refresh(second.refreshToken)).statusCode).toBe(200);
+  });
+
+  test('replaying a used refresh token revokes the whole family, the newer token included', async () => {
+    const first = await newSession();
+    const second = (await refresh(first.refreshToken)).json();
+    const replay = await refresh(first.refreshToken);
+    expect(replay.statusCode).toBe(401);
+    expect(replay.json().error.code).toBe('bad_refresh');
+    await expectContract(replay, 'refreshSession');
+    expect((await refresh(second.refreshToken)).json().error.code).toBe('bad_refresh');
+    expect((await familyRows(first.user.id)).rows.every((r) => r.revoked_at !== null)).toBe(true);
+  });
+
+  test('two refreshes racing with the same token: exactly one wins, and the family is revoked', async () => {
+    const first = await newSession();
+    const results = await Promise.all([refresh(first.refreshToken), refresh(first.refreshToken)]);
+    expect(results.map((r) => r.statusCode).sort()).toEqual([200, 401]);
+    const winner = results.find((r) => r.statusCode === 200)!.json();
+    expect((await refresh(winner.refreshToken)).statusCode).toBe(401);
+  });
+
+  test('an unknown, malformed or expired refresh token is 401 bad_refresh', async () => {
+    const { refreshToken, user } = await newSession();
+    await owner.query("update sessions set expires_at = now() - interval '1 second' where user_id = $1", [user.id]);
+    for (const value of [refreshToken, 'not-a-token', 42, undefined]) {
+      const res = await refresh(value);
+      expect(res.statusCode).toBe(401);
+      expect(res.json().error.code).toBe('bad_refresh');
+    }
+  });
+
+  test('logout revokes the family; an unknown token still answers 204', async () => {
+    const first = await newSession();
+    const second = (await refresh(first.refreshToken)).json();
+    const res = await post('/auth/logout', { refreshToken: second.refreshToken });
+    expect(res.statusCode).toBe(204);
+    await expectContract(res, 'logout');
+    expect((await refresh(second.refreshToken)).statusCode).toBe(401);
+    expect((await post('/auth/logout', { refreshToken: 'unknown' })).statusCode).toBe(204);
   });
 });
 

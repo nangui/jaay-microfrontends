@@ -43,6 +43,13 @@
       "when": 1797111981330,
       "tag": "0005_auth_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797155940068,
+      "tag": "0006_sessions",
+      "breakpoints": true
     }
   ]
 }

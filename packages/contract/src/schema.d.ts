@@ -54,6 +54,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Trades a refresh token for a new session (access token and next refresh token); the old
+         *     refresh token stops working. 401 `bad_refresh` when it is unknown, expired, revoked or
+         *     already used; a used one sent again also revokes every token of its sign-in.
+         */
+        post: operations["refreshSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Revokes every token of the refresh token's sign-in. 204 even for an unknown token. */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -295,7 +333,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid" | "unauthorized" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "too_many_attempts" | "internal";
+                code: "invalid" | "unauthorized" | "token_expired" | "bad_refresh" | "bad_credentials" | "forbidden" | "read_only" | "module_inactive" | "not_found" | "login_taken" | "already_active" | "bad_signature" | "no_billing" | "too_many_attempts" | "internal";
                 message: string;
             };
         };
@@ -312,7 +350,15 @@ export interface components {
             login: string;
         };
         Session: {
+            /** @description Access token (JWT), valid 15 minutes. A protected route answers 401 `token_expired` once it has expired. */
             token: string;
+            /** @description Opaque */
+            refreshToken: string;
+            /**
+             * Format: date-time
+             * @description When the access token expires.
+             */
+            expiresAt: string;
             user: components["schemas"]["User"];
         };
         ShopModule: {
@@ -358,7 +404,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description A session token and its user. */
+        /** @description An access token, a refresh token and the user. */
         Session: {
             headers: {
                 [name: string]: unknown;
@@ -480,6 +526,49 @@ export interface operations {
             200: components["responses"]["Session"];
             401: components["responses"]["Error"];
             429: components["responses"]["Error"];
+        };
+    };
+    refreshSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    refreshToken: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Session"];
+            401: components["responses"]["Error"];
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    refreshToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed out. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getMe: {

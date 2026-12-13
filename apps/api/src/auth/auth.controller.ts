@@ -21,6 +21,20 @@ export class AuthController {
     return this.auth.login(body, clientIp(req));
   }
 
+  @Public()
+  @Post('auth/refresh')
+  @HttpCode(200)
+  refresh(@Body() body: Record<string, unknown>) {
+    return this.auth.refresh(body);
+  }
+
+  @Public()
+  @Post('auth/logout')
+  @HttpCode(204)
+  logout(@Body() body: Record<string, unknown>) {
+    return this.auth.logout(body);
+  }
+
   @Get('me')
   me(@Auth() auth: AuthContext) {
     return this.auth.me(auth);

@@ -10,7 +10,8 @@ import { Attempts, LIMITS } from './attempts.js';
 import { normalizeLogin } from './login.js';
 import { hashPassword, verifyPassword } from './password.js';
 import type { AuthContext } from './roles.js';
-import { signToken } from './token.js';
+import { Sessions } from './sessions.js';
+import { issueAccess } from './token.js';
 
 export interface SessionUser {
   id: string;
@@ -48,7 +49,8 @@ let dummyHash: Promise<string> | undefined;
 export class AuthService {
   constructor(
     @Inject(DB) private readonly db: Db,
-    private readonly attempts: Attempts
+    private readonly attempts: Attempts,
+    private readonly sessions: Sessions
   ) {}
 
   async signup(body: Record<string, unknown>, ip: string | null = null) {
@@ -127,6 +129,19 @@ export class AuthService {
     return this.session(found.user);
   }
 
+  /** A new access token and the next refresh token; 401 bad_refresh otherwise (see Sessions.rotate). */
+  async refresh(body: Record<string, unknown>) {
+    const token = typeof body?.refreshToken === 'string' && body.refreshToken.length <= 100 ? body.refreshToken : null;
+    const rotated = token ? await this.sessions.rotate(token) : null;
+    const found = rotated ? await withPlatform(this.db, (tx) => this.findUser(tx, eq(users.id, rotated.userId))) : undefined;
+    if (!rotated || !found) throw new ApiError(401, 'bad_refresh', 'Sign in again');
+    return { ...(await issueAccess({ sub: found.user.id, role: found.user.role, shopId: found.user.shopId })), refreshToken: rotated.refreshToken, user: found.user };
+  }
+
+  async logout(body: Record<string, unknown>): Promise<void> {
+    if (typeof body?.refreshToken === 'string' && body.refreshToken.length <= 100) await this.sessions.revoke(body.refreshToken);
+  }
+
   async me(auth: AuthContext): Promise<SessionUser> {
     const read = (tx: Tx) => this.findUser(tx, eq(users.id, auth.userId));
     const found = await (auth.shopId ? withShop(this.db, auth.shopId, read) : withPlatform(this.db, read));
@@ -146,6 +161,7 @@ export class AuthService {
   }
 
   private async session(user: SessionUser) {
-    return { token: await signToken({ sub: user.id, role: user.role, shopId: user.shopId }), user };
+    const access = await issueAccess({ sub: user.id, role: user.role, shopId: user.shopId });
+    return { ...access, refreshToken: await this.sessions.issue(user.id), user };
   }
 }

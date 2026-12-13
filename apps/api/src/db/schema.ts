@@ -61,6 +61,26 @@ export const authAttempts = pgTable('auth_attempts', {
   count: integer('count').notNull(),
 });
 
+/**
+ * Refresh tokens (auth/sessions.ts), stored as SHA-256 only. Read before any shop is known, so
+ * no RLS: the API only ever reaches a row through the hash of a token its holder sent.
+ */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    // Every token rotated from one sign-in shares it; a replayed token revokes them all.
+    familyId: uuid('family_id').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('sessions_family').on(t.familyId)]
+);
+
 export const sales = pgTable(
   'sales',
   {

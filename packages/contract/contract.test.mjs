@@ -42,7 +42,7 @@ test('every 4xx and 5xx response uses the shared Error body', () => {
 });
 
 test('everything but health, auth and the Polar webhook requires a bearer token', () => {
-  const open = new Set(['/health', '/auth/signup', '/auth/login', '/webhooks/polar']);
+  const open = new Set(['/health', '/auth/signup', '/auth/login', '/auth/refresh', '/auth/logout', '/webhooks/polar']);
   for (const { path, method, op } of operations()) {
     const security = op.security ?? spec.security;
     if (open.has(path)) assert.deepEqual(op.security, [], `${path} should be open`);

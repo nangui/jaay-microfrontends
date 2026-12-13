@@ -1,5 +1,7 @@
 {
   "token": "example-access-token",
+  "refreshToken": "example-refresh-token",
+  "expiresAt": "2026-12-13T10:15:00.000Z",
   "user": {
     "id": "3f6b1c2a-8e4d-4a7b-9c5e-1d2f3a4b5c6d",
     "role": "manager",

@@ -14,7 +14,7 @@ export function mod(key: ShopModule['key'], active: boolean, position: number): 
 }
 
 export function session(role: 'super_admin' | 'demo' = 'super_admin'): Session {
-  return { token: 't', user: { id: 'a1', role, shopId: null, shopName: null, login: `${role}@jaay.example` } };
+  return { token: 't', refreshToken: 'r', expiresAt: '2026-12-13T10:15:00.000Z', user: { id: 'a1', role, shopId: null, shopName: null, login: `${role}@jaay.example` } };
 }
 
 export interface Call { method: string; path: string; query: string; body: unknown }
