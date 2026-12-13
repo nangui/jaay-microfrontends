@@ -1,4 +1,4 @@
-# API and web: unit tests, then the end-to-end journeys on Chromium, Firefox and WebKit.
+# API and web: typechecks and unit tests, then the end-to-end journeys on Chromium, Firefox and WebKit.
 name: web
 
 on:
@@ -41,6 +41,13 @@ jobs:
         run: |
           pnpm --filter @jaay/contract generate
           git diff --exit-code packages/contract/src/schema.d.ts
+
+      - name: Typecheck
+        run: |
+          pnpm --filter @jaay/api exec tsc --noEmit
+          pnpm --filter @jaay/web-shell typecheck
+          pnpm --filter @jaay/web-modules typecheck
+          pnpm --filter @jaay/web-admin typecheck
 
       - name: Unit tests
         run: |

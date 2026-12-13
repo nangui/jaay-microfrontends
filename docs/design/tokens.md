@@ -22,6 +22,7 @@ Le carnet du commerçant, mis au propre, dans une app de 2027 : papier chaud, en
 | `accent-soft` / `accent-wash` | `#dcebe3` / `#e9f2ec` | fonds liés au crédit, lueur du fond |
 | `warm-wash` | `#f3e9dc` | lueur chaude du fond |
 | `danger` / `danger-soft` | `#a8432a` / `#f6e2db` | sommes dues, erreurs ; bandeau « lecture seule » |
+| `warn` / `warn-soft` | `#80530f` / `#f6e7c4` | attendre et réessayer (trop de tentatives) ; jamais une faute de l'utilisateur |
 | `on-accent` | `#ffffff` | texte sur `accent` ou `danger` |
 
 Présentation des maquettes uniquement : `canvas` `#e8e3d8`, `frame-a` / `frame-b` (dégradé du contour du téléphone).

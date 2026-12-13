@@ -33,6 +33,10 @@ label { display: grid; gap: 6px; font-size: var(--t-xs); font-weight: 600; color
 .field[aria-invalid="true"] { border-color: var(--danger); }
 .form { display: grid; gap: var(--s3); }
 .form-error { background: var(--danger-soft); color: var(--danger); border-radius: var(--r-sm); padding: var(--s2) var(--s3); font-size: var(--t-sm); font-weight: 400; }
+.form-notice { background: var(--warn-soft); color: var(--warn); border-radius: var(--r-sm); padding: var(--s2) var(--s3); font-size: var(--t-sm); font-weight: 400; display: flex; gap: var(--s2); align-items: flex-start; }
+.form-notice .i { margin-top: 0; }
+/* The status region stays in the page for screen readers; empty, it takes no row nor gap. */
+.form-status:empty { position: absolute; }
 .link { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 600; }
 .hint { font-size: var(--t-xs); font-weight: 400; color: var(--muted); }
 

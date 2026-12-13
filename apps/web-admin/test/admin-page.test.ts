@@ -92,8 +92,9 @@ test('a switch answered after choosing another shop changes the shop it was sent
   const { api } = fakeApi();
   let release!: () => void;
   const gate = new Promise<void>((r) => (release = r));
-  const patch = api.PATCH;
-  api.PATCH = (async (...args: Parameters<typeof patch>) => (await gate, patch(...args))) as typeof patch;
+  // PATCH is generic over its path, so its Parameters resolve to never: forward the arguments untyped.
+  const patch = api.PATCH as (...args: unknown[]) => Promise<unknown>;
+  api.PATCH = (async (...args: unknown[]) => (await gate, patch(...args))) as typeof api.PATCH;
   render(AdminPage, { props: { api, session: session() } });
 
   await user.click(await sw('Crédit client'));

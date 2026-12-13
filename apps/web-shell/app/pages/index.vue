@@ -4,6 +4,8 @@ const { signIn, home } = useSession();
 
 const form = reactive({ shopName: '', login: '', password: '' });
 const error = ref('');
+// A 429 is a wait, not a mistake: a notice, never an error on the fields.
+const notice = ref('');
 const taken = ref(false);
 const sending = ref(false);
 
@@ -15,6 +17,7 @@ const modules = [
 
 async function submit() {
   error.value = '';
+  notice.value = '';
   taken.value = false;
   sending.value = true;
   try {
@@ -24,7 +27,7 @@ async function submit() {
       return navigateTo(home(data));
     }
     if (response.status === 409) taken.value = true;
-    else if (response.status === 429) error.value = 'Beaucoup d’inscriptions viennent de ce réseau. Réessayez dans une heure au plus, ou passez sur un autre réseau (Wi-Fi ou données mobiles).';
+    else if (response.status === 429) notice.value = 'Trop d’inscriptions depuis ce réseau. Réessayez un peu plus tard, ou passez sur un autre réseau (Wi-Fi ou données mobiles).';
     else error.value = 'Vérifiez les champs : un nom de commerce, un téléphone ou un e-mail valide, et un mot de passe d’au moins 8 caractères.';
   } catch {
     error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
@@ -69,6 +72,9 @@ async function submit() {
             Ce téléphone ou cet e-mail a déjà un compte. <NuxtLink to="/connexion" class="link">Se connecter</NuxtLink>
           </p>
           <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
+          <div class="form-status" role="status">
+            <p v-if="notice" class="form-notice"><AppIcon name="clock" />{{ notice }}</p>
+          </div>
           <button class="btn primary" type="submit" :disabled="sending">{{ sending ? 'Création…' : 'Créer mon commerce' }}</button>
         </form>
       </section>

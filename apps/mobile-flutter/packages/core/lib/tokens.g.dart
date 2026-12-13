@@ -17,6 +17,8 @@ abstract final class TokenColor {
   static const warmWash = Color(0xFFF3E9DC);
   static const danger = Color(0xFFA8432A);
   static const dangerSoft = Color(0xFFF6E2DB);
+  static const warn = Color(0xFF80530F);
+  static const warnSoft = Color(0xFFF6E7C4);
   static const onAccent = Color(0xFFFFFFFF);
 }
 
