@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import AppPreview from '@jaay/web-kit/app-preview.js';
+import AppPreview from '@jaay/web-kit/AppPreview.vue';
 import BillingPanel from './BillingPanel.vue';
 import { formatFcfa, formatSeconds } from '@jaay/web-kit/format.js';
 import ModuleList from './ModuleList.vue';

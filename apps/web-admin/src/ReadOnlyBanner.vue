@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import type { FunctionalComponent } from 'vue';
-import { icon } from '@jaay/web-kit/icons.js';
-
-/** Shown to the demo account: it can look at everything and change nothing (the API agrees). */
-const Icon: FunctionalComponent<{ name: string }> = (p) => icon(p.name);
+// Shown to the demo account: it can look at everything and change nothing (the API agrees).
+import AppIcon from '@jaay/web-kit/AppIcon.vue';
 </script>
 
 <template>
-  <p class="ja-banner"><Icon name="lock" /><span role="status">Compte démo : lecture seule. Les interrupteurs sont désactivés.</span></p>
+  <p class="ja-banner"><AppIcon name="lock" /><span role="status">Compte démo : lecture seule. Les interrupteurs sont désactivés.</span></p>
 </template>

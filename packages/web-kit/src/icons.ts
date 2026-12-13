@@ -1,7 +1,5 @@
-import { h } from 'vue';
-
-// 24 px strokes, same drawings as the host and the mockups.
-const PATHS: Record<string, string[]> = {
+// 24 px strokes, same drawings as the host and the mockups. Drawn by AppIcon.vue.
+export const ICONS: Record<string, string[]> = {
   till: ['M5 3h14v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21z', 'M9 8h6M9 12h6M9 16h3'],
   catalog: ['M21 8 12 3 3 8v8l9 5 9-5z', 'm3 8 9 5 9-5M12 13v8'],
   credit: ['M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M9 3v18M12.5 8h3.5M12.5 12h3.5'],
@@ -13,6 +11,3 @@ const PATHS: Record<string, string[]> = {
   more: ['M5 12h.01M12 12h.01M19 12h.01'],
   lock: ['M6 11h12v10H6z', 'M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11'],
 };
-
-export const icon = (name: keyof typeof PATHS | string) =>
-  h('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, (PATHS[name] ?? PATHS.more).map((d) => h('path', { d })));

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, watch, type FunctionalComponent } from 'vue';
-import AppPreview from '@jaay/web-kit/app-preview.js';
-import { icon } from '@jaay/web-kit/icons.js';
+import { ref, watch } from 'vue';
+import AppPreview from '@jaay/web-kit/AppPreview.vue';
+import AppIcon from '@jaay/web-kit/AppIcon.vue';
 import type { AdminShop, Api, ShopModule } from './types.js';
 
 /**
@@ -10,7 +10,6 @@ import type { AdminShop, Api, ShopModule } from './types.js';
  */
 const props = defineProps<{ api: Api; shop: AdminShop; readOnly: boolean }>();
 const emit = defineEmits<{ changed: [shopId: string, key: string, active: boolean] }>();
-const Icon: FunctionalComponent<{ name: string }> = (p) => icon(p.name);
 const modules = ref<ShopModule[] | null>(null);
 const saving = ref<string | null>(null);
 const error = ref('');
@@ -62,7 +61,7 @@ const source = (m: ShopModule) => (m.active ? (m.source === 'subscription' ? 'Ab
     <h2 id="ja-shop-title">{{ shop.name }}</h2>
     <p v-if="modules === null && !error" class="eyebrow">Chargement…</p>
     <div v-for="m in modules ?? []" :key="m.key" class="ja-mod" :class="{ fresh: m.key === fresh }">
-      <span class="ico" :class="{ on: m.active && !m.included }"><Icon :name="m.key" /></span>
+      <span class="ico" :class="{ on: m.active && !m.included }"><AppIcon :name="m.key" /></span>
       <span>{{ m.name }}<small class="eyebrow" style="display:block">{{ source(m) }}</small></span>
       <button
         type="button" class="ja-switch" role="switch" :aria-checked="m.active ? 'true' : 'false'" :aria-label="m.name"

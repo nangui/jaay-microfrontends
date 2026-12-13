@@ -25,7 +25,7 @@ Payments run in Polar's sandbox: no real money moves. How it is deployed, and th
 | `apps/web-admin` | Remote: the platform back office |
 | `packages/contract` | OpenAPI contract and its generated types |
 | `packages/design-tokens` | Design tokens shared by every app |
-| `packages/web-kit` | Render-function pieces shared by the web remotes |
+| `packages/web-kit` | Vue components and helpers shared by the web remotes |
 | `e2e` | Playwright end-to-end tests of the web apps |
 | `tools/guards`, `.githooks`, `evals` | Commit guards (secrets, size) and harness checks |
 | `spikes` | Throwaway spikes behind the ADRs ([results](spikes/RESULTS.md)) |

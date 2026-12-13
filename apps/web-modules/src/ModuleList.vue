@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { ref, type FunctionalComponent } from 'vue';
+import { ref } from 'vue';
 import { priceLine } from '@jaay/web-kit/format.js';
-import { icon } from '@jaay/web-kit/icons.js';
+import AppIcon from '@jaay/web-kit/AppIcon.vue';
 import type { ModuleKey, ShopModule } from './types.js';
 
 /** The active modules in app order: drag a row, or use the arrows (keyboard). */
 const props = withDefaults(defineProps<{ modules: ShopModule[]; canEdit: boolean; fresh?: ModuleKey | null }>(), { fresh: null });
 const emit = defineEmits<{ move: [key: ModuleKey, delta: -1 | 1]; reorder: [keys: ModuleKey[]] }>();
 const MOVES = [[-1, 'Monter', 'up'], [1, 'Descendre', 'down']] as const;
-const Icon: FunctionalComponent<{ name: string }> = (p) => icon(p.name);
 const dragged = ref<ModuleKey | null>(null);
 const over = ref<ModuleKey | null>(null);
 
@@ -45,8 +44,8 @@ function dragHandlers(m: ShopModule) {
       :class="{ ro: !canEdit, new: m.key === fresh, dragging: dragged === m.key, over: over === m.key && dragged !== m.key }"
       v-bind="dragHandlers(m)"
     >
-      <span v-if="canEdit" class="jm-grip" aria-hidden="true"><Icon name="grip" /></span>
-      <span class="ico" :class="{ on: m.key === fresh }"><Icon :name="m.key" /></span>
+      <span v-if="canEdit" class="jm-grip" aria-hidden="true"><AppIcon name="grip" /></span>
+      <span class="ico" :class="{ on: m.key === fresh }"><AppIcon :name="m.key" /></span>
       <span><span data-name>{{ m.name }}</span><small>{{ small(m) }}</small></span>
       <span v-if="canEdit" class="jm-moves">
         <button
@@ -54,9 +53,9 @@ function dragHandlers(m: ShopModule) {
           type="button" class="jm-iconbtn" :aria-label="`${verb} ${m.name}`" :data-move="`${m.key}:${delta}`"
           :disabled="delta === -1 ? i === 0 : i === modules.length - 1"
           @click="emit('move', m.key, delta)"
-        ><Icon :name="ic" /></button>
+        ><AppIcon :name="ic" /></button>
       </span>
-      <span class="jm-state"><Icon name="check" />Actif</span>
+      <span class="jm-state"><AppIcon name="check" />Actif</span>
     </li>
   </ol>
 </template>

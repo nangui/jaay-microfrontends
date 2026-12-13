@@ -2,8 +2,8 @@
   "name": "@jaay/web-kit",
   "private": true,
   "type": "module",
-  "description": "Render-function pieces shared by the web remotes; each remote bundles its own copy.",
-  "exports": { "./*.js": "./src/*.ts" },
+  "description": "Vue components and helpers shared by the web remotes; each remote bundles its own copy.",
+  "exports": { "./*.js": "./src/*.ts", "./*.vue": "./src/*.vue" },
   "peerDependencies": { "vue": "catalog:" },
   "devDependencies": { "@jaay/contract": "workspace:*" }
 }
