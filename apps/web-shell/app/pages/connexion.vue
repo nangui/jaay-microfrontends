@@ -5,17 +5,19 @@ const { signIn, home } = useSession();
 
 const form = reactive({ login: '', password: '' });
 const error = ref('');
+// A 429 is a wait, not a mistake: a notice, never an error on the fields.
+const notice = ref('');
 const sending = ref(false);
 
 async function submit() {
   error.value = '';
+  notice.value = '';
   sending.value = true;
   try {
     const { data, response } = await api.POST('/auth/login', { body: { ...form } });
     if (!data) {
-      error.value = response.status === 429
-        ? 'Trop de tentatives de connexion. Par sécurité, la connexion est bloquée pendant 15 minutes au plus, même avec le bon mot de passe. Réessayez plus tard ou depuis un autre réseau.'
-        : 'Téléphone, e-mail ou mot de passe incorrect.';
+      if (response.status === 429) notice.value = 'Trop de tentatives de connexion. Par sécurité, la connexion est suspendue un moment, même avec le bon mot de passe. Réessayez un peu plus tard.';
+      else error.value = 'Téléphone, e-mail ou mot de passe incorrect.';
       return;
     }
     signIn(data);
@@ -44,6 +46,9 @@ async function submit() {
         <input v-model="form.password" class="field" name="password" type="password" required autocomplete="current-password" :aria-invalid="Boolean(error)">
       </label>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+      <div class="form-status" role="status">
+        <p v-if="notice" class="form-notice"><AppIcon name="clock" />{{ notice }}</p>
+      </div>
       <button class="btn primary" type="submit" :disabled="sending">{{ sending ? 'Connexion…' : 'Se connecter' }}</button>
       <p class="eyebrow">Pas encore de commerce ? <NuxtLink to="/" class="link">Créez-le</NuxtLink></p>
     </form>

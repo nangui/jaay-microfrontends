@@ -15,6 +15,8 @@ export const color = {
   warmWash: '#f3e9dc',
   danger: '#a8432a',
   dangerSoft: '#f6e2db',
+  warn: '#80530f',
+  warnSoft: '#f6e7c4',
   onAccent: '#ffffff',
 } as const;
 

@@ -35,7 +35,7 @@ function docPixels() {
 }
 
 test('the doc lists the expected tokens', () => {
-  assert.equal(Object.keys(docColors()).length, 15);
+  assert.equal(Object.keys(docColors()).length, 17);
   assert.equal(Object.keys(docPixels()).length, 8 + 7 + 4 + 2);
 });
 

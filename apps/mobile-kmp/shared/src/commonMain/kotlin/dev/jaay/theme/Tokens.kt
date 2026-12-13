@@ -23,6 +23,8 @@ object Tokens {
         val warmWash = Color(0xFFF3E9DC)
         val danger = Color(0xFFA8432A)
         val dangerSoft = Color(0xFFF6E2DB)
+        val warn = Color(0xFF80530F)
+        val warnSoft = Color(0xFFF6E7C4)
         val onAccent = Color(0xFFFFFFFF)
     }
 
