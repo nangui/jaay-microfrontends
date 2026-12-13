@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Inject, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Post, Res } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import { Auth, Roles, Writes, type AuthContext } from '../auth/roles.js';
@@ -94,5 +94,21 @@ export class TillController {
     await tx.insert(saleItems).values(items);
     const [sale] = await tx.update(sales).set({ totalFcfa: total }).where(eq(sales.id, header.id)).returning(saleColumns);
     return { sale, created: true };
+  }
+
+  /** Today's and yesterday's sales, the days counted in the shop's time zone by Postgres. */
+  @Get('today')
+  async today(@Auth() auth: AuthContext) {
+    const shopId = auth.shopId!;
+    const { rows } = await withShop(this.db, shopId, (tx) =>
+      tx.execute<{ total: string; count: number; yesterday: string }>(sql`
+        with day as (select time_zone as tz, (now() at time zone time_zone)::date as today from shops where id = ${shopId})
+        select coalesce(sum(s.total_fcfa) filter (where (s.created_at at time zone day.tz)::date = day.today), 0)::bigint as "total",
+               (count(s.id) filter (where (s.created_at at time zone day.tz)::date = day.today))::int as "count",
+               coalesce(sum(s.total_fcfa) filter (where (s.created_at at time zone day.tz)::date = day.today - 1), 0)::bigint as "yesterday"
+        from day left join sales s on s.shop_id = ${shopId} and s.created_at >= (day.today - 1)::timestamp at time zone day.tz`)
+    );
+    const [row] = rows;
+    return { totalFcfa: Number(row.total), count: row.count, yesterdayTotalFcfa: Number(row.yesterday) };
   }
 }

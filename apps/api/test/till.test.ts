@@ -194,13 +194,13 @@ describe('selling', () => {
     expect(await stockOf(or)).toBe(10);
   });
 
-  test('the demo account cannot sell; selling is refused while the till is inactive', async () => {
+  test('the demo account cannot sell; both routes are refused while the till is inactive', async () => {
     const shop = await newShop('Boutique Sans Caisse');
     const demo = await signToken({ sub: randomUUID(), role: 'demo', shopId: null });
     expect((await sell(demo, cart([randomUUID(), 1]))).statusCode).toBe(403);
     const admin = await signToken({ sub: randomUUID(), role: 'super_admin', shopId: null });
     expect((await call('PATCH', `/admin/shops/${shop.shopId}/modules/till`, admin, { active: false })).statusCode).toBe(200);
-    for (const [res, operationId] of [[await sell(shop.cashier, cart([randomUUID(), 1])), 'createSale']] as const) {
+    for (const [res, operationId] of [[await sell(shop.cashier, cart([randomUUID(), 1])), 'createSale'], [await call('GET', '/till/today', shop.cashier), 'getTillToday']] as const) {
       expect(res.statusCode).toBe(403);
       expect(res.json().error.code).toBe('module_inactive');
       await expectContract(res, operationId);
@@ -216,5 +216,63 @@ describe('selling', () => {
     await expectContract(res, 'listAdminSales');
     expect(res.json().items).toContainEqual({ id: sale.id, shopId: shop.shopId, shopName: 'Boutique Historique', totalFcfa: 1200, createdAt: sale.createdAt });
     expect((await call('GET', '/shops/me/stats', shop.manager)).json().sales7d).toBe(1200);
+  });
+});
+
+describe("the day's sales", () => {
+  /** A sale at a local time of the shop's zone, `days` days from today (0 today, -1 yesterday). */
+  const saleAt = (shopId: string, totalFcfa: number, days: number, time: string) =>
+    owner.query(
+      `insert into sales (shop_id, total_fcfa, created_at)
+       select $1, $2, (date_trunc('day', now() at time zone s.time_zone) + $3 * interval '1 day' + $4::time) at time zone s.time_zone
+       from shops s where s.id = $1`,
+      [shopId, totalFcfa, days, time]
+    );
+
+  async function aroundMidnight(timeZone: string) {
+    const shop = await newShop(`Boutique ${timeZone}`);
+    await owner.query('update shops set time_zone = $2 where id = $1', [shop.shopId, timeZone]);
+    await saleAt(shop.shopId, 1, -2, '23:59:59'); // the day before yesterday: in neither
+    await saleAt(shop.shopId, 10, -1, '00:00:00');
+    await saleAt(shop.shopId, 100, -1, '23:50:00');
+    await saleAt(shop.shopId, 1_000, 0, '00:00:00');
+    await saleAt(shop.shopId, 10_000, 0, '08:00:00');
+    await saleAt(shop.shopId, 100_000, 0, '23:50:00');
+    return shop;
+  }
+
+  const zones = ['Africa/Dakar', 'Asia/Tokyo', 'America/Los_Angeles'];
+
+  test.each(zones)('a sale at 23:50 counts for that day in the shop time zone (%s), the server in UTC', async (zone) => {
+    const shop = await aroundMidnight(zone);
+    const res = await call('GET', '/till/today', shop.cashier);
+    expect(res.statusCode).toBe(200);
+    await expectContract(res, 'getTillToday');
+    expect(res.json()).toEqual({ totalFcfa: 111_000, count: 3, yesterdayTotalFcfa: 110 });
+  });
+
+  test('the same with the database session and the process in Asia/Tokyo', async () => {
+    const tz = process.env.TZ;
+    process.env.TZ = 'Asia/Tokyo';
+    const tokyo = await boot('-c TimeZone=Asia/Tokyo');
+    try {
+      for (const zone of zones) {
+        const shop = await aroundMidnight(zone);
+        const res = await call('GET', '/till/today', shop.manager, undefined, {}, tokyo.app);
+        expect(res.json(), zone).toEqual({ totalFcfa: 111_000, count: 3, yesterdayTotalFcfa: 110 });
+      }
+    } finally {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+      await tokyo.close();
+    }
+  });
+
+  test('a new shop has no sales today; a till sale counts at once', async () => {
+    const shop = await newShop('Boutique Vide');
+    expect((await call('GET', '/till/today', shop.manager)).json()).toEqual({ totalFcfa: 0, count: 0, yesterdayTotalFcfa: 0 });
+    const eau = await product(shop.manager, 350, 4);
+    await sell(shop.cashier, cart([eau, 2]));
+    expect((await call('GET', '/till/today', shop.cashier)).json()).toMatchObject({ totalFcfa: 700, count: 1 });
   });
 });
