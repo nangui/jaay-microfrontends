@@ -134,6 +134,20 @@ Other facts seen while measuring:
 - Production brotli is weaker than the local measure: Vue arrives in 54,106 bytes (Lighthouse transfer size, headers included), against 46,267 at brotli quality 11 and 51,822 at gzip level 9.
 - Each remote's `dist` holds its own copy of Vue (129.8 KiB); the remote entries in production name the same file as the host's.
 
+### Fonts
+
+Fixed on 2026-12-13: the host ships four faces, Fraunces 700, IBM Plex Sans 400 and 600, IBM Plex Mono 500 (`docs/design/tokens.md`). IBM Plex Sans 500 and Fraunces 500 are gone; amounts (`.num`) ask for Mono 500 only, never a synthesized bold. `e2e/fonts.spec.ts` fails if a text on `/`, `/connexion` or `/espace` asks for another face or if another font file loads.
+
+Font files downloaded on first view, local build, fresh browser context per page, same on Chromium, Firefox and WebKit (latin woff2, bytes of the response bodies):
+
+| Page | Before (KiB) | After (KiB) | Faces after |
+| --- | ---: | ---: | --- |
+| `/` | 101.7 | 78.1 | Sans 400, Sans 600, Fraunces 700, Mono 500 |
+| `/connexion` | 63.5 | 63.5 | Sans 400, Sans 600, Fraunces 700 |
+| `/espace` | 78.1 | 78.1 | Sans 400, Sans 600, Fraunces 700, Mono 500 |
+
+On `/`, IBM Plex Sans 500 (23.6 KiB) loaded for the unit of the plan prices. The host now serves 42 font files instead of 60.
+
 ### Budget
 
 CI fails when a web bundle grows more than 5 % past this baseline. `tools/bundle/budget.json` holds the limits in gzip bytes (level 9): a total per app, and a cap on the largest file for each stable name pattern (shared Vue, each remote's page, the host's `_nuxt/*.js` chunks and entry CSS). A pattern that matches no file fails too, so a renamed file cannot leave the budget unnoticed.

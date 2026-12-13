@@ -99,7 +99,7 @@ async function submit() {
 .plan > h3 { grid-column: 2; font-size: var(--t-lg); }
 .plan p { font-size: var(--t-sm); color: var(--muted); }
 .plan .price { color: var(--ink); font-size: var(--t-lg); font-weight: 600; }
-.plan .price small { font-size: var(--t-xs); color: var(--muted); font-weight: 500; }
+.plan .price small { font-size: var(--t-xs); color: var(--muted); font-weight: 400; }
 .plan.featured { box-shadow: var(--shadow-glow); background: linear-gradient(160deg, var(--card), var(--accent-wash)); }
 @media (max-width: 900px) { .hero-web, .catalog { grid-template-columns: 1fr; } .hero-cta { display: inline-flex; } .hero-web h1 { font-size: var(--t-2xl); } }
 </style>

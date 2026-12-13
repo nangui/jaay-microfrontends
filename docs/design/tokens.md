@@ -43,9 +43,9 @@ Sur mobile, chaque techno utilise son équivalent natif du verre dépoli (matér
 
 | Token | Police | Usage |
 |---|---|---|
-| `font-display` | Fraunces 500/700 | titres, nom du commerce |
-| `font-body` | IBM Plex Sans 400/500/600 | texte, boutons, champs |
-| `font-num` | IBM Plex Mono 500 (chiffres tabulaires) | tous les montants et quantités |
+| `font-display` | Fraunces 700 | titres, nom du commerce |
+| `font-body` | IBM Plex Sans 400/600 | texte, boutons, champs |
+| `font-num` | IBM Plex Mono 500 (chiffres tabulaires), seule graisse, jamais synthétisée | tous les montants et quantités |
 
 Échelle de tailles : `t-xs` 12, `t-sm` 13, `t-md` 14, `t-lg` 18, `t-xl` 24, `t-2xl` 30, `t-3xl` 44, `t-display` 56 px. Seuls les libellés d'onglets descendent à 11 px ; ce qui doit se voir en vidéo (toasts, statut d'activation) est en 14 px au moins.
 
