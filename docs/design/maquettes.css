@@ -3,10 +3,12 @@
   --paper: #f5f1e8; --card: #fffdf8; --ink: #1d1b16; --muted: #625c50; --rule: #e6dfd0; --chip: #f1ece2;
   --accent: #1f6b4f; --accent-2: #2f8f69; --accent-deep: #173f31; --accent-soft: #dcebe3; --accent-wash: #e9f2ec;
   --danger: #a8432a; --danger-soft: #f6e2db; --warn: #80530f; --warn-soft: #f6e7c4; --on-accent: #ffffff; --warm-wash: #f3e9dc;
+  --clay-green-hi: #4fb388; --clay-mint-lo: #a9cdb9; --clay-sand-hi: #ffe8b8; --clay-sand-lo: #dcc28a; /* illustration only */
   --glass: rgb(255 253 248 / .62); --glass-line: rgb(255 255 255 / .7); --glass-dark: rgb(29 27 22 / .86);
   --shadow-1: 0 1px 1px rgb(29 27 22 / .04), 0 2px 6px rgb(29 27 22 / .06);
   --shadow-2: 0 2px 4px rgb(29 27 22 / .05), 0 12px 28px -6px rgb(29 27 22 / .16);
   --shadow-glow: 0 0 0 1px rgb(31 107 79 / .35), 0 10px 30px -6px rgb(31 107 79 / .45);
+  --shadow-inset: inset 3px 3px 7px rgb(98 92 80 / .18), inset -3px -3px 7px rgb(255 255 255 / .9);
   --blur: blur(22px) saturate(1.6);
   --canvas: #e8e3d8; --frame-a: #3a362f; --frame-b: #191713; /* presentation only */
   --font-display: "Fraunces", Georgia, serif; --font-body: "IBM Plex Sans", system-ui, sans-serif; --font-num: "IBM Plex Mono", ui-monospace, monospace;
@@ -54,6 +56,37 @@ figcaption { font-size: var(--t-sm); color: var(--muted); margin-top: var(--s3);
 .hero .total { font-size: var(--t-2xl); letter-spacing: -.03em; }
 .hero .total small { font-size: var(--t-md); margin-left: var(--s1); }
 .chip { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--t-xs); font-weight: 600; padding: var(--s1) var(--s3); border-radius: var(--r-pill); background: var(--accent-deep); margin-top: var(--s2); }
+
+/* Sign-in, « Bulles d'argile »: drawn in points on a 390 pt wide phone, scaled into the frame. */
+.screen.login { background: var(--paper); }
+.login .status { position: relative; z-index: 1; }
+.login .stage { position: absolute; top: 0; left: 0; width: 390px; height: 850px; transform: scale(.718); transform-origin: 0 0;
+  display: flex; flex-direction: column; padding: 47px 0 66px; }
+.login .bubbles { flex: 1; position: relative; }
+.login .frame { position: absolute; bottom: 0; left: 0; width: 390px; height: 330px; }
+.bub { position: absolute; border-radius: 50%; box-shadow: var(--shadow-2); }
+.b1 { width: 250px; height: 250px; left: -36px; top: 80px;
+  background: radial-gradient(circle 125px at 30% 14%, var(--clay-green-hi), var(--accent-2) 15%, var(--accent) 30%, var(--accent-deep)); }
+.b2 { width: 120px; height: 120px; left: 240px; top: 40px; background: radial-gradient(circle 60px at 30% 26%, var(--on-accent), var(--card) 35%, var(--rule)); }
+.b3 { width: 74px; height: 74px; left: 268px; top: 196px; background: radial-gradient(circle 37px at 30% 26%, var(--accent-wash), var(--accent-soft) 40%, var(--clay-mint-lo)); }
+.b4 { width: 38px; height: 38px; left: 206px; top: 256px; background: radial-gradient(circle 19px at 30% 26%, var(--clay-sand-hi), var(--warm-wash) 45%, var(--clay-sand-lo)); }
+.b5 { width: 22px; height: 22px; left: 340px; top: 266px; background: radial-gradient(circle 11px at 30% 26%, var(--clay-green-hi), var(--accent)); }
+.hello { position: absolute; left: 58px; top: 80px; display: grid; gap: 2px; color: var(--card); font-size: var(--t-sm); font-weight: 600; }
+.hello .name { font-family: var(--font-display); font-weight: 700; font-size: var(--t-display); line-height: 1; letter-spacing: -1px; }
+.signin { position: relative; margin: calc(-1 * var(--s6)) var(--s4) 0; padding: var(--s5); display: grid; gap: var(--s4);
+  border-radius: var(--r-lg); background: var(--card); box-shadow: var(--shadow-2); }
+.signin .tagline { font-family: var(--font-display); font-weight: 700; font-size: var(--t-xl); line-height: 1.2; letter-spacing: -.02em; }
+.signin label { display: grid; gap: var(--s2); padding-left: var(--s5); font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.clay-field { margin-left: calc(-1 * var(--s5)); height: var(--s7); display: flex; align-items: center; padding: 0 var(--s5); border-radius: var(--r-pill);
+  border: 1px solid var(--muted); background: var(--chip); box-shadow: var(--shadow-inset); font-size: var(--t-lg); font-weight: 400; color: var(--ink); }
+.clay-field.hint { color: var(--muted); }
+.go { height: calc(var(--s7) + var(--s1)); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--s1) 0 var(--s5);
+  border-radius: var(--r-pill); background: var(--accent); box-shadow: var(--shadow-glow); color: var(--on-accent); font-size: var(--t-lg); font-weight: 600; }
+.bead { width: var(--target); height: var(--target); border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle 22px at 30% 26%, var(--on-accent), var(--rule)); }
+.bead svg { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.login .web { margin-top: var(--s5); text-align: center; font-size: var(--t-md); color: var(--muted); }
+.login .web a { color: var(--accent); font-weight: 600; }
 
 /* Module tiles */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
