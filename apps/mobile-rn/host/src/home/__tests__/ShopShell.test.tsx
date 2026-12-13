@@ -18,7 +18,7 @@ const TILE = { name: /^(Caisse|Catalogue & stock|Crédit client)/ };
 const EXACT_SPACES = { normalizer: getDefaultNormalizer({ collapseWhitespace: false }) };
 
 async function showHome(modules: ShopModule[], today?: TillDay) {
-  await render(<ShopShell home={fakeHome(modules, today)} shopName="Boutique Awa Diop"/>);
+  await render(<ShopShell home={fakeHome(modules, today)} shopName="Boutique Awa Diop" login="awa.diop@example.sn" onSignOut={jest.fn()} />);
   await screen.findByText('Ventes du jour');
 }
 
@@ -74,8 +74,9 @@ test('one sale is singular', async () => {
   expect(screen.getByText(/^1\u00a0500/, EXACT_SPACES)).toBeOnTheScreen();
 });
 
-async function showShell(home: HomeService) {
-  await render(<ShopShell home={home} shopName="Boutique Awa Diop" />);
+async function showShell(home: HomeService, onSignOut = jest.fn()) {
+  await render(<ShopShell home={home} shopName="Boutique Awa Diop" login="awa.diop@example.sn" onSignOut={onSignOut} />);
+  return onSignOut;
 }
 
 test('the header shows the date only, then the shop', async () => {
@@ -148,6 +149,15 @@ test('a placeholder while loading', async () => {
   jest.mocked(home.modules).mockReturnValueOnce(new Promise(() => {}));
   await showShell(home);
   expect(screen.getByTestId('home-loading')).toBeOnTheScreen();
+});
+
+test('« Compte » opens a sheet with the login and « Se déconnecter »', async () => {
+  const onSignOut = await showShell(fakeHome(shopModules()));
+  const user = userEvent.setup();
+  await user.press(await screen.findByRole('button', { name: 'Compte' }));
+  expect(screen.getByText('awa.diop@example.sn')).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Se déconnecter' }));
+  expect(onSignOut).toHaveBeenCalledTimes(1);
 });
 
 test('a tile or a tab opens its module', async () => {

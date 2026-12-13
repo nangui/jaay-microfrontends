@@ -14,4 +14,19 @@ Run from this folder.
 - JavaScript bundles without a simulator: `pnpm bundle:ios`, `pnpm bundle:android` (into `build/`)
 - Dev server: `pnpm start`; then `pnpm ios` (after `bundle install` and `bundle exec pod install` in `ios/`) or `pnpm android` (JDK 17)
 
+## Configuration
+
+Set at build time, read in `src/config.ts`. Rspack's `DefinePlugin` (`rspack.config.mjs`) writes them into the bundle as string literals; nothing else from the environment reaches it. A variable comes from the shell, else from the repository's git-ignored `.env.local`.
+
+| Variable | Default | Use |
+|---|---|---|
+| `JAAY_API_URL` | `http://localhost:3000` on iOS, `http://10.0.2.2:3000` on Android (the Mac seen from the emulator) | The API |
+| `JAAY_MODULES_URL` | empty | Where the module remotes are served (plan task 12) |
+
+Example against production: `JAAY_API_URL=https://jaay-api.vercel.app pnpm start`.
+
+## Session
+
+Tokens live in the device's secure storage through `react-native-keychain`: the iOS Keychain (after first unlock, this device only) and, on Android, AES-GCM with a key held by the Android Keystore. An expired access token is renewed once for the whole app; only a refused refresh token (`bad_refresh`) signs out.
+
 The theme in `src/theme/tokens.ts` is generated from `packages/design-tokens/tokens.json` by `pnpm tokens:mobile` at the repository root.

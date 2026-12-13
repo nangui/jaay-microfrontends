@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Repack from '@callstack/repack';
+import { rspack } from '@rspack/core';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,7 +14,15 @@ const __dirname = path.dirname(__filename);
  * Learn about Re.Pack configuration: https://re-pack.dev/docs/guides/configuration
  */
 
-export default Repack.defineRspackConfig({
+// Build-time configuration (README, « Configuration »): the shell's variables win over the
+// repository's git-ignored .env.local, which never overwrites a variable already set.
+const envFile = path.resolve(__dirname, '../../../.env.local');
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+/** Local defaults: the API of `pnpm --filter ./apps/api dev`, as each simulator reaches the Mac. */
+const LOCAL_API = { ios: 'http://localhost:3000', android: 'http://10.0.2.2:3000' };
+
+export default Repack.defineRspackConfig(({ platform }) => ({
   context: __dirname,
   entry: './index.js',
   resolve: {
@@ -32,5 +42,12 @@ export default Repack.defineRspackConfig({
       ...Repack.getAssetTransformRules(),
     ],
   },
-  plugins: [new Repack.RepackPlugin()],
-});
+  plugins: [
+    new Repack.RepackPlugin(),
+    // Only these names reach the bundle, as string literals; nothing else from the environment.
+    new rspack.DefinePlugin({
+      'process.env.JAAY_API_URL': JSON.stringify(process.env.JAAY_API_URL || LOCAL_API[platform] || LOCAL_API.ios),
+      'process.env.JAAY_MODULES_URL': JSON.stringify(process.env.JAAY_MODULES_URL ?? ''),
+    }),
+  ],
+}));

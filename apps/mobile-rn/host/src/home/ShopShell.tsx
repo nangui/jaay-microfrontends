@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { color, space } from '../theme/tokens';
 import { text } from '../ui/styles';
+import { AccountSheet } from './AccountSheet';
 import { HomeScreen } from './HomeScreen';
 import type { HomeService, ShopModule } from './home-service';
 import { TAB_BAR_SPACE, TabBar, type Tab } from './TabBar';
@@ -12,11 +13,14 @@ import { useHome } from './useHome';
 interface Props {
   home: HomeService;
   shopName: string;
+  login: string;
+  onSignOut(): void;
 }
 
-export function ShopShell({ home, shopName }: Props) {
+export function ShopShell({ home, shopName, login, onSignOut }: Props) {
   const { state, refreshing, refresh, retry } = useHome(home);
   const [tab, setTab] = useState<Tab>('home');
+  const [account, setAccount] = useState(false);
   const modules = state.status === 'ready' ? state.modules : [];
   // A module that left the shop takes its tab with it: back to the home.
   const open = modules.find((m) => m.key === tab);
@@ -34,10 +38,12 @@ export function ShopShell({ home, shopName }: Props) {
             onRefresh={refresh}
             onRetry={retry}
             onOpen={setTab}
+            onAccount={() => setAccount(true)}
           />
         )}
       </SafeAreaView>
       {state.status === 'ready' && <TabBar modules={modules} current={current} onSelect={setTab} />}
+      <AccountSheet visible={account} login={login} onClose={() => setAccount(false)} onSignOut={() => { setAccount(false); onSignOut(); }} />
     </View>
   );
 }

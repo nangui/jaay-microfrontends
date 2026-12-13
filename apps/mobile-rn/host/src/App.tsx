@@ -1,20 +1,83 @@
-// Placeholder root until the sign-in and home screens land (plan task 10, step 3).
-import { StatusBar, StyleSheet, Text, View } from 'react-native';
+// The composition root: every client and service is created here, once, and passed down as props
+// (ADR 0011, injection by hand). Screens never see the API client.
+import { useEffect, useState } from 'react';
+import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { color, fontSize } from './theme/tokens';
+import { createApiClient } from './api/client';
+import { config } from './config';
+import { createHomeService } from './home/home-service';
+import { ShopShell } from './home/ShopShell';
+import { createAuthService } from './session/auth-service';
+import { keychainStorage } from './session/keychain-storage';
+import { createSessionStore, type SecureStorage, type Session, type SessionStore } from './session/session-store';
+import { SignInScreen } from './session/SignInScreen';
+import { color } from './theme/tokens';
+
+interface Deps {
+  apiUrl: string;
+  storage: SecureStorage;
+  fetch?: (request: Request) => Promise<Response>;
+}
+
+export function createServices({ apiUrl, storage, fetch }: Deps) {
+  // The client asks the store for the token and the renewal; the store renews through the client.
+  let session: SessionStore | undefined;
+  const api = createApiClient({
+    baseUrl: apiUrl,
+    fetch,
+    getToken: () => session?.current()?.token ?? null,
+    renew: () => session?.renew() ?? Promise.resolve(false),
+    onUnauthorized: () => void session?.signOut(),
+  });
+  const auth = createAuthService(api);
+  session = createSessionStore({ storage, refresh: auth.refresh });
+  return { session, auth, home: createHomeService(api) };
+}
+
+export type Services = ReturnType<typeof createServices>;
+
+export function Root({ services }: { services: Services }) {
+  const [state, setState] = useState<{ restoring: true } | { restoring: false; session: Session | null }>({ restoring: true });
+
+  useEffect(() => {
+    const stop = services.session.subscribe((session) => setState({ restoring: false, session }));
+    void services.session.restore().then((session) => setState({ restoring: false, session }));
+    return stop;
+  }, [services]);
+
+  if (state.restoring) return <View style={styles.screen} />;
+  const { session } = state;
+  if (!session) {
+    // A keychain that refuses the write still signs in for this launch.
+    return <SignInScreen auth={services.auth} onSignedIn={(value) => void services.session.signIn(value).catch(() => undefined)} />;
+  }
+
+  function signOut(refreshToken: string) {
+    // Revokes the sign-in on the API; leaving does not wait for it.
+    void services.auth.logout(refreshToken);
+    void services.session.signOut();
+  }
+
+  return (
+    <ShopShell
+      home={services.home}
+      shopName={session.user.shopName ?? ''}
+      login={session.user.login}
+      onSignOut={() => signOut(session.refreshToken)}
+    />
+  );
+}
 
 export default function App() {
+  const [services] = useState(() => createServices({ apiUrl: config.apiUrl, storage: keychainStorage() }));
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />
-      <View style={styles.screen}>
-        <Text style={styles.title}>Jaay</Text>
-      </View>
+      <Root services={services} />
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: color.paper },
-  title: { color: color.ink, fontSize: fontSize.t3xl, fontWeight: '700' },
+  screen: { flex: 1, backgroundColor: color.paper },
 });

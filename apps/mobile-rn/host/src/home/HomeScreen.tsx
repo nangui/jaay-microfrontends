@@ -20,9 +20,10 @@ interface Props {
   onRefresh(): void;
   onRetry(): void;
   onOpen(key: ShopModule['key']): void;
+  onAccount(): void;
 }
 
-export function HomeScreen({ state, refreshing, shopName, bottomSpace, onRefresh, onRetry, onOpen }: Props) {
+export function HomeScreen({ state, refreshing, shopName, bottomSpace, onRefresh, onRetry, onOpen, onAccount }: Props) {
   if (state.status === 'unreachable') {
     return (
       <View style={styles.full}>
@@ -46,6 +47,9 @@ export function HomeScreen({ state, refreshing, shopName, bottomSpace, onRefresh
           <Text style={text.eyebrow}>{frenchDay(new Date())}</Text>
           <Text style={text.title} accessibilityRole="header">{shopName}</Text>
         </View>
+        <Pressable style={({ pressed }) => [styles.account, pressed && control.pressed]} accessibilityRole="button" onPress={onAccount}>
+          <Text style={text.strong}>Compte</Text>
+        </Pressable>
       </View>
       {state.status === 'loading' ? <Loading /> : <Ready modules={state.modules} till={state.till} alerts={state.alerts} onOpen={onOpen} />}
     </ScrollView>
@@ -121,6 +125,7 @@ const styles = StyleSheet.create({
   content: { padding: space.s4, gap: space.s3 },
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.s3 },
   headerText: { flexShrink: 1, gap: 2 },
+  account: { minHeight: 44, paddingHorizontal: space.s4, borderRadius: radius.rPill, backgroundColor: color.chip, justifyContent: 'center' },
   total: { fontFamily: font.num, fontWeight: '500', fontSize: fontSize.t2xl, color: color.paper, letterSpacing: -0.9, fontVariant: ['tabular-nums'] },
   currency: { fontFamily: font.num, fontWeight: '500', fontSize: fontSize.tMd, letterSpacing: 0 },
   chip: {
