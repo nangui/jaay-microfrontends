@@ -4,7 +4,8 @@ import { DB, type Db } from '../db/client.js';
 import { modules, shopModules, shops } from '../db/schema.js';
 import { withShop, type Tx } from '../db/tenant.js';
 import { ApiError } from '../http/api-error.js';
-import { POLAR, type Charge, type PolarGateway } from '../billing/polar.js';
+import { ChargeCache } from '../billing/charges.js';
+import type { Charge } from '../billing/polar.js';
 import { MODULE_EVENTS, type ModuleEvents, type ShopModule } from './module-events.js';
 
 /** Default order, for inactive modules and new shops. */
@@ -12,6 +13,13 @@ export const MODULE_ORDER = ['till', 'catalog', 'credit'];
 const byDefaultOrder = (a: { key: string }, b: { key: string }) => MODULE_ORDER.indexOf(a.key) - MODULE_ORDER.indexOf(b.key);
 
 type Source = ShopModule['source'];
+
+/** The shop is gone: told apart from any other 404, so a webhook for it can be dropped. Answered as not_found. */
+export class NoSuchShop extends ApiError {
+  constructor() {
+    super(404, 'not_found', 'No such shop');
+  }
+}
 type Charges = Map<string, Charge | null>;
 
 @Injectable()
@@ -19,7 +27,7 @@ export class ModulesService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(MODULE_EVENTS) private readonly events: ModuleEvents,
-    @Inject(POLAR) private readonly polar: PolarGateway
+    private readonly prices: ChargeCache
   ) {}
 
   /** The shop's modules in app order: active ones by position, then inactive ones. 404 if no such shop. */
@@ -41,10 +49,20 @@ export class ModulesService {
    * Polar event by its own time, any other by now) and a change older than the last one recorded
    * is ignored, even when it would change nothing: a late, older event must not win later.
    * Subscriptions never switch an included module. Publishes only when something changed.
+   * once, if given, runs first in the same transaction: false means the change was already made
+   * (a duplicate) and nothing happens; a change that fails undoes what once wrote.
    */
-  async setActive(shopId: string, key: string, active: boolean, source: Source, eventAt?: Date): Promise<ShopModule[]> {
+  async setActive(
+    shopId: string,
+    key: string,
+    active: boolean,
+    source: Source,
+    eventAt?: Date,
+    once?: (tx: Tx) => Promise<boolean>
+  ): Promise<ShopModule[]> {
     const charges = await this.charges();
     return withShop(this.db, shopId, async (tx) => {
+      if (once && !(await once(tx))) return this.read(tx, shopId, charges);
       await this.lockShop(tx, shopId, true);
       const before = await this.read(tx, shopId, charges);
       const current = before.find((m) => m.key === key);
@@ -124,7 +142,7 @@ export class ModulesService {
   private async lockShop(tx: Tx, shopId: string, forUpdate: boolean): Promise<void> {
     const query = tx.select({ id: shops.id }).from(shops).where(eq(shops.id, shopId));
     const [shop] = forUpdate ? await query.for('update') : await query;
-    if (!shop) throw new ApiError(404, 'not_found', 'No such shop');
+    if (!shop) throw new NoSuchShop();
   }
 
   private async savePositions(tx: Tx, shopId: string, activeKeys: string[]): Promise<void> {
@@ -138,14 +156,14 @@ export class ModulesService {
 
   /**
    * What Polar charges per month for each module for sale, read before the transaction opens
-   * (a network call). A module whose price cannot be read shows no amount rather than failing.
+   * (a network call, bounded and cached by ChargeCache). A price Polar does not give shows no amount.
    */
   private async charges(): Promise<Charges> {
     const products = await this.db.select({ key: modules.key, productId: modules.polarProductId }).from(modules);
     const entries = await Promise.all(
       products
         .filter((p) => p.productId)
-        .map(async (p) => [p.key, await this.polar.monthlyCharge(p.productId!).catch(() => null)] as const)
+        .map(async (p) => [p.key, await this.prices.get(p.productId!)] as const)
     );
     return new Map(entries);
   }

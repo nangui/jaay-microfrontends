@@ -130,7 +130,8 @@ On the first view of `/espace`, on top of the shared part: the federation orches
 Other facts seen while measuring:
 
 - Production serves the shared Vue (`/federation/vue.JazDwEZSPG.js`) with `Cache-Control: public, max-age=0, must-revalidate`, although its name carries a hash. The host's `/_nuxt/` files and the remotes' `.js` files are `immutable` for a year.
-- Fixed on 2026-12-13: `apps/web-shell/vercel.json` now caches the hashed files under `/federation/` (the shared Vue) `immutable` for a year; `remoteEntry.json` and `importmap.json` stay revalidated. To verify after deploy: `curl -sI https://jaay-web-eight.vercel.app/federation/vue.JazDwEZSPG.js`.
+- Fixed on 2026-12-13: `apps/web-shell/vercel.json` now caches the hashed files under `/federation/` (the shared Vue) `immutable` for a year; `remoteEntry.json` and `importmap.json` stay revalidated. Verified in production after PR 8: `curl -sI https://jaay-web-eight.vercel.app/federation/vue.JazDwEZSPG.js` answers `public, max-age=31536000, immutable`, and `remoteEntry.json` keeps `max-age=0, must-revalidate`.
+- Lighthouse after PR 8, `/`, mobile, median of 3: score 100, LCP 905 ms, transfer 178.9 KiB (was 202.9), fonts 78.8 KiB (was 102.5).
 - Production brotli is weaker than the local measure: Vue arrives in 54,106 bytes (Lighthouse transfer size, headers included), against 46,267 at brotli quality 11 and 51,822 at gzip level 9.
 - Each remote's `dist` holds its own copy of Vue (129.8 KiB); the remote entries in production name the same file as the host's.
 
