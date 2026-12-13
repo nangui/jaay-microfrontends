@@ -21,6 +21,8 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 /** Local defaults: the API of `pnpm --filter ./apps/api dev`, as each simulator reaches the Mac. */
 const LOCAL_API = { ios: 'http://localhost:3000', android: 'http://10.0.2.2:3000' };
+/** And the web app of `pnpm --filter ./apps/web-shell dev` (port 3001), opened in the browser. */
+const LOCAL_WEB = { ios: 'http://localhost:3001', android: 'http://10.0.2.2:3001' };
 
 export default Repack.defineRspackConfig(({ platform }) => ({
   context: __dirname,
@@ -53,6 +55,7 @@ export default Repack.defineRspackConfig(({ platform }) => ({
     // Only these names reach the bundle, as string literals; nothing else from the environment.
     new rspack.DefinePlugin({
       'process.env.JAAY_API_URL': JSON.stringify(process.env.JAAY_API_URL || LOCAL_API[platform] || LOCAL_API.ios),
+      'process.env.JAAY_WEB_URL': JSON.stringify(process.env.JAAY_WEB_URL || LOCAL_WEB[platform] || LOCAL_WEB.ios),
       'process.env.JAAY_MODULES_URL': JSON.stringify(process.env.JAAY_MODULES_URL ?? ''),
       'process.env.SENTRY_DSN_MOBILE_RN': JSON.stringify(process.env.SENTRY_DSN_MOBILE_RN ?? ''),
     }),

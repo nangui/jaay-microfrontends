@@ -21,10 +21,11 @@ Set at build time, read in `src/config.ts`. Rspack's `DefinePlugin` (`rspack.con
 | Variable | Default | Use |
 |---|---|---|
 | `JAAY_API_URL` | `http://localhost:3000` on iOS, `http://10.0.2.2:3000` on Android (the Mac seen from the emulator) | The API |
+| `JAAY_WEB_URL` | `http://localhost:3001` on iOS, `http://10.0.2.2:3001` on Android (`pnpm --filter ./apps/web-shell dev`) | The web app, opened in the browser by « Créez-le sur le web. » on the sign-in screen |
 | `JAAY_MODULES_URL` | empty | Where the module remotes are served (plan task 12) |
 | `SENTRY_DSN_MOBILE_RN` | empty: nothing is sent | Sentry project of this app |
 
-Example against production: `JAAY_API_URL=https://jaay-api.vercel.app pnpm start`.
+Example against production: `JAAY_API_URL=https://jaay-api.vercel.app JAAY_WEB_URL=https://jaay-web-eight.vercel.app pnpm start`.
 
 ## Errors
 

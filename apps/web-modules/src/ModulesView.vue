@@ -126,7 +126,7 @@ async function reorder(activeKeys: ModuleKey[], focus?: { key: ModuleKey; delta:
   if (seq !== sent) return;
   sentAt = null;
   if (messages === seen) modules.value = saved?.modules ?? before;
-  error.value = 'L’ordre n’a pas été enregistré. Vérifiez votre connexion et réessayez.';
+  error.value = 'L’ordre n’a pas été enregistré. Vérifiez votre connexion, puis réessayez.';
 }
 
 function move(key: ModuleKey, delta: -1 | 1) {
