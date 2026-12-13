@@ -220,7 +220,7 @@ describe('seed', () => {
     expect(rows.every((r) => r.alerts >= 1)).toBe(true);
   });
 
-  test("Boutique Ndiaye gets the mockup's two customers on credit once, also on a database seeded before the ledger", async () => {
+  test("Boutique Ndiaye gets the mockup's two customers on credit once, as before the demo's sale, also on a database seeded before the ledger", async () => {
     const { seed } = await import('../scripts/seed.js');
     const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' };
     await seed(db, options);
@@ -228,12 +228,14 @@ describe('seed', () => {
     await seed(db, options);
     await seed(db, options);
     const { rows } = await owner.query(`
-      select s.name as shop, c.name, sum(case when e.kind = 'purchase' then e.amount_fcfa else -e.amount_fcfa end)::int as owed
+      select s.name as shop, c.name, sum(case when e.kind = 'purchase' then e.amount_fcfa else -e.amount_fcfa end)::int as owed,
+        string_agg(e.kind || ' ' || e.amount_fcfa, ', ' order by e.created_at) as entries
       from customers c join shops s on s.id = c.shop_id join credit_entries e on e.customer_id = c.id
       where s.demo group by s.name, c.name order by c.name`);
+    // 17 500 in all: the demo's sale on credit to Moussa Sarr comes on top, live.
     expect(rows).toEqual([
-      { shop: 'Boutique Ndiaye', name: 'Fatou Diop', owed: 12_500 },
-      { shop: 'Boutique Ndiaye', name: 'Moussa Sarr', owed: 13_550 },
+      { shop: 'Boutique Ndiaye', name: 'Fatou Diop', owed: 12_500, entries: 'purchase 12500' },
+      { shop: 'Boutique Ndiaye', name: 'Moussa Sarr', owed: 5_000, entries: 'purchase 10000, repayment 5000' },
     ]);
   });
 

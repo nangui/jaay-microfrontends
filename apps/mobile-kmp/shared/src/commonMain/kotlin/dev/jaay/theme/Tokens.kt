@@ -2,12 +2,17 @@
 
 package dev.jaay.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object Tokens {
+    /** One layer of a shadow, as in CSS: offset, blur and spread. */
+    data class ShadowLayer(val color: Color, val offsetX: Dp, val offsetY: Dp, val blur: Dp, val spread: Dp)
+
     object Colors {
         val paper = Color(0xFFF5F1E8)
         val card = Color(0xFFFFFDF8)
@@ -72,5 +77,41 @@ object Tokens {
     object Size {
         val target = 44.dp
         val ruled = 28.dp
+    }
+
+    object Shadows {
+        val shadow1 = listOf(
+            ShadowLayer(Color(0x0A1D1B16), 0.dp, 1.dp, 1.dp, 0.dp),
+            ShadowLayer(Color(0x0F1D1B16), 0.dp, 2.dp, 6.dp, 0.dp),
+        )
+        val shadow2 = listOf(
+            ShadowLayer(Color(0x0D1D1B16), 0.dp, 2.dp, 4.dp, 0.dp),
+            ShadowLayer(Color(0x291D1B16), 0.dp, 12.dp, 28.dp, (-6).dp),
+        )
+        val shadowGlow = listOf(
+            ShadowLayer(Color(0x591F6B4F), 0.dp, 0.dp, 0.dp, 1.dp),
+            ShadowLayer(Color(0x731F6B4F), 0.dp, 10.dp, 30.dp, (-6).dp),
+        )
+    }
+
+    object Elevations {
+        val shadow1 = 2.dp
+        val shadow2 = 8.dp
+        val shadowGlow = 8.dp
+    }
+
+    object Glass {
+        val background = Color(0x9EFFFDF8)
+        val blur = 22.dp
+    }
+
+    object Motion {
+        const val popDurationMs = 900
+        val easePop = CubicBezierEasing(0.2f, 1.4f, 0.4f, 1f)
+        const val slideDurationMs = 600
+        const val shimmerDurationMs = 1400
+        const val pulseDurationMs = 1600
+        const val pulseBeats = 3
+        const val toastDwellMs = 4000
     }
 }

@@ -31,11 +31,11 @@ const PRODUCTS: [name: string, priceFcfa: number, stock: number, alertAt: number
   ['Pain de mie', 900, 10, 3],
 ];
 
-/** The ledger of the mockup (docs/design/maquettes.html): what each customer owes, entry by entry, days ago. */
+/** The ledger of the mockup (docs/design/maquettes.html) before the demo's sale on credit: 17 500 FCFA owed, entry by entry, days ago. */
 const LEDGER_SHOP = 'Boutique Ndiaye';
 const LEDGER: [name: string, entries: [kind: 'purchase' | 'repayment', amountFcfa: number, daysAgo: number][]][] = [
   ['Fatou Diop', [['purchase', 12_500, 3]]],
-  ['Moussa Sarr', [['purchase', 10_000, 20], ['repayment', 5_000, 6], ['purchase', 8_550, 0]]],
+  ['Moussa Sarr', [['purchase', 10_000, 20], ['repayment', 5_000, 6]]],
 ];
 
 /** Platform passwords: longer than the 8 characters signup asks of shops. */

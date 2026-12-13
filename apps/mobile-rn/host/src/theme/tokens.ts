@@ -65,3 +65,22 @@ export const size = {
   target: 44,
   ruled: 28,
 } as const;
+
+export const shadow = {
+  shadow1: { shadowColor: '#1d1b16', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 3, elevation: 2 },
+  shadow2: { shadowColor: '#1d1b16', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.16, shadowRadius: 14, elevation: 8 },
+  shadowGlow: { shadowColor: '#1f6b4f', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.45, shadowRadius: 15, elevation: 8 },
+} as const;
+
+export const glass = {
+  background: 'rgba(255, 253, 248, 0.62)',
+  blur: 22,
+} as const;
+
+export const motion = {
+  pop: { durationMs: 900, easing: [0.2, 1.4, 0.4, 1] },
+  slide: { durationMs: 600 },
+  shimmer: { durationMs: 1400 },
+  pulse: { durationMs: 1600, beats: 3 },
+  toast: { dwellMs: 4000 },
+} as const;

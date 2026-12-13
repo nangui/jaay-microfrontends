@@ -12,9 +12,10 @@ const CSS = `
 .jk-tile { background: var(--card); border-radius: var(--r-md); padding: var(--s3); min-height: 84px; box-shadow: var(--shadow-1); display: flex; flex-direction: column; justify-content: space-between; gap: var(--s2); font-weight: 600; font-size: var(--t-sm); }
 .jk-tile small { display: block; font-weight: 400; font-size: var(--t-xs); color: var(--muted); }
 .jk-tile.new { background: linear-gradient(160deg, var(--card), var(--accent-soft)); box-shadow: var(--shadow-glow); animation: jk-pop .9s var(--ease-pop) both; }
-.jk-tabbar { position: absolute; left: var(--s3); right: var(--s3); bottom: var(--s3); height: 56px; border-radius: 28px; display: flex; justify-content: space-around; align-items: center; }
+.jk-tabbar { position: absolute; left: var(--s3); right: var(--s3); bottom: var(--s3); height: 56px; border-radius: var(--r-pill); display: flex; justify-content: space-around; align-items: center; }
 .jk-tabbar span { display: grid; justify-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
-.jk-tabbar span:first-child { color: var(--accent); }
+.jk-tabbar span.on { color: var(--ink); }
+.jk-tabbar span.on svg { box-sizing: content-box; padding: var(--s1) var(--s3); border-radius: var(--r-pill); background: var(--chip); }
 @keyframes jk-pop { 0% { transform: scale(.85); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); } }
 `;
 

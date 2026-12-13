@@ -1,6 +1,7 @@
 // Generated from packages/design-tokens/tokens.json by `pnpm tokens:mobile`. Do not edit.
 
-import 'dart:ui';
+import 'package:flutter/animation.dart';
+import 'package:flutter/painting.dart';
 
 abstract final class TokenColor {
   static const paper = Color(0xFFF5F1E8);
@@ -66,4 +67,34 @@ abstract final class TokenRadius {
 abstract final class TokenSize {
   static const double target = 44;
   static const double ruled = 28;
+}
+
+abstract final class TokenShadow {
+  static const shadow1 = [
+    BoxShadow(color: Color(0x0A1D1B16), offset: Offset(0, 1), blurRadius: 1),
+    BoxShadow(color: Color(0x0F1D1B16), offset: Offset(0, 2), blurRadius: 6),
+  ];
+  static const shadow2 = [
+    BoxShadow(color: Color(0x0D1D1B16), offset: Offset(0, 2), blurRadius: 4),
+    BoxShadow(color: Color(0x291D1B16), offset: Offset(0, 12), blurRadius: 28, spreadRadius: -6),
+  ];
+  static const shadowGlow = [
+    BoxShadow(color: Color(0x591F6B4F), offset: Offset(0, 0), blurRadius: 0, spreadRadius: 1),
+    BoxShadow(color: Color(0x731F6B4F), offset: Offset(0, 10), blurRadius: 30, spreadRadius: -6),
+  ];
+}
+
+abstract final class TokenGlass {
+  static const background = Color(0x9EFFFDF8);
+  static const double blur = 22;
+}
+
+abstract final class TokenMotion {
+  static const pop = Duration(milliseconds: 900);
+  static const easePop = Cubic(0.2, 1.4, 0.4, 1);
+  static const slide = Duration(milliseconds: 600);
+  static const shimmer = Duration(milliseconds: 1400);
+  static const pulse = Duration(milliseconds: 1600);
+  static const int pulseBeats = 3;
+  static const toastDwell = Duration(milliseconds: 4000);
 }

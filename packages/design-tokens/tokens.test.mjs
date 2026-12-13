@@ -75,3 +75,31 @@ test('no presentation-only token leaks into the shared files', () => {
     assert.equal(JSON.stringify(json).includes(`"${name}"`), false, name);
   }
 });
+
+/** A tokens.json shadow layer written as in tokens.css: 0 2px 6px rgb(29 27 22 / .06). */
+const cssLayer = ({ x, y, blur, spread, color, opacity }) => {
+  const px = (v) => (v === 0 ? '0' : `${v}px`);
+  const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).join(' ');
+  return [x, y, blur, ...(spread ? [spread] : [])].map(px).join(' ') + ` rgb(${rgb} / ${String(opacity).replace(/^0/, '')})`;
+};
+
+test('the shadows, the glass and the pop easing of tokens.json are the ones of tokens.css', () => {
+  assert.deepEqual(Object.keys(json.shadow), ['shadow-1', 'shadow-2', 'shadow-glow']);
+  for (const [name, { layers, elevation }] of Object.entries(json.shadow)) {
+    assert.equal(layers.map(cssLayer).join(', '), cssVar(name), `--${name}`);
+    assert.ok(Number.isInteger(elevation) && elevation > 0, `${name}.elevation`);
+  }
+  assert.equal(cssLayer({ x: 0, y: 0, blur: 0, color: json.glass.background, opacity: json.glass.opacity }).slice(6), cssVar('glass'));
+  assert.match(cssVar('blur'), new RegExp(`^blur\\(${json.glass.blur}px\\)`));
+  assert.equal(`cubic-bezier(${json.motion.pop.easing.map((v) => String(v).replace(/^0\./, '.')).join(', ')})`, cssVar('ease-pop'));
+});
+
+test('every duration of tokens.json is the doc\'s', () => {
+  const seconds = (ms) => `${String(ms / 1000).replace('.', ',')} s`;
+  for (const name of ['pop', 'slide', 'shimmer', 'pulse']) {
+    const row = doc.match(new RegExp(`^\\| \`${name}\` \\|.*$`, 'm'))?.[0];
+    assert.ok(row?.includes(seconds(json.motion[name].durationMs)), `${name}: ${row}`);
+  }
+  assert.match(doc, new RegExp(`\\b${json.motion.pulse.beats} battements`));
+  assert.match(doc, new RegExp(`restent ${seconds(json.motion.toast.dwellMs)}`));
+});
