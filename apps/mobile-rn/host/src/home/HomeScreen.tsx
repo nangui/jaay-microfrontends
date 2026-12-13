@@ -2,7 +2,8 @@
 // No price anywhere: modules are bought on the web only (plan, global constraints).
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Result } from '../api/result';
-import { color, font, fontSize, radius, shadow, space } from '../theme/tokens';
+import { color, fontSize, radius, shadow, space } from '../theme/tokens';
+import { family } from '../ui/fonts';
 import { count, fcfa, frenchDay } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { Shimmer } from '../ui/Shimmer';
@@ -126,22 +127,22 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.s3 },
   headerText: { flexShrink: 1, gap: 2 },
   account: { minHeight: 44, paddingHorizontal: space.s4, borderRadius: radius.rPill, backgroundColor: color.chip, justifyContent: 'center' },
-  total: { fontFamily: font.num, fontWeight: '500', fontSize: fontSize.t2xl, color: color.paper, letterSpacing: -0.9, fontVariant: ['tabular-nums'] },
-  currency: { fontFamily: font.num, fontWeight: '500', fontSize: fontSize.tMd, letterSpacing: 0 },
+  total: { fontFamily: family.num, fontWeight: '500', fontSize: fontSize.t2xl, color: color.paper, letterSpacing: -0.9, fontVariant: ['tabular-nums'] },
+  currency: { fontFamily: family.num, fontWeight: '500', fontSize: fontSize.tMd, letterSpacing: 0 },
   chip: {
     alignSelf: 'flex-start', marginTop: space.s2, paddingVertical: space.s1, paddingHorizontal: space.s3, borderRadius: radius.rPill, overflow: 'hidden',
-    backgroundColor: color.accentDeep, color: color.paper, fontFamily: font.body, fontWeight: '600', fontSize: fontSize.tXs,
+    backgroundColor: color.accentDeep, color: color.paper, fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs,
   },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s3 },
   tile: {
     flexBasis: '47%', flexGrow: 1, minHeight: 2 * space.s7, padding: space.s4, gap: space.s2, justifyContent: 'space-between',
     backgroundColor: color.card, borderRadius: radius.rMd, borderWidth: 1, borderColor: 'rgba(29, 27, 22, 0.04)', ...shadow.shadow1,
   },
-  tileSub: { fontFamily: font.body, fontWeight: '400', fontSize: fontSize.tXs, color: color.muted },
+  tileSub: { fontFamily: family.body, fontWeight: '400', fontSize: fontSize.tXs, color: color.muted },
   ico: { width: 36, height: 36, borderRadius: radius.rSm, alignItems: 'center', justifyContent: 'center', backgroundColor: color.chip },
   empty: { alignItems: 'center', gap: space.s2, paddingVertical: space.s6, paddingHorizontal: space.s3 },
   full: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.s3, padding: space.s5 },
-  emptyTitle: { fontFamily: font.display, fontWeight: '700', fontSize: fontSize.tLg, color: color.ink, textAlign: 'center' },
+  emptyTitle: { fontFamily: family.display, fontWeight: '700', fontSize: fontSize.tLg, color: color.ink, textAlign: 'center' },
   center: { textAlign: 'center' },
   retry: { alignSelf: 'stretch', marginTop: space.s3 },
   loading: { gap: space.s3 },

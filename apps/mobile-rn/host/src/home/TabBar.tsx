@@ -2,7 +2,8 @@
 // is ink on a chip pill, the others muted. Every tab is a 44 pt target at least.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, font, fontSize, glass, radius, shadow, size, space } from '../theme/tokens';
+import { color, fontSize, glass, radius, shadow, size, space } from '../theme/tokens';
+import { family } from '../ui/fonts';
 import { Icon, type IconName } from '../ui/Icon';
 import type { ShopModule } from './home-service';
 
@@ -56,5 +57,5 @@ const styles = StyleSheet.create({
   tab: { minWidth: size.target, minHeight: size.target, alignItems: 'center', justifyContent: 'center', gap: 2 },
   pill: { paddingVertical: space.s1, paddingHorizontal: space.s3, borderRadius: radius.rPill },
   pillOn: { backgroundColor: color.chip },
-  label: { fontFamily: font.body, fontWeight: '600', fontSize: fontSize.tXs },
+  label: { fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs },
 });

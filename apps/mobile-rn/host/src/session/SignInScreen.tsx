@@ -2,7 +2,8 @@
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { color, font, fontSize, radius, space } from '../theme/tokens';
+import { color, fontSize, radius, space } from '../theme/tokens';
+import { family } from '../ui/fonts';
 import { control, hero, text } from '../ui/styles';
 import type { AuthService } from './auth-service';
 import type { Session } from './session-store';
@@ -114,10 +115,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.paper },
   content: { flexGrow: 1, justifyContent: 'center', padding: space.s5, gap: space.s4 },
   hero: { gap: space.s1, marginBottom: space.s2 },
-  heroTitle: { fontFamily: font.display, fontWeight: '700', fontSize: fontSize.t3xl, lineHeight: fontSize.t3xl * 1.05, color: color.paper, letterSpacing: -0.9 },
+  heroTitle: { fontFamily: family.display, fontWeight: '700', fontSize: fontSize.t3xl, lineHeight: fontSize.t3xl * 1.05, color: color.paper, letterSpacing: -0.9 },
   field: { gap: space.s2 },
-  label: { fontFamily: font.body, fontWeight: '600', fontSize: fontSize.tXs, color: color.muted },
-  input: { minHeight: 48, borderWidth: 1, borderColor: color.muted, borderRadius: radius.rSm, paddingHorizontal: 14, backgroundColor: color.card, fontFamily: font.body, fontSize: fontSize.tMd, color: color.ink },
+  label: { fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs, color: color.muted },
+  input: { minHeight: 48, borderWidth: 1, borderColor: color.muted, borderRadius: radius.rSm, paddingHorizontal: 14, backgroundColor: color.card, fontFamily: family.body, fontSize: fontSize.tMd, color: color.ink },
   error: { ...StyleSheet.flatten(text.body), color: color.danger, backgroundColor: color.dangerSoft, borderRadius: radius.rSm, padding: space.s3 },
   notice: { ...StyleSheet.flatten(text.body), color: color.warn, backgroundColor: color.warnSoft, borderRadius: radius.rSm, padding: space.s3 },
 });
