@@ -3,9 +3,9 @@ name: web
 
 on:
   push:
-    paths: ['apps/api/**', 'apps/web-*/**', 'packages/**', 'e2e/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', '.github/workflows/web.yml']
+    paths: ['apps/api/**', 'apps/web-*/**', 'packages/**', 'e2e/**', 'tools/bundle/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', '.github/workflows/web.yml']
   pull_request:
-    paths: ['apps/api/**', 'apps/web-*/**', 'packages/**', 'e2e/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', '.github/workflows/web.yml']
+    paths: ['apps/api/**', 'apps/web-*/**', 'packages/**', 'e2e/**', 'tools/bundle/**', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', '.github/workflows/web.yml']
 
 permissions:
   contents: read
@@ -53,6 +53,12 @@ jobs:
 
       - name: Build
         run: pnpm build:web
+
+      # After the build: one test inflates a copy of the built files.
+      - name: Bundle budget
+        run: |
+          node --test 'tools/bundle/*.test.mjs'
+          pnpm bundle:budget
 
       - name: Browsers
         run: npx playwright install --with-deps chromium firefox webkit

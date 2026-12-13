@@ -133,6 +133,18 @@ Other facts seen while measuring:
 - Production brotli is weaker than the local measure: Vue arrives in 54,106 bytes (Lighthouse transfer size, headers included), against 46,267 at brotli quality 11 and 51,822 at gzip level 9.
 - Each remote's `dist` holds its own copy of Vue (129.8 KiB); the remote entries in production name the same file as the host's.
 
+### Budget
+
+CI fails when a web bundle grows more than 5 % past this baseline. `tools/bundle/budget.json` holds the limits in gzip bytes (level 9): a total per app, and a cap on the largest file for each stable name pattern (shared Vue, each remote's page, the host's `_nuxt/*.js` chunks and entry CSS). A pattern that matches no file fails too, so a renamed file cannot leave the budget unnoticed.
+
+```sh
+pnpm build:web
+pnpm bundle:budget                          # table: measured, budget, margin
+node --test 'tools/bundle/*.test.mjs'       # includes a copy of the build with one file inflated
+```
+
+To grow a bundle on purpose, raise `budget.json` in the same commit as the change and give the reason in the commit message. When a fix makes a bundle smaller, lower the budget with it.
+
 ## Mobile
 
 Measured later (J19).

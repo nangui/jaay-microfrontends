@@ -9,7 +9,8 @@
     "test:contract": "pnpm --filter @jaay/contract test",
     "build:web": "pnpm --filter @jaay/api build && pnpm --filter @jaay/web-modules build && pnpm --filter @jaay/web-admin build && pnpm --filter @jaay/web-shell build",
     "test:e2e:web": "playwright test -c e2e/playwright.config.ts",
-    "bundle:report": "node tools/bundle/report.mjs"
+    "bundle:report": "node tools/bundle/report.mjs",
+    "bundle:budget": "node tools/bundle/budget.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
