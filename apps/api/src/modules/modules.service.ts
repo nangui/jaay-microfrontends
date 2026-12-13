@@ -45,6 +45,21 @@ export class ModulesService {
   }
 
   /**
+   * For a write that needs the module, inside its transaction: 403 module_inactive unless the module
+   * is on, and a share lock on its row keeps it on until the write commits. A module turned off
+   * meanwhile waits for the write, or, turned off first, refuses it: the route guard alone reads
+   * the state before the write's transaction opens.
+   */
+  async lockActive(tx: Tx, shopId: string, key: string): Promise<void> {
+    const [row] = await tx
+      .select({ active: shopModules.active })
+      .from(shopModules)
+      .where(and(eq(shopModules.shopId, shopId), eq(shopModules.moduleKey, key)))
+      .for('share');
+    if (!row?.active) throw new ApiError(403, 'module_inactive', `The ${key} module is not active for this shop`);
+  }
+
+  /**
    * Turns a module on (it goes last) or off (the others close the gap). Each change is dated (a
    * Polar event by its own time, any other by now) and a change older than the last one recorded
    * is ignored, even when it would change nothing: a late, older event must not win later.

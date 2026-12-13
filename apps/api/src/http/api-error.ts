@@ -4,7 +4,7 @@ import { ERROR_REPORTER, type ErrorReporter } from '../observability/sentry.js';
 
 export type ErrorCode =
   | 'invalid' | 'unauthorized' | 'token_expired' | 'bad_refresh' | 'bad_credentials' | 'forbidden' | 'read_only' | 'module_inactive'
-  | 'not_found' | 'login_taken' | 'already_active' | 'bad_signature' | 'no_billing' | 'too_many_attempts' | 'out_of_stock' | 'internal';
+  | 'not_found' | 'login_taken' | 'already_active' | 'bad_signature' | 'no_billing' | 'too_many_attempts' | 'out_of_stock' | 'exceeds_balance' | 'internal';
 
 /** Fields the contract allows next to code and message (Error schema). */
 export interface ErrorDetails {
