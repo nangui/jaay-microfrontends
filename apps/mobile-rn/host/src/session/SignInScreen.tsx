@@ -1,17 +1,29 @@
-// Sign-in (mockup « mobile-login »). The shop is created on the web, never here.
+// Sign-in, direction « A · Bulles d'argile » (mockup « mobile-login »): the card, then the link to
+// the web, where a shop is created (never here).
 import { useRef, useState } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { color, fontSize, radius, space } from '../theme/tokens';
+import { AccessibilityInfo, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { config } from '../config';
+import { color, fontSize, radius, shadow, size, space } from '../theme/tokens';
 import { family } from '../ui/fonts';
-import { control, hero, text } from '../ui/styles';
+import { Icon } from '../ui/Icon';
+import { useReducedMotion } from '../ui/reduced-motion';
 import type { AuthService } from './auth-service';
+import { PillField } from './PillField';
 import type { Session } from './session-store';
+import { SignInButton } from './SignInButton';
 
 const WRONG = 'Téléphone, e-mail ou mot de passe incorrect.';
 const UNREACHABLE = 'Impossible de joindre Jaay. Vérifiez votre connexion, puis réessayez.';
 // The web's text (apps/web-shell/app/pages/connexion.vue): a 429 is a wait, not a mistake.
 const HELD_BACK = 'Trop de tentatives de connexion. Par sécurité, la connexion est suspendue un moment, même avec le bon mot de passe. Réessayez un peu plus tard.';
+/** Room around the link, up to the 44 pt target. */
+const LINK_SLOP = { top: space.s3, bottom: space.s3, left: space.s2, right: space.s2 };
+
+interface Message {
+  kind: 'error' | 'wait';
+  text: string;
+}
 
 interface Props {
   auth: AuthService;
@@ -21,104 +33,121 @@ interface Props {
 export function SignInScreen({ auth, onSignedIn }: Props) {
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [message, setMessage] = useState<Message | null>(null);
+  const [refused, setRefused] = useState(false);
   const [sending, setSending] = useState(false);
   const passwordField = useRef<TextInputInstance>(null);
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+
+  // Editing either field after a 401 takes the red off both; the message stays until the next try.
+  const edit = (set: (value: string) => void) => (value: string) => { set(value); setRefused(false); };
 
   async function submit() {
     if (sending) return;
-    setError('');
-    setNotice('');
+    setMessage(null);
+    setRefused(false);
     setSending(true);
     const result = await auth.signIn({ login: login.trim(), password });
     setSending(false);
     if (result.ok) return onSignedIn(result.data);
-    let message: string;
-    if (result.error === 'too_many_attempts') {
-      message = HELD_BACK;
-      setNotice(message);
-    } else {
-      message = result.error === 'network' ? UNREACHABLE : WRONG;
-      setError(message);
-      if (result.error !== 'network') setPassword('');
+    let next: Message;
+    if (result.error === 'too_many_attempts') next = { kind: 'wait', text: HELD_BACK };
+    else if (result.error === 'network') next = { kind: 'error', text: UNREACHABLE };
+    else {
+      next = { kind: 'error', text: WRONG };
+      setPassword('');
+      setRefused(true);
+      passwordField.current?.focus();
     }
-    // iOS has no live regions: say it aloud. Android reads the live regions below.
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
+    setMessage(next);
+    // iOS has no live regions: say it aloud, after the focus moved. Android reads the live region.
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(next.text);
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <View style={styles.screen}>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={[hero.card, styles.hero]}>
-            <Text style={hero.label}>Bienvenue sur</Text>
-            <Text style={styles.heroTitle} accessibilityRole="header">Jaay</Text>
-            <Text style={hero.label}>La caisse et le carnet de votre boutique.</Text>
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + space.s4, paddingBottom: insets.bottom + space.s6 }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.title}>
+            <Text style={styles.welcome}>Bienvenue sur</Text>
+            <Text style={styles.name} accessibilityRole="header">Jaay</Text>
           </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label} importantForAccessibility="no" accessibilityElementsHidden>Téléphone ou e-mail</Text>
-            <TextInput
-              style={styles.input}
-              accessibilityLabel="Téléphone ou e-mail"
+          <View style={styles.card}>
+            <Text style={styles.tagline} accessibilityRole="header">La caisse et le carnet de votre boutique.</Text>
+            <PillField
+              label="Téléphone ou e-mail"
+              invalid={refused}
               value={login}
-              onChangeText={setLogin}
+              onChangeText={edit(setLogin)}
               placeholder="77 123 45 67"
-              placeholderTextColor={color.muted}
               autoComplete="username"
-              autoCapitalize="none"
-              autoCorrect={false}
               keyboardType="email-address"
               returnKeyType="next"
               submitBehavior="submit"
               onSubmitEditing={() => passwordField.current?.focus()}
             />
-          </View>
-          <View style={styles.field}>
-            <Text style={styles.label} importantForAccessibility="no" accessibilityElementsHidden>Mot de passe</Text>
-            <TextInput
-              ref={passwordField}
-              style={styles.input}
-              accessibilityLabel="Mot de passe"
+            <PillField
+              label="Mot de passe"
+              inputRef={passwordField}
+              invalid={refused}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={edit(setPassword)}
               secureTextEntry
               autoComplete="current-password"
-              autoCapitalize="none"
-              autoCorrect={false}
               returnKeyType="go"
               onSubmitEditing={submit}
             />
+            {message ? <Notice message={message} /> : null}
+            <SignInButton sending={sending} reduced={reduced} onPress={submit} />
           </View>
-
-          {error ? <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text> : null}
-          {notice ? <Text style={styles.notice} accessibilityRole="status" accessibilityLiveRegion="polite">{notice}</Text> : null}
-
-          <Pressable
-            style={({ pressed }) => [control.primary, (pressed || sending) && control.pressed]}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: sending, busy: sending }}
-            disabled={sending}
-            onPress={submit}
-          >
-            <Text style={control.primaryText}>Se connecter</Text>
-          </Pressable>
-          <Text style={text.eyebrow}>Pas encore de commerce ? Créez-le sur le web.</Text>
+          <View style={styles.footer}>
+            <Text style={styles.muted}>Pas encore de commerce ?</Text>
+            <Pressable accessibilityRole="link" hitSlop={LINK_SLOP} onPress={() => void Linking.openURL(config.webUrl).catch(() => undefined)}>
+              <Text style={styles.link}>Créez-le sur le web.</Text>
+            </Pressable>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
+  );
+}
+
+/** 401 and no answer: an alert, read at once. 429: a wait, read politely. */
+function Notice({ message }: { message: Message }) {
+  const wait = message.kind === 'wait';
+  const tone = wait ? color.warn : color.danger;
+  return (
+    <View
+      accessible
+      accessibilityRole={wait ? undefined : 'alert'}
+      role={wait ? 'status' : undefined}
+      accessibilityLiveRegion={wait ? 'polite' : 'assertive'}
+      style={[styles.notice, { backgroundColor: wait ? color.warnSoft : color.dangerSoft }]}
+    >
+      <Icon name={wait ? 'clock' : 'alert'} color={tone} size={fontSize.tLg} />
+      <Text style={[styles.noticeText, { color: tone }]}>{message.text}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.paper },
-  content: { flexGrow: 1, justifyContent: 'center', padding: space.s5, gap: space.s4 },
-  hero: { gap: space.s1, marginBottom: space.s2 },
-  heroTitle: { fontFamily: family.display, fontWeight: '700', fontSize: fontSize.t3xl, lineHeight: fontSize.t3xl * 1.05, color: color.paper, letterSpacing: -0.9 },
-  field: { gap: space.s2 },
-  label: { fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs, color: color.muted },
-  input: { minHeight: 48, borderWidth: 1, borderColor: color.muted, borderRadius: radius.rSm, paddingHorizontal: 14, backgroundColor: color.card, fontFamily: family.body, fontSize: fontSize.tMd, color: color.ink },
-  error: { ...StyleSheet.flatten(text.body), color: color.danger, backgroundColor: color.dangerSoft, borderRadius: radius.rSm, padding: space.s3 },
-  notice: { ...StyleSheet.flatten(text.body), color: color.warn, backgroundColor: color.warnSoft, borderRadius: radius.rSm, padding: space.s3 },
+  content: { flexGrow: 1, justifyContent: 'center' },
+  title: { marginHorizontal: space.s5, marginBottom: space.s4 },
+  welcome: { fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tSm, color: color.muted },
+  name: { fontFamily: family.display, fontWeight: '700', fontSize: fontSize.t3xl, lineHeight: fontSize.t3xl, color: color.ink },
+  card: {
+    marginHorizontal: space.s4, padding: space.s5, gap: space.s4,
+    borderRadius: radius.rLg, backgroundColor: color.card, ...shadow.shadow2,
+  },
+  tagline: { fontFamily: family.display, fontWeight: '700', fontSize: fontSize.tXl, lineHeight: fontSize.tXl * 1.2, color: color.ink },
+  notice: { flexDirection: 'row', gap: space.s2, paddingVertical: space.s2, paddingHorizontal: space.s3, borderRadius: radius.rMd },
+  noticeText: { flex: 1, fontFamily: family.body, fontSize: fontSize.tSm, lineHeight: fontSize.tLg },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.s1, marginTop: space.s5, minHeight: size.target },
+  muted: { fontFamily: family.body, fontSize: fontSize.tMd, color: color.muted },
+  link: { fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tMd, color: color.accent, textDecorationLine: 'underline' },
 });
