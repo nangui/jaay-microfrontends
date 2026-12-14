@@ -32,6 +32,7 @@ await seed(db, {
   salesPerShop: 40_000,
   adminPassword: process.env.E2E_ADMIN_PASSWORD,
   demoPassword: process.env.E2E_DEMO_PASSWORD,
+  managerPassword: process.env.E2E_MANAGER_PASSWORD,
   polarCreditProductId: 'prod_e2e_credit',
 });
 const server = await createApp(db, { relay: app });

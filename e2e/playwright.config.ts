@@ -6,6 +6,7 @@ process.env.E2E_JWT_SECRET ??= randomBytes(32).toString('hex');
 process.env.E2E_WEBHOOK_SECRET ??= randomBytes(24).toString('hex');
 process.env.E2E_ADMIN_PASSWORD ??= randomBytes(12).toString('hex');
 process.env.E2E_DEMO_PASSWORD ??= randomBytes(12).toString('hex');
+process.env.E2E_MANAGER_PASSWORD ??= randomBytes(12).toString('hex');
 
 /** Needs the API and the three web apps built first: `pnpm build:web`. */
 export default defineConfig({
@@ -37,6 +38,7 @@ export default defineConfig({
         WEB_URL: 'http://localhost:3001',
         E2E_ADMIN_PASSWORD: process.env.E2E_ADMIN_PASSWORD,
         E2E_DEMO_PASSWORD: process.env.E2E_DEMO_PASSWORD,
+        E2E_MANAGER_PASSWORD: process.env.E2E_MANAGER_PASSWORD,
       },
     },
     { command: 'node serve.mjs', cwd: '../apps/web-modules', url: 'http://localhost:4201/remoteEntry.json', reuseExistingServer: false },
