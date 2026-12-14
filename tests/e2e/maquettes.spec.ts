@@ -33,6 +33,22 @@ test('flagship demo: credit button only in the till', async ({ page }) => {
   await expect(page.locator('[data-screen="mobile-home-shop-b"]').getByText('Crédit client')).toHaveCount(0);
 });
 
+// In IBM Plex Mono a space is a full digit wide: « 184 500 » would read as two numbers. Every
+// space of a mono text is drawn in the body font (.sep), as in the apps.
+test('mono amounts draw their spaces in the body font', async ({ page }) => {
+  const wide = await page.evaluate(() => {
+    const found: string[] = [];
+    const walk = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const el = n.parentElement!;
+      const text = n.textContent!;
+      if (text.trim() && /\s/.test(text) && getComputedStyle(el).fontFamily.includes('Mono')) found.push(text);
+    }
+    return found;
+  });
+  expect(wide).toEqual([]);
+});
+
 test('matches the reference screenshot', async ({ page }) => {
   await expect(page).toHaveScreenshot('maquettes.png', { fullPage: true });
 });

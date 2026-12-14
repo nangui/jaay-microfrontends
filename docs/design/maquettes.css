@@ -25,6 +25,8 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .page { max-width: 1360px; margin: 0 auto; padding: var(--s7) var(--s5); }
 h1, h2, h3, h4, .display { font-family: var(--font-display); font-weight: 700; letter-spacing: -.02em; }
 .num { font-family: var(--font-num); font-weight: 500; font-synthesis-weight: none; font-variant-numeric: tabular-nums; }
+/* In Plex Mono a space is a full digit wide: the spaces of an amount are drawn in the body font. */
+.sep { font-family: var(--font-body); font-weight: 400; }
 .intro { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--s6); align-items: end; margin-bottom: var(--s6); }
 .intro h1 { font-size: var(--t-display); line-height: 1; }
 .intro p { color: var(--muted); max-width: 52ch; }

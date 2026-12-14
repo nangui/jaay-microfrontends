@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import ModulesView from '../src/ModulesView.vue';
-import { fakeRealtime, fakeServices, session } from './fixtures.js';
+import { fakeRealtime, fakeServices, mod, session } from './fixtures.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -60,4 +60,15 @@ test('a shop that never bought is told so and sent to the modules, not asked to 
   await user.click(screen.getByRole('button', { name: 'Voir les modules' }));
   expect(screen.getByRole('tab', { name: 'Modules' }).getAttribute('aria-selected')).toBe('true');
   expect(navigate).not.toHaveBeenCalled();
+});
+
+test('a subscription line is in the body font: in mono its spaces are a full digit wide', async () => {
+  const user = userEvent.setup();
+  setup({ modules: { list: async () => ({ ok: true, data: [mod('till', true, 1), mod('catalog', true, 2), mod('credit', true, 3)] }) } });
+  await user.click(await screen.findByRole('tab', { name: 'Facturation' }));
+  const line = (await screen.findByText('Crédit client')).nextElementSibling!;
+  expect(line.textContent).toBe('5\u00a0000 FCFA / mois · 7,62\u00a0€ prélevés');
+  // As the offer card's « Prélevé par Polar : 7,62 € / mois. »
+  expect(line.closest('.num')).toBeNull();
+  expect(line.querySelector('.num')).toBeNull();
 });
