@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import { getDefaultNormalizer, render, screen } from '@testing-library/react-native';
+import { family } from '../../ui/fonts';
 import { HomeScreen } from '../HomeScreen';
 import { radius, radiusDerived, inner, size, space } from '../../theme/tokens';
 import { hero } from '../../ui/styles';
@@ -41,4 +42,14 @@ test('« nouveau » sits s2 from the tile corner, 20 tall, with the radius of th
 test('« Compte » is a 44 pt target', async () => {
   await home();
   expect(screen.getByRole('button', { name: 'Compte' })).toHaveStyle({ minHeight: size.target });
+});
+
+test('the day total and « Hier » read as amounts: mono digits, separators in the body font', async () => {
+  await home();
+  const exact = { normalizer: getDefaultNormalizer({ trim: false, collapseWhitespace: false }) };
+  // tillDay: 48 500 today, 41 200 yesterday: one separator each.
+  const seps = screen.getAllByText('\u00a0', exact);
+  expect(seps).toHaveLength(2);
+  for (const sep of seps) expect(sep).toHaveStyle({ fontFamily: family.body });
+  expect(screen.getByText(/^Hier/)).toHaveStyle({ fontFamily: family.num });
 });

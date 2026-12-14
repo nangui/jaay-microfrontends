@@ -4,7 +4,8 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import type { Result } from '../api/result';
 import { color, fontSize, inner, radius, radiusDerived, shadow, size, space } from '../theme/tokens';
 import { family } from '../ui/fonts';
-import { count, fcfa, frenchDay } from '../ui/format';
+import { Amount } from '../ui/Amount';
+import { count, frenchDay } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { PopIn } from '../ui/PopIn';
 import { Shimmer } from '../ui/Shimmer';
@@ -120,10 +121,10 @@ function DaySales({ till }: { till?: Result<TillDay> }) {
     <View style={hero.card}>
       <Text style={hero.label}>Ventes du jour</Text>
       {!till ? <Text style={styles.total}> </Text>
-        : till.ok ? <Text style={styles.total}>{fcfa(till.data.totalFcfa)}<Text style={styles.currency}>{' '}FCFA</Text></Text>
+        : till.ok ? <Text style={styles.total}><Amount value={till.data.totalFcfa} /><Text style={styles.currency}>{' '}FCFA</Text></Text>
         : <Text style={styles.total}>{UNAVAILABLE}</Text>}
       {till?.ok && till.data.yesterdayTotalFcfa > 0 && (
-        <Text style={styles.chip}>{`Hier : ${fcfa(till.data.yesterdayTotalFcfa)} FCFA`}</Text>
+        <Text style={styles.chip}>{'Hier\u00a0: '}<Amount value={till.data.yesterdayTotalFcfa} />{'\u00a0FCFA'}</Text>
       )}
     </View>
   );
@@ -149,10 +150,10 @@ const styles = StyleSheet.create({
   account: { minHeight: size.target, paddingHorizontal: space.s4, borderRadius: radius.rPill, backgroundColor: color.chip, justifyContent: 'center' },
   total: { fontFamily: family.num, fontWeight: '500', fontSize: fontSize.t2xl, color: color.paper, letterSpacing: -0.9, fontVariant: ['tabular-nums'] },
   currency: { fontFamily: family.num, fontWeight: '500', fontSize: fontSize.tMd, letterSpacing: 0 },
-  // In the hero's corner (gaps 16 < 26): inner(r-lg, s4), 20 tall.
+  // An amount, in mono like the mockup. In the hero's corner (gaps 16 < 26): inner(r-lg, s4), 20 tall.
   chip: {
     alignSelf: 'flex-start', marginTop: space.s2, lineHeight: CHIP, paddingHorizontal: space.s2, borderRadius: inner(radius.rLg, space.s4), overflow: 'hidden',
-    backgroundColor: color.accentDeep, color: color.paper, fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs,
+    backgroundColor: color.accentDeep, color: color.paper, fontFamily: family.num, fontWeight: '500', fontSize: fontSize.tXs,
   },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s3 },
   slot: { flexBasis: '47%', flexGrow: 1 },
