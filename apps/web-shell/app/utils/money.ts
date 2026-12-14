@@ -7,3 +7,11 @@ export function formatFcfa(amount: number): string {
   const whole = Number.isFinite(amount) ? Math.round(amount) : 0;
   return (whole < 0 ? '-' : '') + BigInt(Math.abs(whole)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
+
+/**
+ * The thousand groups of formatFcfa: 1204000 → ["1", "204", "000"]. In IBM Plex Mono a no-break
+ * space is a full digit wide, so the template draws it in the body font (`.sep`), between groups.
+ */
+export function fcfaGroups(amount: number): string[] {
+  return formatFcfa(amount).split('\u00a0');
+}

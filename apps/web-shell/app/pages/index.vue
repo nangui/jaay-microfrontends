@@ -82,7 +82,7 @@ async function submit() {
           <span class="ico" :class="{ on: m.key === 'credit' }"><AppIcon :name="m.key" /></span>
           <h3>{{ m.name }}</h3>
           <p>{{ m.text }}</p>
-          <p class="price"><template v-if="m.amount"><span class="num">{{ formatFcfa(m.amount) }}</span> <small>FCFA / mois</small></template><template v-else>Inclus</template></p>
+          <p class="price"><template v-if="m.amount"><span class="num"><template v-for="(g, i) in fcfaGroups(m.amount)" :key="i"><span v-if="i" class="sep">&nbsp;</span>{{ g }}</template></span> <small>FCFA / mois</small></template><template v-else>Inclus</template></p>
         </article>
       </section>
     </main>
@@ -95,7 +95,7 @@ async function submit() {
 .hero-web h1 { font-size: var(--t-3xl); line-height: 1.05; }
 .lead { color: var(--muted); font-size: var(--t-lg); margin: var(--s4) 0 var(--s5); max-width: 46ch; }
 .hero-cta { display: none; margin-bottom: var(--s3); }
-.form { scroll-margin-top: 96px; padding: var(--s5); border-radius: var(--r-lg); }
+.form { scroll-margin-top: 96px; padding: var(--s6) var(--s5); border-radius: var(--r-lg); }
 .form-title { font-size: var(--t-xl); }
 .catalog { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s4); }
 .plan { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s3); row-gap: var(--s2); align-items: center; align-content: start; padding: var(--s4) var(--s5); }

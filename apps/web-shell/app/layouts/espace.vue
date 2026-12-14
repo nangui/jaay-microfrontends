@@ -43,15 +43,15 @@ function leave() {
 
 <style scoped>
 .app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
-.sidebar { margin: var(--s3); border-radius: var(--r-md); padding: 18px var(--s3); display: grid; align-content: start; gap: var(--s1); position: sticky; top: var(--s3); height: calc(100vh - 2 * var(--s3)); }
-.brand { font-family: var(--font-display); font-size: var(--t-xl); font-weight: 700; padding: 0 10px var(--s4); }
-.nav { padding: 10px; border-radius: var(--r-sm); font-size: var(--t-md); color: var(--muted); display: flex; gap: 10px; align-items: center; min-height: var(--target); text-decoration: none; text-align: left; white-space: nowrap; }
+.sidebar { margin: var(--s3); border-radius: var(--r-md); padding: var(--s4) var(--s3); display: grid; align-content: start; gap: var(--s1); position: sticky; top: var(--s3); height: calc(100vh - 2 * var(--s3)); }
+.brand { font-family: var(--font-display); font-size: var(--t-xl); font-weight: 700; padding: 0 var(--s3) var(--s4); }
+.nav { padding: 0 var(--s3); border-radius: var(--r-sm); font-size: var(--t-md); color: var(--muted); display: flex; gap: var(--s3); align-items: center; min-height: var(--target); text-decoration: none; text-align: left; white-space: nowrap; }
 .nav.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-1); }
 .nav:hover { color: var(--ink); }
 .logout { margin-top: var(--s5); }
-.main { padding: 26px 26px 26px var(--s2); display: grid; gap: var(--s4); align-content: start; }
+.main { padding: var(--s5) var(--s5) var(--s5) var(--s2); display: grid; gap: var(--s4); align-content: start; }
 .live { display: inline-flex; align-items: center; gap: 6px; margin-left: var(--s3); font-weight: 600; }
 .live::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .live.on::before { background: var(--accent-2); }
-@media (max-width: 900px) { .app { grid-template-columns: 1fr; align-content: start; } .main { padding: var(--s2) var(--s4) var(--s5); } .sidebar { position: static; height: auto; grid-auto-flow: column; justify-content: start; align-items: center; } .brand { padding: 0 10px; } .logout { margin: 0 0 0 auto; } .logout-text { display: none; } }
+@media (max-width: 900px) { .app { grid-template-columns: 1fr; align-content: start; } .main { padding: var(--s2) var(--s4) var(--s5); } .sidebar { position: static; height: auto; grid-auto-flow: column; justify-content: start; align-items: center; } .brand { padding: 0 var(--s3); } .logout { margin: 0 0 0 auto; } .logout-text { display: none; } }
 </style>
