@@ -15,3 +15,4 @@ One decision per file: context, decision, consequences, alternatives considered.
 | [0009](0009-web-remotes-hosting.md) | Web hosting: one Vercel project per app, remotes open to the host only | Accepted |
 | [0010](0010-web-session-storage.md) | Web sessions: renewable tokens kept in `localStorage` | Accepted |
 | [0011](0011-views-and-injected-services.md) | Views call injected services, never the API | Accepted |
+| [0012](0012-mobile-modules-hosting.md) | Mobile modules hosting: one static Vercel project for the React Native remotes | Proposed |
