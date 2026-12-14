@@ -24,8 +24,10 @@ Le carnet du commerçant, mis au propre, dans une app de 2027 : papier chaud, en
 | `danger` / `danger-soft` | `#a8432a` / `#f6e2db` | sommes dues, erreurs ; bandeau « lecture seule » |
 | `warn` / `warn-soft` | `#80530f` / `#f6e7c4` | attendre et réessayer (trop de tentatives) ; jamais une faute de l'utilisateur |
 | `on-accent` | `#ffffff` | texte sur `accent` ou `danger` |
-| `clay-green-hi` / `clay-mint-lo` | `#4fb388` / `#a9cdb9` | illustration seulement (bulles de la connexion) : reflet de la bulle verte, ombre de la bulle menthe |
-| `clay-sand-hi` / `clay-sand-lo` | `#ffe8b8` / `#dcc28a` | illustration seulement : reflet et ombre de la bulle sable |
+| `clay-green-hi` / `clay-mint-lo` | `#4fb388` / `#a9cdb9` | mobile seulement, illustration (bulles de la connexion) : reflet de la bulle verte, ombre de la bulle menthe |
+| `clay-sand-hi` / `clay-sand-lo` | `#ffe8b8` / `#dcc28a` | mobile seulement, illustration : reflet et ombre de la bulle sable |
+
+Les tokens « mobile seulement » sont dans `tokens.json` et pas dans `tokens.css` : aucun écran web ne les utilise, et chaque page web charge ce fichier.
 
 Présentation des maquettes uniquement : `canvas` `#e8e3d8`, `frame-a` / `frame-b` (dégradé du contour du téléphone).
 
@@ -38,10 +40,10 @@ Un seul accent. Le vert est réservé à ce que le module Crédit client apporte
 | `shadow-1` | cartes, tuiles, champs au repos |
 | `shadow-2` | éléments flottants : barres, feuilles, carte héros |
 | `shadow-glow` | halo vert : uniquement ce qui vient d'être activé, et le bouton « Se connecter » |
-| `shadow-inset` | creux des champs de la connexion au repos (ombre intérieure : `muted` en bas à droite, blanc en haut à gauche) |
+| `shadow-inset` | mobile seulement : creux des champs de la connexion au repos (ombre intérieure : `muted` en bas à droite, blanc en haut à gauche) |
 | `glass` + `blur` (22 px, saturation 1,6) | barre d'onglets, barre de paiement, feuilles, barre latérale web |
 
-Valeurs dans `tokens.json` (`shadow`, `glass`) : chaque ombre a deux couches, comme en CSS, et une élévation Android (2 pour `shadow-1`, 8 pour les deux autres). React Native ne dessine que la couche la plus large ; Flutter et Compose les deux. `shadow-inset` n'a pas d'élévation : le web et React Native (`boxShadow`, Android 10 et plus) le dessinent ; Flutter et Compose n'ont pas d'ombre intérieure, leurs fichiers le signalent sans valeur. `glass` : `card` à 62 % d'opacité, flou de 22 px.
+Valeurs dans `tokens.json` (`shadow`, `glass`) : chaque ombre a deux couches, comme en CSS, et une élévation Android (2 pour `shadow-1`, 8 pour les deux autres). React Native ne dessine que la couche la plus large ; Flutter et Compose les deux. `shadow-inset` n'a pas d'élévation : React Native le dessine (`boxShadow`, Android 10 et plus) ; Flutter et Compose n'ont pas d'ombre intérieure, leurs fichiers le signalent sans valeur. `glass` : `card` à 62 % d'opacité, flou de 22 px.
 
 Sur mobile, chaque techno utilise son équivalent natif du verre dépoli (matériau iOS, flou Compose, `BackdropFilter` Flutter).
 

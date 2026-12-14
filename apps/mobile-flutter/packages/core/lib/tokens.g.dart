@@ -86,7 +86,7 @@ abstract final class TokenShadow {
     BoxShadow(color: Color(0x591F6B4F), offset: Offset(0, 0), blurRadius: 0, spreadRadius: 1),
     BoxShadow(color: Color(0x731F6B4F), offset: Offset(0, 10), blurRadius: 30, spreadRadius: -6),
   ];
-  // shadowInset: inset shadow, drawn on the web and in React Native only.
+  // shadowInset: inset shadow, drawn in React Native only.
 }
 
 abstract final class TokenGlass {

@@ -96,7 +96,7 @@ object Tokens {
             ShadowLayer(Color(0x591F6B4F), 0.dp, 0.dp, 0.dp, 1.dp),
             ShadowLayer(Color(0x731F6B4F), 0.dp, 10.dp, 30.dp, (-6).dp),
         )
-        // shadowInset: inset shadow, drawn on the web and in React Native only.
+        // shadowInset: inset shadow, drawn in React Native only.
     }
 
     object Elevations {

@@ -21,9 +21,9 @@ const pascal = (name) => name[0].toUpperCase() + name.slice(1);
 const dp = (v) => (v < 0 ? `(${v}).dp` : `${v}.dp`);
 /** ARGB with the alpha of an opacity, for Dart and Kotlin: #1d1b16 at 0.16 → 0x291D1B16. */
 const argbAlpha = (hex, opacity) => `0x${Math.round(opacity * 255).toString(16).padStart(2, '0').toUpperCase()}${hex.slice(1).toUpperCase()}`;
-/** Inset shadows (every layer `inset`): web and React Native only, Flutter and Compose have none. */
+/** Inset shadows (every layer `inset`): React Native only, Flutter and Compose have none. */
 const isInset = ({ layers }) => layers.every((l) => l.inset);
-const noInset = (n) => `// ${n}: inset shadow, drawn on the web and in React Native only.`;
+const noInset = (n) => `// ${n}: inset shadow, drawn in React Native only.`;
 const rgba = (hex, opacity) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${opacity})`;
 
 /** Names of one motion entry's constants in Dart and Kotlin, from its keys in tokens.json. */

@@ -16,7 +16,7 @@ const rgba = (color, opacity) => `rgba(${[1, 3, 5].map((i) => parseInt(color.sli
 const dp = (v) => (v < 0 ? `(${v}).dp` : `${v}.dp`);
 const isInset = (s) => s.layers.every((l) => l.inset);
 /** Flutter and Compose have no inset shadow: their files name it without a value. */
-const noInset = (n) => `// ${n}: inset shadow, drawn on the web and in React Native only.`;
+const noInset = (n) => `// ${n}: inset shadow, drawn in React Native only.`;
 /** An inset shadow in React Native: boxShadow's web syntax, every layer (New Architecture). */
 const boxShadow = (s) => s.layers.map((l) => `inset ${l.x}px ${l.y}px ${l.blur}px ${rgba(l.color, l.opacity)}`).join(', ');
 
