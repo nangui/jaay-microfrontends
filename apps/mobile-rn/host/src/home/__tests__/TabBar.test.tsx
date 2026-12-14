@@ -21,3 +21,8 @@ test('every tab is a 44 pt touch target at least', async () => {
   await render(<TabBar modules={shopModules()} current="home" onSelect={jest.fn()} />);
   for (const tab of screen.getAllByRole('tab')) expect(tab).toHaveStyle({ minWidth: 44, minHeight: 44 });
 });
+
+test('the bar is glass: it blurs what scrolls under it', async () => {
+  await render(<TabBar modules={shopModules()} current="home" onSelect={jest.fn()} />);
+  expect(await screen.findByTestId('glass blur')).toBeOnTheScreen();
+});

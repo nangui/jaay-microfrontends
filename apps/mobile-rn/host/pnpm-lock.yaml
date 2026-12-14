@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@sbaiahmed1/react-native-blur':
+        specifier: 7.0.0
+        version: 7.0.0(react-native@0.88.2(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       '@sentry/react-native':
         specifier: 8.39.0
         version: 8.39.0(@babel/core@7.29.19)(dotenv@17.4.2)(metro-config@0.87.3)(metro-resolver@0.87.3)(metro@0.87.3)(open@10.2.0)(promise@8.3.0)(react-native@0.88.2(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(webpack@5.113.0)
@@ -1455,6 +1458,12 @@ packages:
     peerDependenciesMeta:
       react-refresh:
         optional: true
+
+  '@sbaiahmed1/react-native-blur@7.0.0':
+    resolution: {integrity: sha512-naRy6ohGwWdL1T76fJYF1f7vPeRA9pXkxA5m3Na6/o4HFC7LsXIItDnazifWAvmgcmfsbIebvUKiEePHDn9f/A==}
+    peerDependencies:
+      react: '>=18.2.0'
+      react-native: '>=0.80.0'
 
   '@sentry/browser-utils@10.78.0':
     resolution: {integrity: sha512-zlIrDub15KsHb0CacqDSnXevV0Z67IvfhB/5zb6I/DavIfMHJC4urvIXMkLzSktfAbLB3m7cQpMoqQBhhoB1kQ==}
@@ -6955,6 +6964,11 @@ snapshots:
       html-entities: 2.6.0
     optionalDependencies:
       react-refresh: 0.14.2
+
+  '@sbaiahmed1/react-native-blur@7.0.0(react-native@0.88.2(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.19)(@react-native-community/cli@20.2.0(typescript@6.0.3))(@react-native/metro-config@0.88.2(@babel/core@7.29.19))(@types/react@19.3.3)(react@19.3.0)
 
   '@sentry/browser-utils@10.78.0':
     dependencies:

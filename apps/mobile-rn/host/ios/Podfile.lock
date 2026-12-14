@@ -1839,6 +1839,29 @@ PODS:
     - React-perflogger (= 0.88.2)
     - React-utils (= 0.88.2)
     - ReactNativeDependencies
+  - ReactNativeBlur (7.0.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - ReactNativeDependencies (0.88.2)
   - RNKeychain (11.0.0):
     - hermes-engine
@@ -2029,6 +2052,7 @@ DEPENDENCIES:
   - ReactAppDependencyProvider (from `build/generated/ios/ReactAppDependencyProvider`)
   - ReactCodegen (from `build/generated/ios/ReactCodegen`)
   - ReactCommon/turbomodule/core (from `../node_modules/react-native/ReactCommon`)
+  - "ReactNativeBlur (from `../node_modules/@sbaiahmed1/react-native-blur`)"
   - ReactNativeDependencies (from `../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
   - RNKeychain (from `../node_modules/react-native-keychain`)
   - "RNSentry (from `../node_modules/@sentry/react-native`)"
@@ -2213,6 +2237,8 @@ EXTERNAL SOURCES:
     :path: build/generated/ios/ReactCodegen
   ReactCommon:
     :path: "../node_modules/react-native/ReactCommon"
+  ReactNativeBlur:
+    :path: "../node_modules/@sbaiahmed1/react-native-blur"
   ReactNativeDependencies:
     :podspec: "../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec"
   RNKeychain:
@@ -2313,6 +2339,7 @@ SPEC CHECKSUMS:
   ReactAppDependencyProvider: 7ce424d45f37d24a33edcf95d25a616d45ad7f5a
   ReactCodegen: 3a270517fbd7d48dde6de23c0db7d61d2e2e516f
   ReactCommon: e82bb452445a5cd69894437db86bfa6730ea1e0a
+  ReactNativeBlur: b81566971e923e69d9c2e2bf021cc772e732d4c7
   ReactNativeDependencies: fdca3950d3fa317e8fc97d7690e9385aacd44720
   RNKeychain: 8dcecf6c80b6f6d949e87ce0fa09a7e507bf8582
   RNSentry: 1f35de4f5558e228baf2621d3cf7659f62c50a39
