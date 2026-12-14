@@ -119,4 +119,14 @@ object Tokens {
         const val pulseBeats = 3
         const val toastDwellMs = 4000
     }
+
+    object RadiusDerived {
+        val screen = 40.dp
+        val capsuleRow = 34.dp
+        val sheet = 40.dp
+        val tileIco = 10.dp
+        val band = 20.dp
+        fun inner(radius: Dp, gap: Dp): Dp = maxOf(radius - gap, 4.dp)
+        fun outer(radius: Dp, gap: Dp): Dp = radius + gap
+    }
 }

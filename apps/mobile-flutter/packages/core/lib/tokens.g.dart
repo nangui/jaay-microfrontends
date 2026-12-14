@@ -1,5 +1,7 @@
 // Generated from packages/design-tokens/tokens.json by `pnpm tokens:mobile`. Do not edit.
 
+import 'dart:math' as math;
+
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
@@ -102,4 +104,14 @@ abstract final class TokenMotion {
   static const pulse = Duration(milliseconds: 1600);
   static const int pulseBeats = 3;
   static const toastDwell = Duration(milliseconds: 4000);
+}
+
+abstract final class TokenRadiusDerived {
+  static const double screen = 40;
+  static const double capsuleRow = 34;
+  static const double sheet = 40;
+  static const double tileIco = 10;
+  static const double band = 20;
+  static double inner(double radius, double gap) => math.max(radius - gap, 4.0);
+  static double outer(double radius, double gap) => radius + gap;
 }

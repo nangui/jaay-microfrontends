@@ -1,6 +1,6 @@
 // Writes the theme constants of the three mobile apps from packages/design-tokens/tokens.json:
 // colors, font families and weights, font sizes, spacing, radii and sizes, shadows, glass and motion,
-// under the same names in camelCase. Run `pnpm tokens:mobile` after changing tokens.json and commit the three files.
+// under the same names in camelCase, plus the nested radii computed from their formulas (`radiusDerived`). Run `pnpm tokens:mobile` after changing tokens.json and commit the three files.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +26,32 @@ const isInset = ({ layers }) => layers.every((l) => l.inset);
 const noInset = (n) => `// ${n}: inset shadow, drawn in React Native only.`;
 const rgba = (hex, opacity) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${opacity})`;
 
+/** Smallest corner drawn: below it a corner reads as a mistake (docs/design/tokens.md « Rayons imbriqués »). */
+const RADIUS_FLOOR = 4;
+/** Radius of a child that shares its container's corner, `gap` inside it. */
+export const inner = (radius, gap) => Math.max(radius - gap, RADIUS_FLOOR);
+/** Radius of a container whose child of radius `radius` sits `gap` inside its corner. */
+export const outer = (radius, gap) => radius + gap;
+
+/**
+ * `radiusDerived` of tokens.json, computed: each formula is `inner(a, b)` or `outer(a, b)`, where an
+ * operand is a number, a token of space, radius or size, or a token divided by a number (`target / 2`).
+ */
+export function deriveRadii(t) {
+  const named = { ...t.space, ...t.radius, ...t.size };
+  const operand = (text, name) => {
+    const m = /^([\w-]+)(?: \/ (\d+))?$/.exec(text.trim());
+    const value = m && (/^\d+$/.test(m[1]) ? Number(m[1]) : named[m[1]]);
+    if (value === undefined || value === null) throw new Error(`radiusDerived.${name}: unknown operand ${text}`);
+    return m[2] ? value / Number(m[2]) : value;
+  };
+  return Object.fromEntries(Object.entries(t.radiusDerived).map(([name, formula]) => {
+    const m = /^(inner|outer)\(([^,]+),([^)]+)\)$/.exec(formula);
+    if (!m) throw new Error(`radiusDerived.${name}: ${formula} is not inner(a, b) nor outer(a, b)`);
+    return [camel(name), (m[1] === 'inner' ? inner : outer)(operand(m[2], name), operand(m[3], name))];
+  }));
+}
+
 /** Names of one motion entry's constants in Dart and Kotlin, from its keys in tokens.json. */
 function motionLines(name, m, line) {
   const known = ['durationMs', 'dwellMs', 'beats', 'easing'];
@@ -50,6 +76,11 @@ function typescript(t) {
     }),
     `export const glass = {\n  background: '${rgba(t.glass.background, t.glass.opacity)}',\n  blur: ${t.glass.blur},\n} as const;\n`,
     object('motion', t.motion, (m) => `{ ${Object.entries(m).map(([k, v]) => `${k}: ${Array.isArray(v) ? `[${v.join(', ')}]` : v}`).join(', ')} }`),
+    object('radiusDerived', deriveRadii(t), String),
+    `/** Radius of a child that shares its container's corner, \`gap\` inside it; never below ${RADIUS_FLOOR}. */\n`
+      + `export const inner = (radius: number, gap: number): number => Math.max(radius - gap, ${RADIUS_FLOOR});\n`
+      + '/** Radius of a container whose child of radius `radius` sits `gap` inside its corner. */\n'
+      + 'export const outer = (radius: number, gap: number): number => radius + gap;\n',
   ];
   return `// ${HEADER}\n\n${blocks.join('\n')}`;
 }
@@ -74,8 +105,12 @@ function dart(t) {
       beats: `static const int ${n}Beats = ${v};`,
       easing: `static const ease${pascal(n)} = Cubic(${[v].flat().join(', ')});`,
     })[key])).map((l) => `  ${l}\n`).join('')}}\n`,
+    klass('RadiusDerived', deriveRadii(t), (n, v) => `static const double ${n} = ${v};`).replace(/}\n$/, [
+      `  static double inner(double radius, double gap) => math.max(radius - gap, ${RADIUS_FLOOR}.0);\n`,
+      '  static double outer(double radius, double gap) => radius + gap;\n}\n',
+    ].join('')),
   ];
-  const imports = ['animation', 'painting'].map((lib) => `import 'package:flutter/${lib}.dart';\n`).join('');
+  const imports = `import 'dart:math' as math;\n\n${['animation', 'painting'].map((lib) => `import 'package:flutter/${lib}.dart';\n`).join('')}`;
   return `// ${HEADER}\n\n${imports}\n${blocks.join('\n')}`;
 }
 
@@ -100,6 +135,10 @@ function kotlin(t) {
       beats: `const val ${n}Beats = ${v}`,
       easing: `val ease${pascal(n)} = CubicBezierEasing(${[v].flat().map((x) => `${x}f`).join(', ')})`,
     })[key])).map((l) => `        ${l}\n`).join('')}    }\n`,
+    object('RadiusDerived', deriveRadii(t), (n, v) => `val ${n} = ${v}.dp`).replace(/    }\n$/, [
+      `        fun inner(radius: Dp, gap: Dp): Dp = maxOf(radius - gap, ${RADIUS_FLOOR}.dp)\n`,
+      '        fun outer(radius: Dp, gap: Dp): Dp = radius + gap\n    }\n',
+    ].join('')),
   ];
   const imports = [
     'androidx.compose.animation.core.CubicBezierEasing',

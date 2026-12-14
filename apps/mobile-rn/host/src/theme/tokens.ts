@@ -89,3 +89,16 @@ export const motion = {
   pulse: { durationMs: 1600, beats: 3 },
   toast: { dwellMs: 4000 },
 } as const;
+
+export const radiusDerived = {
+  screen: 40,
+  capsuleRow: 34,
+  sheet: 40,
+  tileIco: 10,
+  band: 20,
+} as const;
+
+/** Radius of a child that shares its container's corner, `gap` inside it; never below 4. */
+export const inner = (radius: number, gap: number): number => Math.max(radius - gap, 4);
+/** Radius of a container whose child of radius `radius` sits `gap` inside its corner. */
+export const outer = (radius: number, gap: number): number => radius + gap;
