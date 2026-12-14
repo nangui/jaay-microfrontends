@@ -1,4 +1,5 @@
 // tokens.css (web) and tokens.json (mobile apps) must carry exactly the values of docs/design/tokens.md.
+// Tokens the doc marks « mobile seulement » are in tokens.json only: no web screen uses them.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -6,6 +7,9 @@ import { test } from 'node:test';
 const doc = readFileSync(new URL('../../docs/design/tokens.md', import.meta.url), 'utf8');
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
 const json = JSON.parse(readFileSync(new URL('./tokens.json', import.meta.url), 'utf8'));
+
+/** Tokens no web app uses: kept out of tokens.css, which every web-shell page loads. */
+const MOBILE_ONLY = ['clay-green-hi', 'clay-mint-lo', 'clay-sand-hi', 'clay-sand-lo', 'shadow-inset'];
 
 const cssVar = (name) => css.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1].trim();
 
@@ -35,14 +39,23 @@ function docPixels() {
 }
 
 test('the doc lists the expected tokens', () => {
-  assert.equal(Object.keys(docColors()).length, 17);
+  assert.equal(Object.keys(docColors()).length, 21);
   assert.equal(Object.keys(docPixels()).length, 8 + 7 + 4 + 2);
 });
 
-test('every color of the doc is in tokens.css and tokens.json, with the same value', () => {
+test('every color of the doc is in tokens.json, and in tokens.css unless mobile only, with the same value', () => {
   for (const [name, value] of Object.entries(docColors())) {
-    assert.equal(cssVar(name)?.toLowerCase(), value, `--${name}`);
+    if (!MOBILE_ONLY.includes(name)) assert.equal(cssVar(name)?.toLowerCase(), value, `--${name}`);
     assert.equal(json.color[name]?.toLowerCase(), value, `color.${name}`);
+  }
+});
+
+test('the mobile-only tokens are marked in the doc, present in tokens.json and absent from tokens.css', () => {
+  const marked = [...doc.matchAll(/^\| (`[^|]+`) \|(?: [^|]+ \|)? mobile seulement\b/gm)].flatMap(([, names]) => [...names.matchAll(/`([^`]+)`/g)].map((m) => m[1]));
+  assert.deepEqual(marked.sort(), [...MOBILE_ONLY].sort());
+  for (const name of MOBILE_ONLY) {
+    assert.ok(name in json.color || name in json.shadow, `tokens.json: ${name}`);
+    assert.doesNotMatch(css, new RegExp(`--${name}\\b`), `tokens.css: --${name}`);
   }
 });
 
@@ -84,10 +97,13 @@ const cssLayer = ({ x, y, blur, spread, color, opacity }) => {
 };
 
 test('the shadows, the glass and the pop easing of tokens.json are the ones of tokens.css', () => {
-  assert.deepEqual(Object.keys(json.shadow), ['shadow-1', 'shadow-2', 'shadow-glow']);
+  assert.deepEqual(Object.keys(json.shadow), ['shadow-1', 'shadow-2', 'shadow-glow', 'shadow-inset']);
   for (const [name, { layers, elevation }] of Object.entries(json.shadow)) {
-    assert.equal(layers.map(cssLayer).join(', '), cssVar(name), `--${name}`);
-    assert.ok(Number.isInteger(elevation) && elevation > 0, `${name}.elevation`);
+    if (!MOBILE_ONLY.includes(name)) assert.equal(layers.map(cssLayer).join(', '), cssVar(name), `--${name}`);
+    // A shadow is inset on every layer or on none; an inset one has no Android elevation.
+    const inset = layers.every((l) => l.inset === true);
+    assert.ok(inset || layers.every((l) => l.inset === undefined), `${name}: inset on some layers only`);
+    assert.ok(Number.isInteger(elevation) && (inset ? elevation === 0 : elevation > 0), `${name}.elevation`);
   }
   assert.equal(cssLayer({ x: 0, y: 0, blur: 0, color: json.glass.background, opacity: json.glass.opacity }).slice(6), cssVar('glass'));
   assert.match(cssVar('blur'), new RegExp(`^blur\\(${json.glass.blur}px\\)`));

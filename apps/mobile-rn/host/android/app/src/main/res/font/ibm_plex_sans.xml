@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Registered in MainApplication.kt under the family name of src/theme/tokens.ts. -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font android:fontStyle="normal" android:fontWeight="400" android:font="@font/ibm_plex_sans_regular"
+        app:fontStyle="normal" app:fontWeight="400" app:font="@font/ibm_plex_sans_regular" />
+    <font android:fontStyle="normal" android:fontWeight="600" android:font="@font/ibm_plex_sans_semibold"
+        app:fontStyle="normal" app:fontWeight="600" app:font="@font/ibm_plex_sans_semibold" />
+</font-family>

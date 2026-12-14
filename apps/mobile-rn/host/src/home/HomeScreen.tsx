@@ -1,0 +1,152 @@
+// The shop's home (mockups « mobile-home-* »): date, shop, the day's sales, a tile per active module.
+// No price anywhere: modules are bought on the web only (plan, global constraints).
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { Result } from '../api/result';
+import { color, fontSize, radius, shadow, space } from '../theme/tokens';
+import { family } from '../ui/fonts';
+import { count, fcfa, frenchDay } from '../ui/format';
+import { Icon } from '../ui/Icon';
+import { Shimmer } from '../ui/Shimmer';
+import { control, hero, text } from '../ui/styles';
+import type { ShopModule, TillDay } from './home-service';
+import type { HomeState } from './useHome';
+
+const UNAVAILABLE = 'Indisponible';
+
+interface Props {
+  state: HomeState;
+  refreshing: boolean;
+  shopName: string;
+  bottomSpace: number;
+  onRefresh(): void;
+  onRetry(): void;
+  onOpen(key: ShopModule['key']): void;
+  onAccount(): void;
+}
+
+export function HomeScreen({ state, refreshing, shopName, bottomSpace, onRefresh, onRetry, onOpen, onAccount }: Props) {
+  if (state.status === 'unreachable') {
+    return (
+      <View style={styles.full}>
+        <Icon name="offline" color={color.muted} size={40} />
+        <Text style={styles.emptyTitle}>Impossible de joindre Jaay</Text>
+        <Text style={[text.body, styles.center, { color: color.muted }]}>Vérifiez votre connexion, puis réessayez.</Text>
+        <Pressable style={({ pressed }) => [control.primary, styles.retry, pressed && control.pressed]} accessibilityRole="button" onPress={onRetry}>
+          <Text style={control.primaryText}>Réessayer</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <ScrollView
+      testID="home"
+      contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.accent} colors={[color.accent]} />}
+    >
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <Text style={text.eyebrow}>{frenchDay(new Date())}</Text>
+          <Text style={text.title} accessibilityRole="header">{shopName}</Text>
+        </View>
+        <Pressable style={({ pressed }) => [styles.account, pressed && control.pressed]} accessibilityRole="button" onPress={onAccount}>
+          <Text style={text.strong}>Compte</Text>
+        </Pressable>
+      </View>
+      {state.status === 'loading' ? <Loading /> : <Ready modules={state.modules} till={state.till} alerts={state.alerts} onOpen={onOpen} />}
+    </ScrollView>
+  );
+}
+
+function Ready({ modules, till, alerts, onOpen }: { modules: ShopModule[]; till?: Result<TillDay>; alerts?: Result<number>; onOpen(key: ShopModule['key']): void }) {
+  if (modules.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <Text style={styles.emptyTitle}>Aucun module actif</Text>
+        <Text style={[text.body, styles.center, { color: color.muted }]}>Les modules de votre commerce se choisissent sur le web.</Text>
+      </View>
+    );
+  }
+  const subtitle: Record<ShopModule['key'], string> = {
+    till: !till ? '' : till.ok ? count(till.data.count, { none: 'Aucune vente', one: 'vente', many: 'ventes' }) : UNAVAILABLE,
+    catalog: !alerts ? '' : alerts.ok ? count(alerts.data, { none: 'À jour', one: 'alerte', many: 'alertes' }) : UNAVAILABLE,
+    credit: 'Carnet des dettes',
+  };
+  return (
+    <>
+      {modules.some((m) => m.key === 'till') && <DaySales till={till} />}
+      <View style={styles.tiles}>
+        {modules.map((m) => (
+          <Pressable
+            key={m.key}
+            style={({ pressed }) => [styles.tile, pressed && control.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={subtitle[m.key] ? `${m.name}, ${subtitle[m.key]}` : m.name}
+            onPress={() => onOpen(m.key)}
+          >
+            <View style={styles.ico}><Icon name={m.key} color={color.ink} /></View>
+            <View>
+              <Text style={text.strong}>{m.name}</Text>
+              <Text style={styles.tileSub}>{subtitle[m.key]}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </View>
+    </>
+  );
+}
+
+function DaySales({ till }: { till?: Result<TillDay> }) {
+  return (
+    <View style={hero.card}>
+      <Text style={hero.label}>Ventes du jour</Text>
+      {!till ? <Text style={styles.total}> </Text>
+        : till.ok ? <Text style={styles.total}>{fcfa(till.data.totalFcfa)}<Text style={styles.currency}>{' '}FCFA</Text></Text>
+        : <Text style={styles.total}>{UNAVAILABLE}</Text>}
+      {till?.ok && till.data.yesterdayTotalFcfa > 0 && (
+        <Text style={styles.chip}>{`Hier : ${fcfa(till.data.yesterdayTotalFcfa)} FCFA`}</Text>
+      )}
+    </View>
+  );
+}
+
+/** The mockups' shimmer while the first answer comes. */
+function Loading() {
+  return (
+    <Shimmer testID="home-loading" style={styles.loading}>
+      <View style={[styles.skeleton, styles.skeletonHero]} />
+      <View style={styles.tiles}>
+        <View style={[styles.skeleton, styles.skeletonTile]} />
+        <View style={[styles.skeleton, styles.skeletonTile]} />
+      </View>
+    </Shimmer>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: space.s4, gap: space.s3 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.s3 },
+  headerText: { flexShrink: 1, gap: 2 },
+  account: { minHeight: 44, paddingHorizontal: space.s4, borderRadius: radius.rPill, backgroundColor: color.chip, justifyContent: 'center' },
+  total: { fontFamily: family.num, fontWeight: '500', fontSize: fontSize.t2xl, color: color.paper, letterSpacing: -0.9, fontVariant: ['tabular-nums'] },
+  currency: { fontFamily: family.num, fontWeight: '500', fontSize: fontSize.tMd, letterSpacing: 0 },
+  chip: {
+    alignSelf: 'flex-start', marginTop: space.s2, paddingVertical: space.s1, paddingHorizontal: space.s3, borderRadius: radius.rPill, overflow: 'hidden',
+    backgroundColor: color.accentDeep, color: color.paper, fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs,
+  },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s3 },
+  tile: {
+    flexBasis: '47%', flexGrow: 1, minHeight: 2 * space.s7, padding: space.s4, gap: space.s2, justifyContent: 'space-between',
+    backgroundColor: color.card, borderRadius: radius.rMd, borderWidth: 1, borderColor: 'rgba(29, 27, 22, 0.04)', ...shadow.shadow1,
+  },
+  tileSub: { fontFamily: family.body, fontWeight: '400', fontSize: fontSize.tXs, color: color.muted },
+  ico: { width: 36, height: 36, borderRadius: radius.rSm, alignItems: 'center', justifyContent: 'center', backgroundColor: color.chip },
+  empty: { alignItems: 'center', gap: space.s2, paddingVertical: space.s6, paddingHorizontal: space.s3 },
+  full: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.s3, padding: space.s5 },
+  emptyTitle: { fontFamily: family.display, fontWeight: '700', fontSize: fontSize.tLg, color: color.ink, textAlign: 'center' },
+  center: { textAlign: 'center' },
+  retry: { alignSelf: 'stretch', marginTop: space.s3 },
+  loading: { gap: space.s3 },
+  skeleton: { backgroundColor: color.rule, borderRadius: radius.rMd },
+  skeletonHero: { height: 110, borderRadius: radius.rLg },
+  skeletonTile: { flexBasis: '47%', flexGrow: 1, height: 2 * space.s7 },
+});

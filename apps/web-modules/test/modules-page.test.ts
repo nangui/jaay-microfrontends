@@ -117,7 +117,8 @@ test('a failed reorder puts the old order back and says so', async () => {
   setup({ modules: { reorder: async () => ({ ok: false, error: 'internal' }) } });
   const list = await orderList();
   await user.click(screen.getByRole('button', { name: 'Descendre Caisse' }));
-  await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('L’ordre n’a pas été enregistré'));
+  // Same wording as the mobile apps (plan, fixed copy).
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('L’ordre n’a pas été enregistré. Vérifiez votre connexion, puis réessayez.'));
   expect(names(list)).toEqual(['Caisse', 'Catalogue & stock']);
 });
 

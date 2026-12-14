@@ -12,3 +12,7 @@ apps/api/drizzle/meta/**
 apps/mobile-rn/host/src/theme/tokens.ts
 apps/mobile-flutter/packages/core/lib/tokens.g.dart
 apps/mobile-kmp/shared/src/commonMain/kotlin/dev/jaay/theme/Tokens.kt
+apps/mobile-rn/host/src/api/schema.d.ts
+**/project.pbxproj
+**/gradlew
+**/gradlew.bat

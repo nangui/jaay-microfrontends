@@ -11,7 +11,7 @@ const ERRORS: Partial<Record<ServiceError, string>> = {
   invalid: 'Vérifiez le téléphone ou l’e-mail, et un mot de passe d’au moins 8 caractères.',
   forbidden: ONLY_MANAGER,
   read_only: ONLY_MANAGER,
-  network: 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.',
+  network: 'Impossible de joindre Jaay. Vérifiez votre connexion, puis réessayez.',
 };
 
 /** The shop's team, and a form to add a cashier account. */

@@ -30,7 +30,7 @@ async function submit() {
   }
   if (result.error === 'login_taken') taken.value = true;
   else if (result.error === 'too_many_attempts') notice.value = 'Trop d’inscriptions depuis ce réseau. Réessayez un peu plus tard, ou passez sur un autre réseau (Wi-Fi ou données mobiles).';
-  else if (result.error === 'network') error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
+  else if (result.error === 'network') error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion, puis réessayez.';
   else error.value = 'Vérifiez les champs : un nom de commerce, un téléphone ou un e-mail valide, et un mot de passe d’au moins 8 caractères.';
 }
 </script>

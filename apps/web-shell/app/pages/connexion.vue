@@ -19,7 +19,7 @@ async function submit() {
   sending.value = false;
   if (!result.ok) {
     if (result.error === 'too_many_attempts') notice.value = 'Trop de tentatives de connexion. Par sécurité, la connexion est suspendue un moment, même avec le bon mot de passe. Réessayez un peu plus tard.';
-    else if (result.error === 'network') error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
+    else if (result.error === 'network') error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion, puis réessayez.';
     else error.value = 'Téléphone, e-mail ou mot de passe incorrect.';
     return;
   }

@@ -1,5 +1,5 @@
 /* Design tokens, direction « Registre 2027 » (docs/design/tokens.md). Shared with the mobile apps
-   through tokens.json; tokens.test.mjs keeps both files equal to the doc. */
+   through tokens.json; tokens.test.mjs keeps both files equal to the doc. Mobile-only tokens stay out. */
 :root {
   --paper: #f5f1e8; --card: #fffdf8; --chip: #f1ece2; --ink: #1d1b16; --muted: #625c50; --rule: #e6dfd0;
   --accent: #1f6b4f; --accent-2: #2f8f69; --accent-deep: #173f31; --accent-soft: #dcebe3; --accent-wash: #e9f2ec;

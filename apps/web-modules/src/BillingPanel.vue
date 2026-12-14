@@ -19,7 +19,7 @@ async function open() {
   const result = await service.portal();
   if (result.ok) return props.navigate(result.data);
   if (result.error === 'no_billing') noBilling.value = true;
-  else if (result.error === 'network') error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion et réessayez.';
+  else if (result.error === 'network') error.value = 'Impossible de joindre Jaay. Vérifiez votre connexion, puis réessayez.';
   else error.value = 'Le portail n’a pas pu s’ouvrir. Réessayez.';
   opening.value = false;
 }
