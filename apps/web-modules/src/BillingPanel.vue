@@ -4,7 +4,11 @@ import { formatCharge, priceLine } from '@jaay/web-kit/format.js';
 import { useBillingService } from './services/inject.js';
 import type { Navigate, ShopModule } from './types.js';
 
-/** Subscriptions in progress; invoices, card and cancellation are on Polar's customer portal. */
+/**
+ * Subscriptions in progress; invoices, card and cancellation are on Polar's customer portal.
+ * The price line is in the body font, as the offer card's « Prélevé par Polar »: in mono its
+ * spaces are a full digit wide.
+ */
 const props = defineProps<{ modules: ShopModule[]; navigate: Navigate; showModules: () => void }>();
 const service = useBillingService();
 const error = ref('');
@@ -31,7 +35,7 @@ async function open() {
     <ul v-if="paid.length" class="jm-users">
       <li v-for="m in paid" :key="m.key">
         <span>{{ m.name }}</span>
-        <span class="eyebrow num">{{ m.charged ? `${priceLine(m)} · ${formatCharge(m.charged)} prélevés` : priceLine(m) }}</span>
+        <span class="eyebrow">{{ m.charged ? `${priceLine(m)} · ${formatCharge(m.charged)} prélevés` : priceLine(m) }}</span>
       </li>
     </ul>
     <p v-else class="eyebrow">Aucun abonnement en cours. Caisse et Catalogue & stock sont inclus.</p>
