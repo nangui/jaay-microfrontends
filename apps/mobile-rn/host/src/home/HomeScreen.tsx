@@ -4,7 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import type { Result } from '../api/result';
 import { color, fontSize, inner, radius, radiusDerived, shadow, size, space } from '../theme/tokens';
 import { family } from '../ui/fonts';
-import { Amount } from '../ui/Amount';
+import { Amount, Gap } from '../ui/Amount';
 import { count, frenchDay } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { PopIn } from '../ui/PopIn';
@@ -121,10 +121,10 @@ function DaySales({ till }: { till?: Result<TillDay> }) {
     <View style={hero.card}>
       <Text style={hero.label}>Ventes du jour</Text>
       {!till ? <Text style={styles.total}> </Text>
-        : till.ok ? <Text style={styles.total}><Amount value={till.data.totalFcfa} /><Text style={styles.currency}>{' '}FCFA</Text></Text>
+        : till.ok ? <Text style={styles.total}><Amount value={till.data.totalFcfa} /><Text style={styles.currency}><Gap />FCFA</Text></Text>
         : <Text style={styles.total}>{UNAVAILABLE}</Text>}
       {till?.ok && till.data.yesterdayTotalFcfa > 0 && (
-        <Text style={styles.chip}>{'Hier\u00a0: '}<Amount value={till.data.yesterdayTotalFcfa} />{'\u00a0FCFA'}</Text>
+        <Text style={styles.chip}>Hier<Gap />:<Gap /><Amount value={till.data.yesterdayTotalFcfa} /><Gap />FCFA</Text>
       )}
     </View>
   );

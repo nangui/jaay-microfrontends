@@ -9,10 +9,15 @@ import { fcfaGroups } from './format';
 export function Amount({ value }: { value: number }) {
   return fcfaGroups(value).map((group, i) => (
     <Fragment key={i}>
-      {i > 0 && <Text style={styles.sep}>{' '}</Text>}
+      {i > 0 && <Gap />}
       {group}
     </Fragment>
   ));
+}
+
+/** A no-break space in the body font, for the other spaces of a mono line (« Hier : », « FCFA »). */
+export function Gap() {
+  return <Text style={styles.sep}>{'\u00a0'}</Text>;
 }
 
 const styles = StyleSheet.create({ sep: { fontFamily: family.body, fontWeight: '400' } });

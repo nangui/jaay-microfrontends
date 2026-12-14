@@ -47,9 +47,11 @@ test('« Compte » is a 44 pt target', async () => {
 test('the day total and « Hier » read as amounts: mono digits, separators in the body font', async () => {
   await home();
   const exact = { normalizer: getDefaultNormalizer({ trim: false, collapseWhitespace: false }) };
-  // tillDay: 48 500 today, 41 200 yesterday: one separator each.
+  // tillDay: 48 500 today, 41 200 yesterday. Every space is in the body font, as a mono space is a
+  // full digit wide: « 48 500 FCFA » has 2, « Hier : 41 200 FCFA » has 4.
   const seps = screen.getAllByText('\u00a0', exact);
-  expect(seps).toHaveLength(2);
+  expect(seps).toHaveLength(6);
   for (const sep of seps) expect(sep).toHaveStyle({ fontFamily: family.body });
   expect(screen.getByText(/^Hier/)).toHaveStyle({ fontFamily: family.num });
+  expect(screen.getByText(/^Hier/)).toHaveTextContent('Hier\u00a0:\u00a041\u00a0200\u00a0FCFA', exact);
 });
