@@ -9,16 +9,18 @@ import { HomeScreen } from './HomeScreen';
 import type { HomeService, ShopModule } from './home-service';
 import { TAB_BAR_SPACE, TabBar, type Tab } from './TabBar';
 import { useHome } from './useHome';
+import { useShopModules, type ShopModulesDeps } from '../realtime/useShopModules';
 
-interface Props {
+interface Props extends Omit<ShopModulesDeps, 'home'> {
   home: HomeService;
   shopName: string;
   login: string;
   onSignOut(): void;
 }
 
-export function ShopShell({ home, shopName, login, onSignOut }: Props) {
-  const { state, refreshing, refresh, retry } = useHome(home);
+export function ShopShell({ home, realtime, monitor, clock, shopName, login, onSignOut }: Props) {
+  const shop = useShopModules({ home, realtime, monitor, clock });
+  const { state, refreshing, refresh, retry } = useHome(home, shop);
   const [tab, setTab] = useState<Tab>('home');
   const [account, setAccount] = useState(false);
   const modules = state.status === 'ready' ? state.modules : [];

@@ -6,6 +6,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createApiClient } from './api/client';
 import { config } from './config';
 import { createHomeService } from './home/home-service';
+import { sentryMonitor, type Monitor } from './monitoring';
+import { createRealtimeClient, systemClock, type SocketLike } from './realtime/realtime-client';
 import { ShopShell } from './home/ShopShell';
 import { createAuthService } from './session/auth-service';
 import { keychainStorage } from './session/keychain-storage';
@@ -17,9 +19,13 @@ interface Deps {
   apiUrl: string;
   storage: SecureStorage;
   fetch?: (request: Request) => Promise<Response>;
+  createSocket?: (url: string) => SocketLike;
+  monitor?: Monitor;
 }
 
-export function createServices({ apiUrl, storage, fetch }: Deps) {
+const nativeSocket = (url: string) => new WebSocket(url) as unknown as SocketLike;
+
+export function createServices({ apiUrl, storage, fetch, createSocket = nativeSocket, monitor = sentryMonitor }: Deps) {
   // The client asks the store for the token and the renewal; the store renews through the client.
   let session: SessionStore | undefined;
   const api = createApiClient({
@@ -31,7 +37,9 @@ export function createServices({ apiUrl, storage, fetch }: Deps) {
   });
   const auth = createAuthService(api);
   session = createSessionStore({ storage, refresh: auth.refresh });
-  return { session, auth, home: createHomeService(api) };
+  // The socket renews through the same store as the requests: one refresh for both (plan task 11).
+  const realtime = createRealtimeClient({ url: `${apiUrl.replace(/^http/, 'ws')}/ws`, createSocket, session, clock: systemClock, monitor });
+  return { session, auth, home: createHomeService(api), realtime, monitor, clock: systemClock };
 }
 
 export type Services = ReturnType<typeof createServices>;
@@ -65,6 +73,9 @@ export function Root({ services }: { services: Services }) {
   return (
     <ShopShell
       home={services.home}
+      realtime={services.realtime}
+      monitor={services.monitor}
+      clock={services.clock}
       shopName={session.user.shopName ?? ''}
       login={session.user.login}
       onSignOut={() => signOut(session.refreshToken)}
