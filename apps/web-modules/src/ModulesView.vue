@@ -2,7 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppPreview from '@jaay/web-kit/AppPreview.vue';
 import BillingPanel from './BillingPanel.vue';
-import { formatFcfa, formatSeconds } from '@jaay/web-kit/format.js';
+import { formatSeconds } from '@jaay/web-kit/format.js';
+import { FcfaAmount } from '@jaay/web-kit/FcfaAmount.js';
 import ModuleList from './ModuleList.vue';
 import OfferCard, { type PurchaseState } from './OfferCard.vue';
 import { applyOrder, fullOrder, moved } from './order.js';
@@ -178,7 +179,7 @@ onBeforeUnmount(() => clearTimeout(slowTimer));
             <div class="jm-kpis">
               <div class="card jm-kpi">
                 <small>Ventes 7 j</small>
-                <div class="num"><template v-if="stats">{{ formatFcfa(stats.sales7d) }}<small>FCFA</small></template><template v-else>…</template></div>
+                <div class="num"><template v-if="stats"><FcfaAmount :value="stats.sales7d" /><small>FCFA</small></template><template v-else>…</template></div>
               </div>
               <div class="card jm-kpi"><small>Téléphones connectés</small><div class="num">{{ stats ? String(stats.connectedPhones) : '…' }}</div></div>
               <div class="card jm-kpi"><small>Modules actifs</small><div class="num">{{ String(active.length) }}</div></div>

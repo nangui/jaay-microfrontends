@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import FcfaAmount from '@jaay/web-kit/FcfaAmount.vue';
+import { FcfaAmount } from '@jaay/web-kit/FcfaAmount.js';
 import type { AdminShop } from './types.js';
 
 const SHORT: Record<string, string> = { till: 'Caisse', catalog: 'Catalogue', credit: 'Crédit' };

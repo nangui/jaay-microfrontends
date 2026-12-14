@@ -1,5 +1,6 @@
 // The preview's own styles, prefixed jk-. The host provides tokens and base classes. Radii nest
-// (docs/design/tokens.md « Rayons imbriqués »): screen = 48 frame - s2, tab bar = 40 screen - s3.
+// (docs/design/tokens.md « Rayons imbriqués »): screen = 48 frame - s2, tab bar = 40 screen - s3,
+// tile icon = r-lg - s3 (written out: these styles ship in each remote's tight bundle).
 const CSS = `
 .jk-preview { margin: 0; display: grid; gap: var(--s2); justify-items: center; }
 .jk-preview figcaption { font-size: var(--t-sm); color: var(--muted); max-width: 250px; text-align: center; }
@@ -12,7 +13,7 @@ const CSS = `
 .jk-tiles { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 .jk-tile { background: var(--card); border-radius: var(--r-lg); padding: var(--s3); min-height: 84px; box-shadow: var(--shadow-1); display: flex; flex-direction: column; justify-content: space-between; gap: var(--s2); font-weight: 600; font-size: var(--t-sm); }
 .jk-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.jk-tile .ico { border-radius: calc(var(--r-lg) - var(--s3)); }
+.jk-tile .ico { border-radius: 14px; }
 .jk-tile small { display: block; font-weight: 400; font-size: var(--t-xs); color: var(--muted); }
 .jk-tile.new { background: linear-gradient(160deg, var(--card), var(--accent-soft)); box-shadow: var(--shadow-glow); animation: jk-pop .9s var(--ease-pop) both; }
 .jk-tabbar { position: absolute; left: var(--s3); right: var(--s3); bottom: var(--s3); height: 56px; padding: var(--s1); border-radius: 28px; display: flex; }

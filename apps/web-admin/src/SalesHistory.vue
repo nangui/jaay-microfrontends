@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
-import FcfaAmount from '@jaay/web-kit/FcfaAmount.vue';
+import { FcfaAmount } from '@jaay/web-kit/FcfaAmount.js';
 import { formatFcfa } from '@jaay/web-kit/format.js';
 import { useAdminService } from './services/inject.js';
 import type { Sale } from './types.js';

@@ -180,3 +180,12 @@ test('a module already active when bought reloads the modules instead of showing
   expect(modules.list).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+test('the 7-day sales and the offer price draw their thousands separator in the body font', async () => {
+  setup();
+  const offer = await screen.findByRole('region', { name: 'Crédit client' });
+  const price = offer.querySelector('.jm-price .num')!;
+  expect([...price.querySelectorAll('.sep')].map((s) => s.textContent)).toEqual([' ']);
+  await waitFor(() => expect(document.querySelector('.jm-kpi .num .sep')).not.toBeNull());
+  expect(document.querySelector('.jm-kpi .num')!.textContent).toBe('1 204 000FCFA');
+});
