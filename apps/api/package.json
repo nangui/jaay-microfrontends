@@ -6,7 +6,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/main.js",
     "test": "vitest run",
-    "seed": "node --env-file-if-exists=../../.env.local dist/scripts/seed.js"
+    "seed": "node --env-file-if-exists=../../.env.local dist/scripts/seed.js",
+    "demo:sales": "node --env-file-if-exists=../../.env.local dist/scripts/demo-sales.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
