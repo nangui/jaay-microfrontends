@@ -42,10 +42,12 @@ The Neon integration is not linked to `jaay-api`: it would add the owner role's 
    ```sh
    node --env-file=../../.env.local node_modules/drizzle-kit/bin.cjs migrate
    ```
-4. Run the seed as `jaay_app`, with `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` of at least 12 characters:
+4. Run the seed as `jaay_app`, with `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` and `SEED_MANAGER_PASSWORD` of at least 12 characters:
    ```sh
    pnpm build && pnpm seed
    ```
+
+`SEED_MANAGER_PASSWORD` is the password of `gerant.ndiaye@jaay.example`, the manager of the demo shop Boutique Ndiaye, for demos in the mobile apps. Unlike `demo@jaay.example`, which reads the back office and cannot change anything, this account signs in to the shop's own data and writes to it: sales, stock, customers and credit. What it writes shows in the back office, also to the demo account. The seed stops if the login belongs to another role or shop.
 
 Node reads `.env.local` and cuts an unquoted value at `#`. Put a value that contains `#` in single quotes, or the seed sees a shorter password and refuses it.
 
@@ -65,7 +67,7 @@ The seed gives Boutique Ndiaye its customers only when it has none. Since 2026-1
    COMMIT;
    ```
    If the delete fails on `sales_customer_fk`, sales were put on credit for the demo shop: run `ROLLBACK` and look at them before going further.
-2. Run the seed again as in step 4 of the list above, with the same `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD`: each run sets the platform accounts' passwords.
+2. Run the seed again as in step 4 of the list above, with the same `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` and `SEED_MANAGER_PASSWORD`: each run sets the seeded accounts' passwords.
 3. Check: `SELECT c.name, sum(CASE WHEN e.kind = 'purchase' THEN e.amount_fcfa ELSE -e.amount_fcfa END) FROM customers c JOIN shops s ON s.id = c.shop_id JOIN credit_entries e ON e.customer_id = c.id WHERE s.demo GROUP BY c.name;` gives Fatou Diop 12500 and Moussa Sarr 5000.
 
 ## Polar

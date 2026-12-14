@@ -192,7 +192,7 @@ describe('roles', () => {
 describe('seed', () => {
   test('creates the demo shops, sales and platform accounts once, even when run twice', async () => {
     const { seed } = await import('../scripts/seed.js');
-    const options = { salesPerShop: 50, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' };
+    const options = { salesPerShop: 50, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only', managerPassword: 'gerant-local-only' };
     await seed(db, options);
     await seed(db, options);
     const { rows } = await owner.query(`
@@ -207,7 +207,7 @@ describe('seed', () => {
 
   test('each demo shop gets its catalog once, also when it was seeded before products existed', async () => {
     const { seed } = await import('../scripts/seed.js');
-    const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' };
+    const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only', managerPassword: 'gerant-local-only' };
     await seed(db, options);
     await owner.query("delete from products where shop_id in (select id from shops where demo and name = 'Épicerie Sarr')");
     await seed(db, options);
@@ -222,7 +222,7 @@ describe('seed', () => {
 
   test("Boutique Ndiaye gets the mockup's two customers on credit once, as before the demo's sale, also on a database seeded before the ledger", async () => {
     const { seed } = await import('../scripts/seed.js');
-    const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' };
+    const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only', managerPassword: 'gerant-local-only' };
     await seed(db, options);
     await owner.query("delete from customers where shop_id in (select id from shops where demo and name = 'Boutique Ndiaye')");
     await seed(db, options);
@@ -241,20 +241,21 @@ describe('seed', () => {
 
   test('a shop named like a demo shop is not one: the seed finds its shops by the demo flag', async () => {
     const { seed } = await import('../scripts/seed.js');
-    // A database seeded before the demo flag existed: same names, demo still false.
+    // A database seeded before the demo flag existed: same names, demo still false, no manager yet.
+    await owner.query("delete from users where login = 'gerant.ndiaye@jaay.example'");
     await owner.query("update shops set demo = false where name in ('Boutique Ndiaye', 'Épicerie Sarr', 'Pharmacie du Marché')");
-    await seed(db, { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' });
+    await seed(db, { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only', managerPassword: 'gerant-local-only' });
     const { rows } = await owner.query("select count(*)::int as n from shops where demo and name in ('Boutique Ndiaye', 'Épicerie Sarr', 'Pharmacie du Marché')");
     expect(rows[0].n).toBe(3);
   });
 
   test('running the seed again changes the platform passwords; a short one is refused', async () => {
     const { seed } = await import('../scripts/seed.js');
-    await seed(db, { salesPerShop: 5, adminPassword: 'admin-rotated-2026', demoPassword: 'demo-rotated-2026' });
+    await seed(db, { salesPerShop: 5, adminPassword: 'admin-rotated-2026', demoPassword: 'demo-rotated-2026', managerPassword: 'gerant-local-only' });
     const login = (password: string) => app.inject({ method: 'POST', url: '/auth/login', payload: { login: 'admin@jaay.example', password } });
     expect((await login('admin-rotated-2026')).statusCode).toBe(200);
     expect((await login('admin-local-only')).statusCode).toBe(401);
-    await expect(seed(db, { salesPerShop: 5, adminPassword: 'short', demoPassword: 'demo-rotated-2026' })).rejects.toThrow(/12 characters/);
+    await expect(seed(db, { salesPerShop: 5, adminPassword: 'short', demoPassword: 'demo-rotated-2026', managerPassword: 'gerant-local-only' })).rejects.toThrow(/12 characters/);
   });
 
   test('the seed stops when a platform login belongs to someone else', async () => {
@@ -262,9 +263,51 @@ describe('seed', () => {
     const shop = await newShop('Boutique Squatteuse');
     await owner.query("update users set role = 'manager', shop_id = $1 where login = 'demo@jaay.example'", [shop.shopId]);
     try {
-      await expect(seed(db, { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' })).rejects.toThrow(/demo@jaay.example/);
+      await expect(seed(db, { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only', managerPassword: 'gerant-local-only' })).rejects.toThrow(/demo@jaay.example/);
     } finally {
       await owner.query("update users set role = 'demo', shop_id = null where login = 'demo@jaay.example'");
+    }
+  });
+
+  test("Boutique Ndiaye's manager signs in to the demo shop, once, and a new run sets the password", async () => {
+    const { seed } = await import('../scripts/seed.js');
+    const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' };
+    await seed(db, { ...options, managerPassword: 'gerant-first-2026' });
+    await seed(db, { ...options, managerPassword: 'gerant-local-only' });
+    const { rows } = await owner.query(`
+      select u.role, s.name, s.demo from users u join shops s on s.id = u.shop_id where u.login = 'gerant.ndiaye@jaay.example'`);
+    expect(rows).toEqual([{ role: 'manager', name: 'Boutique Ndiaye', demo: true }]);
+    const login = (password: string) => app.inject({ method: 'POST', url: '/auth/login', payload: { login: 'gerant.ndiaye@jaay.example', password } });
+    expect((await login('gerant-first-2026')).statusCode).toBe(401);
+    const res = await login('gerant-local-only');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().user).toMatchObject({ role: 'manager', shopName: 'Boutique Ndiaye' });
+    const catalog = await call('GET', '/catalog/products', res.json().token);
+    expect(catalog.statusCode).toBe(200);
+    expect(catalog.json().products).toHaveLength(10);
+  });
+
+  test('the seed needs a manager password of 12 characters', async () => {
+    const { seed } = await import('../scripts/seed.js');
+    const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only' };
+    await expect(seed(db, { ...options, managerPassword: 'short' })).rejects.toThrow(/12 characters/);
+    await expect(seed(db, options as never)).rejects.toThrow(/12 characters/);
+  });
+
+  test("the seed stops when the manager's login is in another shop or has another role", async () => {
+    const { seed } = await import('../scripts/seed.js');
+    const options = { salesPerShop: 5, adminPassword: 'admin-local-only', demoPassword: 'demo-local-only', managerPassword: 'gerant-local-only' };
+    await seed(db, options);
+    const shop = await newShop('Boutique Voisine');
+    const restore = "update users set role = 'manager', shop_id = (select id from shops where demo and name = 'Boutique Ndiaye') where login = 'gerant.ndiaye@jaay.example'";
+    try {
+      await owner.query("update users set shop_id = $1 where login = 'gerant.ndiaye@jaay.example'", [shop.shopId]);
+      await expect(seed(db, options)).rejects.toThrow(/gerant.ndiaye@jaay.example/);
+      await owner.query(restore);
+      await owner.query("update users set role = 'cashier' where login = 'gerant.ndiaye@jaay.example'");
+      await expect(seed(db, options)).rejects.toThrow(/gerant.ndiaye@jaay.example/);
+    } finally {
+      await owner.query(restore);
     }
   });
 });
