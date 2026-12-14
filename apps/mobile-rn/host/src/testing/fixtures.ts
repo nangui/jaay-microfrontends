@@ -32,3 +32,25 @@ export function fakeFetch(status: number, body?: unknown) {
     }),
   );
 }
+
+export type RealtimeMessage = components['schemas']['RealtimeMessage'];
+
+/** The shop's module state as the API pushes it over /ws. */
+export function moduleState(modules: ShopModule[], emittedAt = '2026-12-14T10:00:00.000Z'): RealtimeMessage {
+  return { v: 1, type: 'modules.changed', shopId: session.user.shopId!, modules, emittedAt };
+}
+
+/** A realtime client faked by hand: `push` delivers a module state to the subscribers. */
+export function fakeRealtime() {
+  const listeners = new Set<(message: RealtimeMessage) => void>();
+  return {
+    start: jest.fn(),
+    stop: jest.fn(),
+    resume: jest.fn(),
+    subscribe: jest.fn((listener: (message: RealtimeMessage) => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    }),
+    push: (message: RealtimeMessage) => listeners.forEach((listener) => listener(message)),
+  };
+}

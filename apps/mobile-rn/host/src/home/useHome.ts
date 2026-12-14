@@ -1,10 +1,9 @@
-// The home's data, through the injected HomeService: the shop's active modules, then the numbers
-// of the tiles, each call on its own. Loads again on pull to refresh and back in the foreground.
-// Task 11 seam: the module list becomes live (HTTP, then the WebSocket) behind this same shape;
-// tiles and tabs are keyed by module key, so an arriving module can animate on its own.
+// The home's data: the shop's live modules (useShopModules), then the numbers of the tiles, each
+// call on its own, loaded again whenever a module state is shown (start, live change, foreground,
+// pull to refresh). Tiles and tabs are keyed by module key, so an arriving module animates alone.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
 import type { Result } from '../api/result';
+import type { ShopModules } from '../realtime/useShopModules';
 import type { HomeService, ShopModule, TillDay } from './home-service';
 
 export type HomeState =
@@ -12,50 +11,37 @@ export type HomeState =
   | { status: 'unreachable' }
   | { status: 'ready'; modules: ShopModule[]; till?: Result<TillDay>; alerts?: Result<number> };
 
-export function useHome(home: HomeService) {
-  const [state, setState] = useState<HomeState>({ status: 'loading' });
+type Numbers = { till?: Result<TillDay>; alerts?: Result<number> };
+
+export function useHome(home: HomeService, shop: ShopModules) {
+  const [numbers, setNumbers] = useState<Numbers | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   // Only the latest load may write: an older answer arriving late is dropped.
   const latest = useRef(0);
-
-  const load = useCallback(async () => {
-    const run = ++latest.current;
-    const listed = await home.modules();
-    if (run !== latest.current) return;
-    if (!listed.ok) {
-      // Shown data stays on screen; only a first load without an answer is a dead end.
-      setState((now) => (now.status === 'ready' ? now : { status: 'unreachable' }));
-      return;
-    }
-    const modules = listed.data.filter((m) => m.active);
-    const has = (key: ShopModule['key']) => modules.some((m) => m.key === key);
-    // The tiles wait for their numbers (one screen, not two steps); each number fails on its own.
-    const [till, alerts] = await Promise.all([
-      has('till') ? home.tillToday() : undefined,
-      has('catalog') ? home.catalogAlerts() : undefined,
-    ]);
-    if (run !== latest.current) return;
-    setState({ status: 'ready', modules, till, alerts });
-  }, [home]);
-
-  const retry = useCallback(() => {
-    setState({ status: 'loading' });
-    return load();
-  }, [load]);
-
-  const refresh = useCallback(async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }, [load]);
+  const modules = shop.state.status === 'ready' ? shop.state.modules : null;
 
   useEffect(() => {
-    void load();
-    const subscription = AppState.addEventListener('change', (next) => {
-      if (next === 'active') void load();
-    });
-    return () => subscription.remove();
-  }, [load]);
+    if (!modules) return;
+    const run = ++latest.current;
+    const has = (key: ShopModule['key']) => modules.some((m) => m.key === key);
+    void Promise.all([has('till') ? home.tillToday() : undefined, has('catalog') ? home.catalogAlerts() : undefined])
+      .then(([till, alerts]) => run === latest.current && setNumbers({ till, alerts }));
+    // The revision changes with every state shown; the list itself goes with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [home, shop.revision]);
 
-  return { state, refreshing, refresh, retry };
+  const { reload } = shop;
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  }, [reload]);
+
+  let state: HomeState;
+  if (shop.state.status !== 'ready') state = shop.state;
+  // The tiles wait for their first numbers (one screen, not two steps); later ones replace them.
+  else if (!numbers) state = { status: 'loading' };
+  else state = { status: 'ready', modules: shop.state.modules, ...numbers };
+
+  return { state, refreshing, refresh, retry: shop.retry };
 }
