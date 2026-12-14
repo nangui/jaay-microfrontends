@@ -1,5 +1,5 @@
-# React Native host: types, unit tests and the JavaScript bundles for both platforms, without a simulator.
-# The app lives outside the pnpm workspace (ADR 0004): it installs from its own lockfile.
+# React Native host and remotes: types, unit tests and the JavaScript bundles for both platforms, without a simulator.
+# Each app lives outside the pnpm workspace (ADR 0004): it installs from its own lockfile.
 name: mobile-rn
 
 on:
@@ -45,3 +45,39 @@ jobs:
         run: |
           pnpm bundle:ios
           pnpm bundle:android
+
+  # The catalog remote, and the static site that serves it to the host (ADR 0012).
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile-rn/catalog
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install
+        run: |
+          corepack enable
+          pnpm install --ignore-workspace --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test --ci
+
+      - name: Hosting build script tests
+        working-directory: apps/mobile-rn/vercel
+        run: node --test
+
+      - name: Remote for iOS and Android, as the hosting builds it
+        working-directory: apps/mobile-rn/vercel
+        run: |
+          node build.mjs
+          test -f dist/rn/catalog/ios/mf-manifest.json
+          test -f dist/rn/catalog/android/mf-manifest.json

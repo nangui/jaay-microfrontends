@@ -1,5 +1,6 @@
 // The composition root: every client and service is created here, once, and passed down as props
 // (ADR 0011, injection by hand). Screens never see the API client.
+import { loadRemote } from '@module-federation/enhanced/runtime';
 import { useEffect, useState } from 'react';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -8,6 +9,7 @@ import { config } from './config';
 import { createHomeService } from './home/home-service';
 import { sentryMonitor, type Monitor } from './monitoring';
 import { createRealtimeClient, systemClock, type SocketLike } from './realtime/realtime-client';
+import type { RemoteScreen, Remotes } from './home/RemoteModule';
 import { ShopShell } from './home/ShopShell';
 import { createAuthService } from './session/auth-service';
 import { keychainStorage } from './session/keychain-storage';
@@ -39,7 +41,11 @@ export function createServices({ apiUrl, storage, fetch, createSocket = nativeSo
   session = createSessionStore({ storage, refresh: auth.refresh });
   // The socket renews through the same store as the requests: one refresh for both (plan task 11).
   const realtime = createRealtimeClient({ url: `${apiUrl.replace(/^http/, 'ws')}/ws`, createSocket, session, clock: systemClock, monitor });
-  return { session, auth, home: createHomeService(api), realtime, monitor, clock: systemClock };
+  // The remotes get the signed-in client; each is fetched once its tab opens (rspack.config.mjs).
+  // Asked from the federation runtime on each call: a federated import() keeps its first failure,
+  // so « Réessayer » would never fetch again (seen on the simulator, plan task 12).
+  const remotes: Remotes = { api, load: { catalog: () => loadRemote<{ default: RemoteScreen }>('catalog/CatalogScreen') } };
+  return { session, auth, home: createHomeService(api), realtime, monitor, clock: systemClock, remotes };
 }
 
 export type Services = ReturnType<typeof createServices>;
@@ -76,6 +82,7 @@ export function Root({ services }: { services: Services }) {
       realtime={services.realtime}
       monitor={services.monitor}
       clock={services.clock}
+      remotes={services.remotes}
       shopName={session.user.shopName ?? ''}
       login={session.user.login}
       onSignOut={() => signOut(session.refreshToken)}

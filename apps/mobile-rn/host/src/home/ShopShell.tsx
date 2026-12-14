@@ -10,6 +10,7 @@ import { ArrivalBanner } from './ArrivalBanner';
 import { HomeScreen } from './HomeScreen';
 import type { HomeService, ShopModule } from './home-service';
 import { ModuleRemoved } from './ModuleRemoved';
+import { RemoteModule, type Remotes } from './RemoteModule';
 import { TAB_BAR_SPACE, TabBar, type Tab } from './TabBar';
 import { useHome } from './useHome';
 import { useShopModules, type ShopModulesDeps } from '../realtime/useShopModules';
@@ -19,9 +20,11 @@ interface Props extends Omit<ShopModulesDeps, 'home'> {
   shopName: string;
   login: string;
   onSignOut(): void;
+  /** The modules served as remotes, loaded once their tab opens (plan task 12). */
+  remotes?: Remotes;
 }
 
-export function ShopShell({ home, realtime, monitor, clock, shopName, login, onSignOut }: Props) {
+export function ShopShell({ home, realtime, monitor, clock, shopName, login, onSignOut, remotes }: Props) {
   const shop = useShopModules({ home, realtime, monitor, clock });
   const { state, refreshing, refresh, retry } = useHome(home, shop);
   const [tab, setTab] = useState<Tab>('home');
@@ -41,7 +44,7 @@ export function ShopShell({ home, realtime, monitor, clock, shopName, login, onS
   return (
     <View style={styles.screen}>
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-        {open ? <ModulePlaceholder module={open} /> : removed ? <ModuleRemoved name={removed.name} onHome={() => setTab('home')} /> : (
+        {open ? <ModuleScreen module={open} remotes={remotes} /> : removed ? <ModuleRemoved name={removed.name} onHome={() => setTab('home')} /> : (
           <HomeScreen
             state={state}
             refreshing={refreshing}
@@ -63,8 +66,10 @@ export function ShopShell({ home, realtime, monitor, clock, shopName, login, onS
   );
 }
 
-/** A module's tab until its remote lands (plan tasks 12 to 14). */
-function ModulePlaceholder({ module }: { module: ShopModule }) {
+/** An open module: its remote if it has one, else its title until its remote lands (plan tasks 13, 14). */
+function ModuleScreen({ module, remotes }: { module: ShopModule; remotes?: Remotes }) {
+  const load = remotes?.load[module.key];
+  if (remotes && load) return <RemoteModule key={module.key} name={module.name} load={load} api={remotes.api} />;
   return (
     <View style={styles.module}>
       <Text style={text.title} accessibilityRole="header">{module.name}</Text>

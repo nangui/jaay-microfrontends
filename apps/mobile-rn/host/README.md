@@ -22,10 +22,14 @@ Set at build time, read in `src/config.ts`. Rspack's `DefinePlugin` (`rspack.con
 |---|---|---|
 | `JAAY_API_URL` | `http://localhost:3000` on iOS, `http://10.0.2.2:3000` on Android (the Mac seen from the emulator) | The API |
 | `JAAY_WEB_URL` | `http://localhost:3001` on iOS, `http://10.0.2.2:3001` on Android (`pnpm --filter ./apps/web-shell dev`) | The web app, opened in the browser by « Créez-le sur le web. » on the sign-in screen |
-| `JAAY_MODULES_URL` | empty | Where the module remotes are served (plan task 12) |
+| `JAAY_MODULES_URL` | empty: each remote's own dev server, `http://localhost:9002` for the catalog (`10.0.2.2` on Android) | Where the module remotes are served: the host reads `<url>/rn/<module>/<platform>/mf-manifest.json` |
 | `SENTRY_DSN_MOBILE_RN` | empty: nothing is sent | Sentry project of this app |
 
 Example against production: `JAAY_API_URL=https://jaay-api.vercel.app JAAY_WEB_URL=https://jaay-web-eight.vercel.app pnpm start`.
+
+## Modules
+
+A module with a remote (today the catalog, `../catalog`) is fetched through Module Federation only when its tab opens, so an inactive module is never loaded. The host hands it the signed-in API client. While it loads, the tab shows « Chargement du module… »; if it cannot be fetched, « Impossible de joindre Jaay » with « Réessayer », which asks the federation runtime again. To work on a remote locally, run `pnpm start` in its folder (port 9002) next to the host's dev server.
 
 ## Errors
 

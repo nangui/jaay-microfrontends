@@ -15,6 +15,7 @@
     "bundle:android": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output build/android/index.android.bundle --assets-dest build/android"
   },
   "dependencies": {
+    "@sbaiahmed1/react-native-blur": "7.0.0",
     "@sentry/react-native": "8.39.0",
     "openapi-fetch": "0.17.0",
     "react": "19.3.0",
@@ -28,6 +29,7 @@
     "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
     "@callstack/repack": "5.5.0",
+    "@module-federation/enhanced": "2.9.7",
     "@react-native-community/cli": "20.2.0",
     "@react-native-community/cli-platform-android": "20.2.0",
     "@react-native-community/cli-platform-ios": "20.2.0",
