@@ -1,9 +1,11 @@
 // The host's design tokens and formats, bundled into this remote: same look, no shared runtime code.
 import { Platform, StyleSheet } from 'react-native';
-import { color, font, fontSize, radius, space, size } from '../../host/src/theme/tokens';
+import { color, font, fontSize, radius, radiusDerived, space, size } from '../../host/src/theme/tokens';
 
-export { color, fontSize, radius, space, size };
-export { count, fcfa } from '../../host/src/ui/format';
+export { color, fontSize, radius, radiusDerived, space, size };
+export { count } from '../../host/src/ui/format';
+export { Amount } from '../../host/src/ui/Amount';
+export { Shimmer } from '../../host/src/ui/Shimmer';
 
 /** As the host's src/ui/fonts.ts: on iOS, Fraunces is found under its optical size's family. */
 export const family = {

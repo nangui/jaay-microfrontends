@@ -1,9 +1,9 @@
 // Catalogue & stock: the products, their stock and alerts. The manager adjusts the stock one unit at
 // a time; the cashier reads. Laid out like the till's rows of the mockups (« mobile-till »).
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CatalogService, Product } from './catalog-service';
-import { color, control, count, fcfa, family, fontSize, radius, size, space, text } from './theme';
+import { Amount, color, control, count, family, fontSize, radius, radiusDerived, Shimmer, size, space, text } from './theme';
 
 type State =
   | { status: 'loading' }
@@ -45,7 +45,14 @@ export function Catalog({ service }: { service: CatalogService }) {
   }
 
   if (state.status === 'loading') {
-    return <View style={styles.full}><ActivityIndicator color={color.accent} accessibilityLabel="Chargement des produits" /></View>;
+    // Skeleton rows, like the host's home: the list's shape before its content.
+    return (
+      <View style={styles.content} accessibilityLabel="Chargement des produits">
+        <Shimmer testID="catalog-loading" style={styles.loading}>
+          {[0, 1, 2].map((i) => <View key={i} style={styles.skeleton} />)}
+        </Shimmer>
+      </View>
+    );
   }
   if (state.status === 'unreachable') {
     return (
@@ -69,7 +76,7 @@ export function Catalog({ service }: { service: CatalogService }) {
       <Text style={[styles.pill, alerts > 0 && styles.pillWarn]}>{count(alerts, { none: 'À jour', one: 'alerte', many: 'alertes' })}</Text>
       {!state.canAdjust && <Text style={text.eyebrow}>Lecture seule : seul le gérant modifie le stock.</Text>}
       {failure && (
-        <View style={styles.toast} accessibilityRole="alert">
+        <View testID="adjust-failure" style={styles.toast} accessibilityRole="alert">
           <Text style={[text.body, styles.toastText]}>{failure.network ? 'Stock non modifié : pas de connexion.' : 'Stock non modifié.'}</Text>
           {failure.network && (
             <Pressable style={({ pressed }) => [styles.retry, pressed && control.pressed]} accessibilityRole="button" onPress={() => void adjust(failure.id, failure.delta)}>
@@ -82,7 +89,7 @@ export function Catalog({ service }: { service: CatalogService }) {
         <View key={p.id} testID={`product ${p.name}`} style={styles.item}>
           <View style={styles.itemText}>
             <Text style={text.strong}>{p.name}</Text>
-            <Text style={[text.num, styles.price]}>{`${fcfa(p.priceFcfa)} FCFA`}</Text>
+            <Text style={[text.num, styles.price]}><Amount value={p.priceFcfa} /><Text style={styles.currency}> FCFA</Text></Text>
             {needsRestock(p) && <Text style={styles.low}>Stock bas</Text>}
           </View>
           <View style={styles.qty}>
@@ -116,14 +123,19 @@ const styles = StyleSheet.create({
   full: { flex: 1, padding: space.s4, gap: space.s3, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
   emptyTitle: { fontFamily: family.display, fontWeight: '700', fontSize: fontSize.tLg, color: color.ink },
-  pill: { alignSelf: 'flex-start', overflow: 'hidden', borderRadius: radius.rPill, paddingHorizontal: space.s3, paddingVertical: space.s1, backgroundColor: color.accentSoft, color: color.accentDeep, fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tSm },
+  // « À jour » is neutral: only alerts take a colour.
+  pill: { alignSelf: 'flex-start', overflow: 'hidden', borderRadius: radius.rPill, paddingHorizontal: space.s3, paddingVertical: space.s1, backgroundColor: color.chip, color: color.muted, fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tSm },
   pillWarn: { backgroundColor: color.warnSoft, color: color.warn },
-  toast: { flexDirection: 'row', alignItems: 'center', gap: space.s3, borderRadius: radius.rMd, padding: space.s3, backgroundColor: color.dangerSoft },
+  // Nested radii: a capsule around a 44 pt control, s3 inside (capsule-row).
+  toast: { flexDirection: 'row', alignItems: 'center', gap: space.s3, borderRadius: radiusDerived.capsuleRow, padding: space.s3, backgroundColor: color.dangerSoft },
   toastText: { flex: 1, color: color.danger },
   retry: { minHeight: size.target, justifyContent: 'center', paddingHorizontal: space.s3, borderRadius: radius.rPill, backgroundColor: color.card },
-  item: { flexDirection: 'row', alignItems: 'center', gap: space.s3, padding: space.s3, borderRadius: radius.rMd, backgroundColor: color.card },
+  item: { flexDirection: 'row', alignItems: 'center', gap: space.s3, padding: space.s3, borderRadius: radiusDerived.capsuleRow, backgroundColor: color.card },
   itemText: { flex: 1, gap: 2 },
   price: { fontSize: fontSize.tSm, color: color.muted },
+  currency: { fontFamily: family.body, fontWeight: '400', fontSize: fontSize.tXs },
+  loading: { gap: space.s3 },
+  skeleton: { height: size.target + 2 * space.s3, borderRadius: radiusDerived.capsuleRow, backgroundColor: color.rule },
   low: { fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs, color: color.warn },
   qty: { flexDirection: 'row', alignItems: 'center', gap: space.s2 },
   stock: { minWidth: space.s6, textAlign: 'center', fontSize: fontSize.tLg, color: color.ink },
