@@ -28,7 +28,8 @@ const CSS = `
 .ja-mod.fresh { border-radius: var(--r-sm); box-shadow: var(--shadow-glow); background: linear-gradient(160deg, var(--card), var(--accent-wash)); animation: ja-pop .9s var(--ease-pop) both; }
 .ja-saved { min-height: 1.4em; font-size: var(--t-md); font-weight: 600; color: var(--accent); }
 .ja-head { display: flex; gap: var(--s3); align-items: baseline; flex-wrap: wrap; }
-.ja-cols { position: static; color: var(--muted); font-size: var(--t-xs); font-weight: 600; }
+/* Two classes: beats .ja-sale's position: absolute wherever it sits in this sheet. */
+.ja-sale.ja-cols { position: static; color: var(--muted); font-size: var(--t-xs); font-weight: 600; }
 .ja-amount { text-align: right; } .ja-amount small { font-size: var(--t-xs); color: var(--muted); }
 @keyframes ja-pop { 0% { transform: scale(.97); } 60% { transform: scale(1.01); } 100% { transform: scale(1); } }
 .ja-note { font-family: var(--font-body); font-size: var(--t-sm); font-weight: 400; letter-spacing: 0; color: var(--muted); }

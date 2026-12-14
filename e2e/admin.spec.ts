@@ -34,3 +34,33 @@ test('the super-admin turns a module off: the shop sees it go live, another shop
   await expect(listA.getByText('Catalogue & stock')).toHaveCount(0);
   await expect(listB.getByText('Catalogue & stock')).toBeVisible();
 });
+
+test('the sales table keeps its column headers in the card, above their columns, on desktop and phone', async ({ page }) => {
+  await page.goto('/connexion');
+  await page.getByLabel('Téléphone ou e-mail').fill('demo@jaay.example');
+  await page.getByLabel('Mot de passe').fill(process.env.E2E_DEMO_PASSWORD!);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await page.getByRole('tab', { name: 'Ventes' }).click();
+
+  const card = page.locator('section', { has: page.getByRole('heading', { name: 'Historique des ventes' }) });
+  const firstRow = card.getByRole('list', { name: 'Historique des ventes' }).getByRole('listitem').first();
+  await expect(firstRow).toBeVisible();
+  const header = (name: string) => card.locator('.ja-cols').getByText(name, { exact: true });
+  const cell = (n: number) => firstRow.locator(':scope > span').nth(n);
+
+  // Date: left-aligned column; Commerce: left-aligned; Montant: right-aligned.
+  for (const [width, columns] of [[1190, [['Date', 0, 'left'], ['Commerce', 1, 'left'], ['Montant', 2, 'right']]], [390, [['Commerce', 1, 'left'], ['Montant', 2, 'right']]]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const box = (await card.boundingBox())!;
+    for (const [name, n, side] of columns) {
+      const h = (await header(name).boundingBox())!;
+      const c = (await cell(n).boundingBox())!;
+      expect(h.x, `${name} at ${width}px starts in the card`).toBeGreaterThanOrEqual(box.x);
+      expect(h.x + h.width, `${name} at ${width}px ends in the card`).toBeLessThanOrEqual(box.x + box.width);
+      expect(h.y, `${name} at ${width}px is in the card`).toBeGreaterThanOrEqual(box.y);
+      expect(h.y + h.height, `${name} at ${width}px is above its column`).toBeLessThanOrEqual(c.y);
+      const edge = side === 'left' ? [h.x, c.x] : [h.x + h.width, c.x + c.width];
+      expect(Math.abs(edge[0] - edge[1]), `${name} at ${width}px lines up with its column`).toBeLessThanOrEqual(2);
+    }
+  }
+});
