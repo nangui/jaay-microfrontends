@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, fontSize, glass, radius, shadow, size, space } from '../theme/tokens';
 import { family } from '../ui/fonts';
 import { Icon, type IconName } from '../ui/Icon';
+import { PopIn } from '../ui/PopIn';
 import type { ShopModule } from './home-service';
 
 export type Tab = 'home' | ShopModule['key'];
@@ -14,10 +15,13 @@ export const TAB_LABEL: Record<ShopModule['key'], string> = { till: 'Caisse', ca
 interface Props {
   modules: ShopModule[];
   current: Tab;
+  /** Tabs of modules that arrived live and were not opened yet: `pop`, then an accent-2 dot. */
+  fresh?: ShopModule['key'][];
+  reduced?: boolean | null;
   onSelect(tab: Tab): void;
 }
 
-export function TabBar({ modules, current, onSelect }: Props) {
+export function TabBar({ modules, current, fresh = [], reduced = null, onSelect }: Props) {
   const insets = useSafeAreaInsets();
   const tabs: Array<{ key: Tab; label: string; icon: IconName }> = [
     { key: 'home', label: 'Accueil', icon: 'home' },
@@ -28,18 +32,23 @@ export function TabBar({ modules, current, onSelect }: Props) {
       {tabs.map((tab) => {
         const on = tab.key === current;
         const tint = on ? color.ink : color.muted;
+        const isNew = tab.key !== 'home' && fresh.includes(tab.key);
         return (
+          <PopIn key={tab.key} play={isNew} reduced={reduced} testID={`pop tab ${tab.key}`}>
           <Pressable
-            key={tab.key}
             style={styles.tab}
             accessibilityRole="tab"
             accessibilityLabel={tab.label}
             accessibilityState={{ selected: on }}
             onPress={() => onSelect(tab.key)}
           >
-            <View style={[styles.pill, on && styles.pillOn]}><Icon name={tab.icon} color={tint} /></View>
+            <View style={[styles.pill, on && styles.pillOn]}>
+              <Icon name={tab.icon} color={tint} />
+              {isNew && <View testID={`dot ${tab.key}`} style={styles.dot} />}
+            </View>
             <Text style={[styles.label, { color: tint }]}>{tab.label}</Text>
           </Pressable>
+          </PopIn>
         );
       })}
     </View>
@@ -57,5 +66,6 @@ const styles = StyleSheet.create({
   tab: { minWidth: size.target, minHeight: size.target, alignItems: 'center', justifyContent: 'center', gap: 2 },
   pill: { paddingVertical: space.s1, paddingHorizontal: space.s3, borderRadius: radius.rPill },
   pillOn: { backgroundColor: color.chip },
+  dot: { position: 'absolute', top: 0, right: space.s2, width: 8, height: 8, borderRadius: 4, backgroundColor: color.accent2 },
   label: { fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs },
 });

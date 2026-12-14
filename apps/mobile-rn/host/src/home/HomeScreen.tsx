@@ -6,6 +6,7 @@ import { color, fontSize, radius, shadow, space } from '../theme/tokens';
 import { family } from '../ui/fonts';
 import { count, fcfa, frenchDay } from '../ui/format';
 import { Icon } from '../ui/Icon';
+import { PopIn } from '../ui/PopIn';
 import { Shimmer } from '../ui/Shimmer';
 import { control, hero, text } from '../ui/styles';
 import type { ShopModule, TillDay } from './home-service';
@@ -18,13 +19,16 @@ interface Props {
   refreshing: boolean;
   shopName: string;
   bottomSpace: number;
+  /** Modules that arrived live and were not opened yet: green halo, « nouveau », `pop`. */
+  fresh: ShopModule['key'][];
+  reduced: boolean | null;
   onRefresh(): void;
   onRetry(): void;
   onOpen(key: ShopModule['key']): void;
   onAccount(): void;
 }
 
-export function HomeScreen({ state, refreshing, shopName, bottomSpace, onRefresh, onRetry, onOpen, onAccount }: Props) {
+export function HomeScreen({ state, refreshing, shopName, bottomSpace, fresh, reduced, onRefresh, onRetry, onOpen, onAccount }: Props) {
   if (state.status === 'unreachable') {
     return (
       <View style={styles.full}>
@@ -52,12 +56,18 @@ export function HomeScreen({ state, refreshing, shopName, bottomSpace, onRefresh
           <Text style={text.strong}>Compte</Text>
         </Pressable>
       </View>
-      {state.status === 'loading' ? <Loading /> : <Ready modules={state.modules} till={state.till} alerts={state.alerts} onOpen={onOpen} />}
+      {state.status === 'loading' ? <Loading /> : <Ready modules={state.modules} till={state.till} alerts={state.alerts} fresh={fresh} reduced={reduced} onOpen={onOpen} />}
     </ScrollView>
   );
 }
 
-function Ready({ modules, till, alerts, onOpen }: { modules: ShopModule[]; till?: Result<TillDay>; alerts?: Result<number>; onOpen(key: ShopModule['key']): void }) {
+interface ReadyProps extends Pick<Props, 'fresh' | 'reduced' | 'onOpen'> {
+  modules: ShopModule[];
+  till?: Result<TillDay>;
+  alerts?: Result<number>;
+}
+
+function Ready({ modules, till, alerts, fresh, reduced, onOpen }: ReadyProps) {
   if (modules.length === 0) {
     return (
       <View style={styles.empty}>
@@ -75,21 +85,29 @@ function Ready({ modules, till, alerts, onOpen }: { modules: ShopModule[]; till?
     <>
       {modules.some((m) => m.key === 'till') && <DaySales till={till} />}
       <View style={styles.tiles}>
-        {modules.map((m) => (
-          <Pressable
-            key={m.key}
-            style={({ pressed }) => [styles.tile, pressed && control.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel={subtitle[m.key] ? `${m.name}, ${subtitle[m.key]}` : m.name}
-            onPress={() => onOpen(m.key)}
-          >
-            <View style={styles.ico}><Icon name={m.key} color={color.ink} /></View>
-            <View>
-              <Text style={text.strong}>{m.name}</Text>
-              <Text style={styles.tileSub}>{subtitle[m.key]}</Text>
-            </View>
-          </Pressable>
-        ))}
+        {modules.map((m) => {
+          const isNew = fresh.includes(m.key);
+          const label = [m.name, isNew && 'nouveau', subtitle[m.key]].filter(Boolean).join(', ');
+          // A removed module's tile simply goes: no animation (plan task 11).
+          return (
+            <PopIn key={m.key} play={isNew} reduced={reduced} testID={`pop tile ${m.key}`} style={styles.slot}>
+              <Pressable
+                testID={`tile ${m.key}`}
+                style={({ pressed }) => [styles.tile, isNew && styles.tileNew, pressed && control.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                onPress={() => onOpen(m.key)}
+              >
+                {isNew && <Text style={styles.badge}>nouveau</Text>}
+                <View style={[styles.ico, isNew && styles.icoOn]}><Icon name={m.key} color={isNew ? color.onAccent : color.ink} /></View>
+                <View>
+                  <Text style={text.strong}>{m.name}</Text>
+                  <Text style={styles.tileSub}>{subtitle[m.key]}</Text>
+                </View>
+              </Pressable>
+            </PopIn>
+          );
+        })}
       </View>
     </>
   );
@@ -134,10 +152,18 @@ const styles = StyleSheet.create({
     backgroundColor: color.accentDeep, color: color.paper, fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs,
   },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s3 },
+  slot: { flexBasis: '47%', flexGrow: 1 },
   tile: {
-    flexBasis: '47%', flexGrow: 1, minHeight: 2 * space.s7, padding: space.s4, gap: space.s2, justifyContent: 'space-between',
+    flexGrow: 1, minHeight: 2 * space.s7, padding: space.s4, gap: space.s2, justifyContent: 'space-between',
     backgroundColor: color.card, borderRadius: radius.rMd, borderWidth: 1, borderColor: 'rgba(29, 27, 22, 0.04)', ...shadow.shadow1,
   },
+  // The mockups' `.tile.new`: card to accent-soft, `shadow-glow`.
+  tileNew: { backgroundImage: `linear-gradient(160deg, ${color.card}, ${color.accentSoft})`, ...shadow.shadowGlow },
+  badge: {
+    position: 'absolute', top: 10, right: 10, paddingVertical: 1, paddingHorizontal: space.s2, borderRadius: radius.rPill, overflow: 'hidden',
+    backgroundColor: color.accent, color: color.onAccent, fontFamily: family.body, fontWeight: '600', fontSize: fontSize.tXs,
+  },
+  icoOn: { backgroundColor: color.accent },
   tileSub: { fontFamily: family.body, fontWeight: '400', fontSize: fontSize.tXs, color: color.muted },
   ico: { width: 36, height: 36, borderRadius: radius.rSm, alignItems: 'center', justifyContent: 'center', backgroundColor: color.chip },
   empty: { alignItems: 'center', gap: space.s2, paddingVertical: space.s6, paddingHorizontal: space.s3 },

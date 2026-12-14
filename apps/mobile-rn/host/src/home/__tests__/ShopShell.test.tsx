@@ -1,5 +1,6 @@
 import { act, getDefaultNormalizer, render, screen, userEvent } from '@testing-library/react-native';
-import { AppState } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
+import { color, motion } from '../../theme/tokens';
 import type { HomeService } from '../home-service';
 import { ShopShell } from '../ShopShell';
 import { fakeRealtime, moduleState, shopModules, tillDay, type ShopModule, type TillDay } from '../../testing/fixtures';
@@ -230,6 +231,72 @@ test('back in the foreground, the live connection is resumed; leaving the shop s
   expect(realtime.resume).toHaveBeenCalledTimes(1);
   await view.unmount();
   expect(realtime.stop).toHaveBeenCalledTimes(1);
+});
+
+describe('a module arriving live', () => {
+  async function arrive() {
+    await showHome(shopModules({ credit: false }));
+    await act(() => realtime.push(moduleState(shopModules({ credit: true }))));
+  }
+
+  test('its tile pops in with the green halo and « nouveau »; its tab pops in with a dot', async () => {
+    await arrive();
+    const tile = screen.getByTestId('tile credit');
+    expect(tile).toHaveStyle({ shadowColor: color.accent });
+    expect(screen.getByText('nouveau')).toBeOnTheScreen();
+    expect(screen.getByTestId('pop tile credit')).toHaveStyle({ opacity: 0 });
+    expect(screen.getByTestId('pop tab credit')).toHaveStyle({ opacity: 0 });
+    expect(screen.getByTestId('dot credit')).toHaveStyle({ backgroundColor: color.accent2 });
+    // The others stay as they were.
+    expect(screen.getByTestId('tile till')).not.toHaveStyle({ shadowColor: color.accent });
+    expect(screen.queryByTestId('dot till')).toBeNull();
+  });
+
+  test('the banner says it is available, then leaves after the toast dwell', async () => {
+    jest.useFakeTimers();
+    try {
+      await arrive();
+      expect(screen.getByText('Crédit client est disponible.')).toBeOnTheScreen();
+      await act(() => jest.advanceTimersByTimeAsync(motion.toast.dwellMs + motion.slide.durationMs));
+      expect(screen.queryByText('Crédit client est disponible.')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('nothing moves when the phone asks for less motion; the halo, badge, dot and banner stay', async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+    await arrive();
+    expect(screen.getByTestId('pop tile credit')).toHaveStyle({ opacity: 1 });
+    expect(screen.getByTestId('pop tab credit')).toHaveStyle({ opacity: 1 });
+    expect(screen.getByText('nouveau')).toBeOnTheScreen();
+    expect(screen.getByTestId('dot credit')).toBeOnTheScreen();
+    expect(screen.getByText('Crédit client est disponible.')).toBeOnTheScreen();
+  });
+
+  test('opened once, it is no longer new', async () => {
+    await arrive();
+    const user = userEvent.setup();
+    await user.press(screen.getByRole('tab', { name: 'Crédit' }));
+    await user.press(screen.getByRole('tab', { name: 'Accueil' }));
+    expect(await screen.findByTestId('tile credit')).not.toHaveStyle({ shadowColor: color.accent });
+    expect(screen.queryByText('nouveau')).toBeNull();
+    expect(screen.queryByTestId('dot credit')).toBeNull();
+  });
+});
+
+test('a module deactivated while its tab is open says so, and « Retour à l\'accueil » goes home', async () => {
+  await showHome(shopModules({ credit: true }));
+  const user = userEvent.setup();
+  await user.press(screen.getByRole('tab', { name: 'Crédit' }));
+  await act(() => realtime.push(moduleState(shopModules({ credit: false }))));
+  expect(screen.getByRole('header', { name: 'Crédit client' })).toBeOnTheScreen();
+  expect(screen.getByText("Ce module n'est plus actif")).toBeOnTheScreen();
+  expect(screen.getByText('Il a été désactivé pour votre commerce. Vos données sont conservées.')).toBeOnTheScreen();
+  expect(screen.queryByRole('tab', { name: 'Crédit' })).toBeNull();
+  await user.press(screen.getByRole('button', { name: "Retour à l'accueil" }));
+  expect(await screen.findByText('Ventes du jour')).toBeOnTheScreen();
+  expect(screen.getByRole('tab', { name: 'Accueil' })).toBeSelected();
 });
 
 /** The app comes back to the foreground: the listener given to AppState hears « active ». */
