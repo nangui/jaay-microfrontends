@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
+import { FcfaAmount } from '@jaay/web-kit/FcfaAmount.js';
 import { formatFcfa } from '@jaay/web-kit/format.js';
 import { useAdminService } from './services/inject.js';
 import type { Sale } from './types.js';
@@ -65,7 +66,7 @@ onMounted(more);
         >
           <span class="ja-when eyebrow">{{ when.format(new Date(s.createdAt)) }}</span>
           <span>{{ s.shopName }}</span>
-          <span class="ja-amount"><span class="num">{{ formatFcfa(s.totalFcfa) }}</span><small> FCFA</small></span>
+          <span class="ja-amount"><FcfaAmount :value="s.totalFcfa" /><small> FCFA</small></span>
         </li>
       </ul>
     </div>

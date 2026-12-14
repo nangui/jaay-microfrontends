@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { deriveRadii } from '../../tools/tokens/generate-mobile.mjs';
 
 const doc = readFileSync(new URL('../../docs/design/tokens.md', import.meta.url), 'utf8');
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
@@ -118,4 +119,25 @@ test('every duration of tokens.json is the doc\'s', () => {
   }
   assert.match(doc, new RegExp(`\\b${json.motion.pulse.beats} battements`));
   assert.match(doc, new RegExp(`restent ${seconds(json.motion.toast.dwellMs)}`));
+});
+
+/** Rows of the doc's « Rayons imbriqués » table: | `screen` | `inner(48, s2)` | 40 px | … */
+function docDerivedRadii() {
+  const section = doc.split('## Rayons imbriqués')[1]?.split('\n## ')[0] ?? '';
+  return [...section.matchAll(/^\| `([\w-]+)` \| `([^`]+)` \| (\d+) px \|/gm)].map(([, name, formula, value]) => ({ name, formula, value: Number(value) }));
+}
+
+test('the nested radii of the doc are the formulas of tokens.json, with their computed values', () => {
+  const rows = docDerivedRadii();
+  assert.deepEqual(rows.map((r) => r.name), Object.keys(json.radiusDerived));
+  const values = deriveRadii(json);
+  for (const { name, formula, value } of rows) {
+    assert.equal(json.radiusDerived[name], formula, `radiusDerived.${name}`);
+    assert.equal(values[name.replace(/-(\w)/g, (_, c) => c.toUpperCase())], value, `${name} = ${value} px`);
+  }
+});
+
+test('the nested radii stay out of tokens.css: the web writes the formula in place', () => {
+  for (const name of Object.keys(json.radiusDerived)) assert.equal(cssVar(name), undefined, `--${name}`);
+  assert.match(doc, /max\(calc\(var\(--r-md\) - var\(--s2\)\), 4px\)/);
 });

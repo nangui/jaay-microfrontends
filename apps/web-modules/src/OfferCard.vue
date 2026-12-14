@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { DESCRIPTION, formatCharge, formatFcfa } from '@jaay/web-kit/format.js';
+import { DESCRIPTION, formatCharge } from '@jaay/web-kit/format.js';
+import { FcfaAmount } from '@jaay/web-kit/FcfaAmount.js';
 import AppIcon from '@jaay/web-kit/AppIcon.vue';
 import type { ShopModule } from './types.js';
 
@@ -19,9 +20,9 @@ const waiting = computed(() => props.state === 'pending' || props.state === 'slo
   <section class="card jm-offer" :aria-label="module.name">
     <header><span class="ico"><AppIcon :name="module.key" /></span><h3>{{ module.name }}</h3></header>
     <p class="eyebrow">{{ DESCRIPTION[module.key] }}</p>
-    <p v-if="module.priceFcfa" class="jm-price"><span class="num">{{ formatFcfa(module.priceFcfa) }}</span> <small>FCFA / mois</small></p>
+    <p v-if="module.priceFcfa" class="jm-price"><FcfaAmount :value="module.priceFcfa" /> <small>FCFA / mois</small></p>
     <small v-if="module.charged">Prélevé par Polar : {{ formatCharge(module.charged) }} / mois.</small>
-    <p v-if="waiting" class="jm-pending"><span class="jm-dot"></span>Paiement reçu, activation…</p>
+    <p v-if="waiting" class="jm-status">Paiement reçu, activation…</p>
     <small v-if="state === 'slow'">L’activation prend plus de temps que prévu. Elle se fera dès que Polar confirme le paiement ; vous pouvez quitter cette page.</small>
     <p v-if="state === 'failed'" class="form-error" role="alert">Paiement non abouti, rien n’a été débité.</p>
     <p v-if="state === 'error'" class="form-error" role="alert">Le paiement n’a pas pu démarrer. Réessayez dans un instant.</p>

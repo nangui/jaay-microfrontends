@@ -1,5 +1,6 @@
 import { getDefaultNormalizer, render, screen, userEvent, within } from '@testing-library/react-native';
 import { Catalog } from '../Catalog';
+import { color, family, fontSize, radiusDerived } from '../theme';
 import type { CatalogService, Product } from '../catalog-service';
 import productJson from '../../../../../packages/contract/fixtures/Product.json';
 
@@ -111,4 +112,31 @@ test('an unreachable API says so and retries', async () => {
 test('an empty catalog', async () => {
   await render(<Catalog service={fakeService('manager', [])} />);
   expect(await screen.findByText('Aucun produit')).toBeOnTheScreen();
+});
+
+// Nested radii (docs/design/tokens.md): a row is a capsule around its 44 pt steppers, s3 inside.
+test('rows and the error toast are capsule rows; « À jour » is neutral', async () => {
+  const service = fakeService('manager', [oil]);
+  service.adjust.mockResolvedValueOnce({ ok: false, error: 'network' } as never);
+  await render(<Catalog service={service} />);
+  expect(await screen.findByText('À jour')).toHaveStyle({ backgroundColor: color.chip, color: color.muted });
+  expect(screen.getByTestId('product Huile 1 L')).toHaveStyle({ borderRadius: radiusDerived.capsuleRow });
+  await userEvent.setup().press(screen.getByRole('button', { name: 'Stock de Huile 1 L : ajouter 1' }));
+  expect(await screen.findByTestId('adjust-failure')).toHaveStyle({ borderRadius: radiusDerived.capsuleRow });
+});
+
+test('a price reads as one amount: mono digits, separator and a small « FCFA » in the body font', async () => {
+  await render(<Catalog service={fakeService('cashier', [rice])} />);
+  await screen.findByText('1 produit');
+  const exact = { normalizer: getDefaultNormalizer({ trim: false, collapseWhitespace: false }) };
+  expect(row('Riz parfumé 5 kg').getByText('\u00a0', exact)).toHaveStyle({ fontFamily: family.body });
+  expect(row('Riz parfumé 5 kg').getByText('FCFA')).toHaveStyle({ fontFamily: family.body, fontSize: fontSize.tXs });
+});
+
+test('while loading, skeleton rows breathe in place of the list', async () => {
+  const service = fakeService('cashier');
+  service.products.mockReturnValueOnce(new Promise(() => {}) as never);
+  await render(<Catalog service={service} />);
+  expect(screen.getByTestId('catalog-loading')).toHaveProp('accessibilityState', { busy: true });
+  expect(screen.getByLabelText('Chargement des produits')).toBeOnTheScreen();
 });

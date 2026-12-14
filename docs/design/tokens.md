@@ -69,9 +69,30 @@ Traits de 24 px, épaisseur 1,8, bouts arrondis, dans le style Lucide. Une icôn
 |---|---|
 | `s1`…`s7` | 4, 8, 12, 16, 24, 32, 48 px |
 | `r-sm` / `r-md` / `r-lg` / `r-pill` | 12 / 18 / 26 / 999 px |
-| `r-screen` / `r-frame` | 39 / 48 px (présentation des maquettes) |
+| `r-screen` / `r-frame` | 40 / 48 px (présentation des maquettes ; `r-screen` = `inner(r-frame, s2)`) |
 | `target` | 44 px (cible tactile minimale) |
 | `ruled` | 28 px (pas des lignes de cahier) |
+
+## Rayons imbriqués
+
+Un élément arrondi posé dans un conteneur arrondi suit la même règle partout (web, maquettes, trois apps). R est le rayon du conteneur moins l'épaisseur de sa bordure ; g est l'écart entre le bord de l'enfant et le bord intérieur du conteneur. L'enfant **partage** un coin quand ses deux écarts à ce coin, horizontal et vertical, sont inférieurs à R.
+
+1. Coin partagé : r = R − g (le plus petit écart ; des écarts égaux de préférence), plancher 4 px. Si R − g < 4, pas de coin de 4 px : on élargit g jusqu'à R au moins (cas 2), ou on dérive le conteneur, R = r + g.
+2. Coin non partagé (un des écarts ≥ R) : l'enfant garde son token (`r-sm` pour les pastilles et les contrôles de 36 à 44 px, `r-pill` pour les capsules). Un enfant rempli ou mis en avant n'est jamais carré.
+3. Capsule dans une capsule, même écart tout autour : r = h / 2.
+4. Un enfant de taille fixe (contrôle de 44, bouton capsule, pastille d'icône de 36) garde sa forme : c'est le conteneur qui se dérive. Un bandeau de mise en avant suit son conteneur.
+
+Deux fonctions : `inner(rayon, écart)` = max(rayon − écart, 4) et `outer(rayon, écart)` = rayon + écart. En CSS, la formule s'écrit sur place, par exemple `max(calc(var(--r-md) - var(--s2)), 4px)` ; React Native exporte `inner` et `outer` de `tokens.ts`, Flutter `TokenRadiusDerived.inner` (`math.max(r - g, 4.0)`), Compose `Tokens.RadiusDerived.inner` (`maxOf(r - g, 4.dp)`).
+
+Pas de nouveau rayon de base. Les rayons dérivés sont dans `tokens.json` (`radiusDerived`) sous forme de formules ; `pnpm tokens:mobile` les calcule pour les trois apps. Ils ne sont pas dans `tokens.css`.
+
+| Rayon | Formule | Valeur | Où |
+|---|---|---|---|
+| `screen` | `inner(48, s2)` | 40 px | écran du téléphone dans son cadre `r-frame` (maquettes, aperçu web) |
+| `capsule-row` | `outer(target / 2, s3)` | 34 px | ligne qui porte des boutons ronds de 44 (catalogue, panier), message d'erreur avec « Réessayer » |
+| `sheet` | `outer(s7 / 2, s4)` | 40 px | feuille du bas autour d'un bouton capsule de 48 |
+| `tile-ico` | `inner(r-lg, s4)` | 10 px | pastille d'icône dans une tuile `r-lg` |
+| `band` | `outer(r-sm, s2)` | 20 px | bandeau de mise en avant autour d'une pastille `r-sm` |
 
 ## Mouvement
 

@@ -5,6 +5,7 @@ import { defineComponent, h } from 'vue';
 import AdminPage from '../src/AdminPage.vue';
 import AdminView from '../src/AdminView.vue';
 import SalesHistory from '../src/SalesHistory.vue';
+import ShopsTable from '../src/ShopsTable.vue';
 import ShopPanel from '../src/ShopPanel.vue';
 import UsersList from '../src/UsersList.vue';
 import type { AdminService } from '../src/services/admin.js';
@@ -137,4 +138,36 @@ test('a switch answered after choosing another shop changes the shop it was sent
 test('useAdminService() without a provider throws a clear error', () => {
   const Orphan = defineComponent({ setup: () => (useAdminService(), () => h('p')) });
   expect(() => render(Orphan)).toThrow('no AdminService provided');
+});
+
+test('the shops table: sales over 7 days with a small unit, the separator in the body font, 0 muted', () => {
+  const shops = [
+    { id: 'a', name: 'A', sales7d: 56575262, modules: [] },
+    { id: 'b', name: 'B', sales7d: 0, modules: [] },
+  ];
+  render(ShopsTable, { props: { shops } });
+  expect(screen.getByRole('columnheader', { name: 'Ventes sur 7 jours' })).toBeTruthy();
+  const cell = within(screen.getByRole('row', { name: /^A/ })).getAllByRole('cell').at(-1)!;
+  expect(cell.textContent).toBe('56\u00a0575\u00a0262 FCFA');
+  expect([...cell.querySelectorAll('.sep')].map((s) => s.textContent)).toEqual(['\u00a0', '\u00a0']);
+  expect(cell.querySelector('small')?.textContent).toBe(' FCFA');
+  const zero = within(screen.getByRole('row', { name: /^B/ })).getAllByRole('cell').at(-1)!;
+  expect(zero.classList.contains('ja-zero')).toBe(true);
+});
+
+test('a click anywhere on a shop row selects it; its button keeps the keyboard', async () => {
+  const user = userEvent.setup();
+  const { emitted } = render(ShopsTable, { props: { shops: [{ id: 'a', name: 'A', sales7d: 1, modules: [] }] } });
+  await user.click(within(screen.getByRole('row', { name: /^A/ })).getAllByRole('cell').at(-1)!);
+  screen.getByRole('button', { name: 'A' }).focus();
+  await user.keyboard('{Enter}');
+  expect(emitted().select).toEqual([['a'], ['a']]);
+});
+
+test('an inactive module is said inactive, without a strikethrough', async () => {
+  setup();
+  const row = await screen.findByRole('row', { name: /Boutique Ndiaye/ });
+  const credit = within(row).getByText('Crédit');
+  expect(credit.getAttribute('data-active')).toBe('false');
+  expect(credit.textContent).toBe('Crédit (inactif)');
 });

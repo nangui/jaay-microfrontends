@@ -9,6 +9,11 @@ export function fcfa(amount: number): string {
   return String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
 }
 
+/** 48500 → ['48', '500']: the groups, for a separator drawn in another font (see Amount). */
+export function fcfaGroups(amount: number): string[] {
+  return fcfa(amount).split(NBSP);
+}
+
 /** « Mercredi 16 déc. », the phone's own day. */
 export function frenchDay(date: Date): string {
   return `${DAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;

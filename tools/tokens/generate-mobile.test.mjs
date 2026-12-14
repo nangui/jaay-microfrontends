@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { OUTPUTS, render } from './generate-mobile.mjs';
+import { OUTPUTS, deriveRadii, inner, outer, render } from './generate-mobile.mjs';
 
 const root = new URL('../../', import.meta.url);
 const tokens = JSON.parse(readFileSync(new URL('packages/design-tokens/tokens.json', root), 'utf8'));
@@ -116,5 +116,29 @@ test('an inset shadow has no value in Dart and Kotlin, and no Android elevation'
     assert.ok(!committed(OUTPUTS.dart).includes(`static const ${n} `), `dart: ${n}`);
     assert.ok(!committed(OUTPUTS.kotlin).includes(`val ${n} `), `kotlin: ${n}`);
     assert.ok(!committed(OUTPUTS.ts).includes(`${n}: { shadowColor`), `ts: ${n}`);
+  }
+});
+
+test('nested radii: inner() floors at 4, outer() adds the gap', () => {
+  assert.equal(inner(26, 16), 10);
+  assert.equal(inner(12, 16), 4);
+  assert.equal(outer(12, 8), 20);
+});
+
+test('the derived radii of tokens.json come from their formulas', () => {
+  assert.deepEqual(deriveRadii(tokens), { screen: 40, capsuleRow: 34, sheet: 40, tileIco: 10, band: 20 });
+  assert.throws(() => deriveRadii({ ...tokens, radiusDerived: { x: 'inner(r-huge, s2)' } }), /r-huge/);
+  assert.throws(() => deriveRadii({ ...tokens, radiusDerived: { x: 'r-lg - s2' } }), /x/);
+});
+
+test('every language carries the derived radii and the two helpers', () => {
+  const radii = Object.entries(deriveRadii(tokens));
+  const lines = {
+    ts: [...radii.map(([n, v]) => `${n}: ${v},`), 'export const inner = (radius: number, gap: number): number => Math.max(radius - gap, 4);', 'export const outer = (radius: number, gap: number): number => radius + gap;'],
+    dart: [...radii.map(([n, v]) => `static const double ${n} = ${v};`), 'static double inner(double radius, double gap) => math.max(radius - gap, 4.0);', 'static double outer(double radius, double gap) => radius + gap;'],
+    kotlin: [...radii.map(([n, v]) => `val ${n} = ${v}.dp`), 'fun inner(radius: Dp, gap: Dp): Dp = maxOf(radius - gap, 4.dp)', 'fun outer(radius: Dp, gap: Dp): Dp = radius + gap'],
+  };
+  for (const [lang, path] of Object.entries(OUTPUTS)) {
+    for (const line of lines[lang]) assert.ok(committed(path).includes(line), `${path} lacks: ${line}`);
   }
 });

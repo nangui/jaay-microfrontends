@@ -21,7 +21,7 @@ export const control = StyleSheet.create({
 /** The green card of the mockups (`.hero`): sign-in greeting, the day's sales. */
 export const hero = StyleSheet.create({
   card: {
-    borderRadius: radius.rLg, padding: space.s4, paddingLeft: 18, overflow: 'hidden', backgroundColor: color.accentDeep,
+    borderRadius: radius.rLg, padding: space.s4, overflow: 'hidden', backgroundColor: color.accentDeep,
     backgroundImage: `radial-gradient(circle farthest-corner at 100% 0%, ${color.accent} 0%, ${color.accentDeep} 100%)`,
     ...shadow.shadow2,
   },

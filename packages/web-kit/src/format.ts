@@ -9,6 +9,11 @@ export function formatFcfa(amount: number): string {
   return (whole < 0 ? '-' : '') + BigInt(Math.abs(whole)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
+/** The thousand groups of formatFcfa, for FcfaAmount.vue: 1204000 → ["1", "204", "000"]. */
+export function fcfaGroups(amount: number): string[] {
+  return formatFcfa(amount).split('\u00a0');
+}
+
 /** Polar's amount in minor units → "7,62 €". */
 export function formatCharge({ amount, currency }: NonNullable<ShopModule['charged']>): string {
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: currency.toUpperCase() }).format(amount / 100);

@@ -2,7 +2,13 @@
   "extends": "@react-native/typescript-config",
   "compilerOptions": {
     "strict": true,
-    "types": ["jest", "react-native"]
+    "types": ["jest", "react-native"],
+    // The host sources this remote imports find their types here, as in rspack.config.mjs and jest.config.js.
+    "paths": {
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "react-native": ["./node_modules/react-native/types_generated/index.d.ts"]
+    }
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": ["**/node_modules", "build"]
