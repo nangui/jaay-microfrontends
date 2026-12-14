@@ -26,6 +26,9 @@ function useReducedTransparency(): boolean {
   return reduced;
 }
 
+/** Width of the light border; the blur fills the frame inside it. */
+export const GLASS_BORDER = 1;
+
 interface Props extends ViewProps {
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
@@ -34,7 +37,9 @@ interface Props extends ViewProps {
 /** The shadow sits on this frame and the blur fills it, clipped to the radius (the library's advice). */
 export function GlassSurface({ style, children, ...rest }: Props) {
   const opaque = useReducedTransparency();
-  const fill = [styles.fill, { borderRadius: StyleSheet.flatten(style)?.borderRadius ?? radius.rPill }];
+  // The fill sits inside the border: its corners are the frame's minus the border (nested radii).
+  const outer = StyleSheet.flatten(style)?.borderRadius;
+  const fill = [styles.fill, { borderRadius: (typeof outer === 'number' ? outer : radius.rPill) - GLASS_BORDER }];
   return (
     <View style={[styles.frame, style]} {...rest}>
       {opaque ? (
@@ -55,6 +60,6 @@ export function GlassSurface({ style, children, ...rest }: Props) {
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: radius.rPill, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.7)', ...shadow.shadow2 },
+  frame: { borderRadius: radius.rPill, borderWidth: GLASS_BORDER, borderColor: 'rgba(255, 255, 255, 0.7)', ...shadow.shadow2 },
   fill: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
 });

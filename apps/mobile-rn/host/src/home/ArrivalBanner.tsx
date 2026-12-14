@@ -1,4 +1,4 @@
-// « {module} est disponible. »: the mockups' toast above the tab bar, for `toast.dwellMs`. It slides
+// « {module} est disponible. »: a capsule above the tab bar, like it, for `toast.dwellMs`. It slides
 // in (`slide`) unless the phone asks for less motion; screen readers hear it once.
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, Text } from 'react-native';
@@ -45,7 +45,7 @@ export function ArrivalBanner({ arrival, reduced, bottom }: { arrival: Arrival |
 const styles = StyleSheet.create({
   toast: {
     position: 'absolute', left: space.s4, right: space.s4, flexDirection: 'row', alignItems: 'center', gap: space.s3,
-    paddingVertical: space.s3, paddingHorizontal: 14, borderRadius: radius.rMd, backgroundColor: GLASS_DARK, ...shadow.shadow2,
+    paddingVertical: space.s3, paddingHorizontal: space.s4, borderRadius: radius.rPill, backgroundColor: GLASS_DARK, ...shadow.shadow2,
   },
   text: { flexShrink: 1, fontFamily: family.body, fontWeight: '400', fontSize: fontSize.tMd, color: color.paper },
 });

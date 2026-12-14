@@ -153,7 +153,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.paper },
   content: { flexGrow: 1 },
   card: {
-    marginTop: -space.s6, marginHorizontal: space.s4, padding: space.s5, gap: space.s4,
+    // Bottom s6: the capsule button leaves the card's r-lg corner (gap 32 >= 26).
+    marginTop: -space.s6, marginHorizontal: space.s4, padding: space.s5, paddingBottom: space.s6, gap: space.s4,
     borderRadius: radius.rLg, backgroundColor: color.card, ...shadow.shadow2,
   },
   pinned: { marginTop: 0 },

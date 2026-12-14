@@ -1,6 +1,6 @@
 import { AccessibilityInfo, Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
-import { GlassSurface } from '../GlassSurface';
+import { GLASS_BORDER, GlassSurface } from '../GlassSurface';
 import { color, glass } from '../../theme/tokens';
 
 afterEach(() => jest.restoreAllMocks());
@@ -26,4 +26,10 @@ test('with Reduce Transparency on, an opaque card and no blur', async () => {
   await render(<GlassSurface><Text>Dedans</Text></GlassSurface>);
   expect(await screen.findByTestId('glass opaque')).toHaveStyle({ backgroundColor: color.card });
   expect(screen.queryByTestId('glass blur')).toBeNull();
+});
+
+test('the blur fills the frame inside its border: its radius is the frame radius minus the border', async () => {
+  jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(false);
+  await render(<GlassSurface style={{ borderRadius: 40 }}><Text>Dedans</Text></GlassSurface>);
+  expect(await screen.findByTestId('glass blur')).toHaveStyle({ borderRadius: 40 - GLASS_BORDER });
 });
